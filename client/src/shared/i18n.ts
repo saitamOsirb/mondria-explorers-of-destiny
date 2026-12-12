@@ -35,7 +35,7 @@ const MESSAGES = {
     loading: "Cargando",
     loginTitle: "Iniciar sesión",
     loginSubtitle:
-      "Accede a tu cuenta para continuar tu aventura en Mondria Chronicles.",
+      "Accede a tu cuenta para continuar tu aventura en Mondria: Explorers of Destiny.",
     googleContinue: "Continuar con Google",
     loginSecure: "Inicio de sesión seguro",
     loginPasswordless: "Sin necesidad de contraseña",
@@ -58,7 +58,7 @@ const MESSAGES = {
       "Se perdió la conexión con el servidor.",
     connectionFailed:
       "No se pudo conectar con el servidor.",
-    platformUnavailable: "Mondria Platform no está disponible. Revisa que esté en ejecución y vuelve a intentarlo.",
+    platformUnavailable: "No se pudo conectar con Explorers. Inténtalo de nuevo.",
     platformGoogleRejected: "Google no pudo validar la cuenta. Comprueba que el cliente de Google esté autorizado para este sitio.",
     platformLocalRejected: "No se pudo acceder con esos datos. Revisa el usuario y la contraseña.",
     serverOffline:
@@ -66,7 +66,7 @@ const MESSAGES = {
     googleRejected:
       "El servidor rechazó Google OAuth. Verifica que GOOGLE_CLIENT_ID y VITE_GOOGLE_CLIENT_ID sean exactamente el mismo Web Client ID y revisa la terminal del servidor.",
     footerTagline:
-      "Mondria Chronicles · Captura · Explora · Entrena · Descubre",
+      "Mondria: Explorers of Destiny · Captura · Explora · Entrena · Descubre",
     languageAria: "Idioma",
     selectCharacter: "Selecciona tu personaje",
     selectCharacterSubtitle:
@@ -249,7 +249,7 @@ const MESSAGES = {
     loading: "Carregando",
     loginTitle: "Entrar",
     loginSubtitle:
-      "Acesse sua conta para continuar sua aventura em Mondria Chronicles.",
+      "Acesse sua conta para continuar sua aventura em Mondria: Explorers of Destiny.",
     googleContinue: "Continuar com o Google",
     loginSecure: "Login seguro",
     loginPasswordless: "Sem necessidade de senha",
@@ -272,7 +272,7 @@ const MESSAGES = {
       "A conexão com o servidor foi perdida.",
     connectionFailed:
       "Não foi possível conectar ao servidor.",
-    platformUnavailable: "Mondria Platform está indisponível. Verifique se o serviço está em execução e tente novamente.",
+    platformUnavailable: "Não foi possível acessar Explorers. Tente novamente.",
     platformGoogleRejected: "O Google não pôde validar a conta. Verifique se o cliente Google está autorizado para este site.",
     platformLocalRejected: "Não foi possível acessar com esses dados. Verifique o usuário e a senha.",
     serverOffline:
@@ -280,7 +280,7 @@ const MESSAGES = {
     googleRejected:
       "O servidor rejeitou o Google OAuth. Verifique se GOOGLE_CLIENT_ID e VITE_GOOGLE_CLIENT_ID usam exatamente o mesmo Web Client ID e confira o terminal do servidor.",
     footerTagline:
-      "Mondria Chronicles · Capture · Explore · Treine · Descubra",
+      "Mondria: Explorers of Destiny · Capture · Explore · Treine · Descubra",
     languageAria: "Idioma",
     selectCharacter: "Selecione seu personagem",
     selectCharacterSubtitle:
@@ -463,7 +463,7 @@ const MESSAGES = {
     loading: "Loading",
     loginTitle: "Sign in",
     loginSubtitle:
-      "Sign in to continue your adventure in Mondria Chronicles.",
+      "Sign in to continue your adventure in Mondria: Explorers of Destiny.",
     googleContinue: "Continue with Google",
     loginSecure: "Secure sign-in",
     loginPasswordless: "No password required",
@@ -486,7 +486,7 @@ const MESSAGES = {
       "Connection to the server was lost.",
     connectionFailed:
       "Could not connect to the server.",
-    platformUnavailable: "Mondria Platform is unavailable. Check that it is running and try again.",
+    platformUnavailable: "Could not connect to Explorers. Please try again.",
     platformGoogleRejected: "Google could not validate the account. Check that the Google client is authorized for this site.",
     platformLocalRejected: "Could not sign in with those details. Check the username and password.",
     serverOffline:
@@ -494,7 +494,7 @@ const MESSAGES = {
     googleRejected:
       "The server rejected Google OAuth. Verify that GOOGLE_CLIENT_ID and VITE_GOOGLE_CLIENT_ID use the exact same Web Client ID and check the server terminal.",
     footerTagline:
-      "Mondria Chronicles · Capture · Explore · Train · Discover",
+      "Mondria: Explorers of Destiny · Capture · Explore · Train · Discover",
     languageAria: "Language",
     selectCharacter: "Select your character",
     selectCharacterSubtitle:

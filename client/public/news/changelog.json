@@ -7,6 +7,23 @@
   ],
   "releases": [
     {
+      "version": "0.1.5",
+      "gameVersions": { "explorers": "0.1.5" },
+      "date": "2026-12-12",
+      "kind": "improvement",
+      "entries": [{
+        "id": "explorers-own-login",
+        "mode": "explorers",
+        "category": "interface",
+        "title": { "es": "Cuentas de Explorers", "en": "Explorers accounts", "pt-BR": "Contas de Explorers" },
+        "description": {
+          "es": "Puedes crear una cuenta local y jugar aunque Mondria Platform esté desconectado.",
+          "en": "Create a local account and play even when Mondria Platform is offline.",
+          "pt-BR": "Crie uma conta local e jogue mesmo quando a Mondria Platform estiver offline."
+        }
+      }]
+    },
+    {
       "version": "0.1.4",
       "gameVersions": { "explorers": "0.1.4" },
       "date": "2026-12-12",

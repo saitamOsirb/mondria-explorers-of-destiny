@@ -1,0 +1,33 @@
+name: mondria-explorers
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: explorers
+      POSTGRES_USER: explorers
+      POSTGRES_PASSWORD: ${EXPLORERS_DB_PASSWORD:?Define EXPLORERS_DB_PASSWORD}
+    volumes:
+      - campaigns:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "explorers"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  game:
+    build:
+      context: .
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      MONDRIA_EXPLORERS_DATABASE_URL: "host=database user=explorers dbname=explorers sslmode=disable"
+      PGPASSWORD: ${EXPLORERS_DB_PASSWORD}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      MONDRIA_PUBLIC_ORIGINS: ${MONDRIA_PUBLIC_ORIGINS:-}
+      MONDRIA_PLATFORM_INTERNAL_URL: ${MONDRIA_PLATFORM_INTERNAL_URL:-}
+    ports:
+      - "127.0.0.1:4001:4001"
+volumes:
+  campaigns:

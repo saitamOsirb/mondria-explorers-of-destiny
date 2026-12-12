@@ -46,9 +46,13 @@ func env(key, fallback string) string {
 func main() {
 	mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
 	ctx := context.Background()
-	endpoint, err := url.Parse(env("MONDRIA_PLATFORM_INTERNAL_URL", "http://127.0.0.1:4004"))
-	if err != nil || endpoint.Host == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" || (endpoint.Scheme != "https" && !(endpoint.Scheme == "http" && local(endpoint.Hostname()))) {
-		log.Fatal("Invalid Platform URL")
+	var endpoint *url.URL
+	if address := os.Getenv("MONDRIA_PLATFORM_INTERNAL_URL"); address != "" {
+		var err error
+		endpoint, err = url.Parse(address)
+		if err != nil || endpoint.Host == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" || (endpoint.Scheme != "https" && !(endpoint.Scheme == "http" && local(endpoint.Hostname()))) {
+			log.Fatal("Invalid Platform URL")
+		}
 	}
 	dsn := os.Getenv("MONDRIA_EXPLORERS_DATABASE_URL")
 	if dsn == "" {
@@ -67,28 +71,50 @@ func main() {
 		app.origins[strings.TrimSpace(origin)] = true
 	}
 	app.square.init()
+	server := http.Server{Addr: env("EXPLORERS_ADDR", "127.0.0.1:4001"), Handler: app.routes(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
+	log.Print("Explorers ", server.Addr)
+	log.Fatal(server.ListenAndServe())
+}
+
+func (app *service) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/explorers-campaign", app.campaign)
-	proxy := httputil.NewSingleHostReverseProxy(endpoint)
-	mux.HandleFunc("/auth/", func(writer http.ResponseWriter, request *http.Request) {
-		switch request.URL.Path {
-		case "/auth/session", "/auth/google", "/auth/local", "/auth/logout", "/auth/sso/start", "/auth/sso/finish", "/auth/sso/callback":
-			proxy.ServeHTTP(writer, request)
-		default:
-			http.NotFound(writer, request)
+	mux.HandleFunc("GET /explorers-campaign", app.campaign)
+	for _, path := range []string{"session", "google", "local", "logout"} {
+		mux.HandleFunc("POST /auth/"+path, app.auth)
+	}
+	if app.platform != nil {
+		proxy := httputil.NewSingleHostReverseProxy(app.platform)
+		direct := proxy.Director
+		proxy.Director = func(r *http.Request) {
+			direct(r)
+			cookies := r.Cookies()
+			r.Header.Del("Cookie")
+			for _, cookie := range cookies {
+				if cookie.Name != sessionName {
+					r.AddCookie(cookie)
+				}
+			}
 		}
-	})
+		for _, path := range []string{"start", "finish", "callback"} {
+			mux.Handle("/auth/sso/"+path, proxy)
+		}
+	}
 	mux.HandleFunc("GET /health", func(writer http.ResponseWriter, request *http.Request) {
-		if db.Ping(request.Context()) != nil {
+		if app.db.Ping(request.Context()) != nil {
 			http.Error(writer, "database unavailable", 503)
 			return
 		}
 		writer.Write([]byte("ok"))
 	})
-	mux.Handle("GET /", http.FileServer(http.Dir(env("EXPLORERS_WEB_DIR", "client/dist"))))
-	server := http.Server{Addr: env("EXPLORERS_ADDR", "127.0.0.1:4001"), Handler: mux, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
-	log.Print("Explorers ", server.Addr)
-	log.Fatal(server.ListenAndServe())
+	files := http.FileServer(http.Dir(env("EXPLORERS_WEB_DIR", "client/dist")))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.WriteHeader(405)
+			return
+		}
+		files.ServeHTTP(w, r)
+	})
+	return mux
 }
 func local(host string) bool { return host == "127.0.0.1" || host == "localhost" || host == "::1" }
 func (app *service) allowed(request *http.Request) bool {
@@ -101,6 +127,15 @@ var tokenPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 var platformClient = http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func (app *service) account(request *http.Request) (int64, error) {
+	if cookies := request.CookiesNamed(sessionName); len(cookies) > 0 {
+		if len(cookies) != 1 {
+			return 0, nil
+		}
+		return app.session(request, cookies[0].Value)
+	}
+	if app.platform == nil {
+		return 0, nil
+	}
 	cookies := request.CookiesNamed("mondria_session")
 	if len(cookies) != 1 || !tokenPattern.MatchString(cookies[0].Value) {
 		return 0, nil
@@ -127,6 +162,9 @@ func (app *service) account(request *http.Request) (int64, error) {
 		AccountID int64 `json:"accountId"`
 	}
 	err = json.NewDecoder(response.Body).Decode(&identity)
+	if identity.AccountID >= 8000000000000000 {
+		return 0, errors.New("reserved account range")
+	}
 	return identity.AccountID, err
 }
 func (person *player) notify(event object) {

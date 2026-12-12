@@ -358,7 +358,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
     "campaign-database-unavailable":tr("La base de datos de Explorers no está disponible. Revisa MONDRIA_EXPLORERS_DATABASE_URL y reinicia el backend.","Explorers database unavailable. Check MONDRIA_EXPLORERS_DATABASE_URL and restart the backend.","O banco de dados de Explorers está indisponível. Verifique MONDRIA_EXPLORERS_DATABASE_URL e reinicie o backend."),
     "account-session-required":tr("La sesión Mondria no es válida. Cierra sesión e inicia sesión nuevamente.","Mondria session is invalid. Sign out and sign in again.","A sessão Mondria é inválida. Saia e entre novamente."),
     "account-session-ended":tr("La sesión Mondria ha caducado. Inicia sesión nuevamente.","Mondria session expired. Sign in again.","A sessão Mondria expirou. Entre novamente."),
-    "platform-unavailable":tr("Platform no está disponible. Revisa el servicio del puerto 4004.","Platform unavailable. Check the service on port 4004.","Platform está indisponível. Verifique o serviço na porta 4004.")
+    "platform-unavailable":tr("No se pudo verificar tu sesión.","Your session could not be verified.","Não foi possível verificar sua sessão.")
    };
    fail((messages[event.reason]??tr("No se pudo conectar al WebSocket de partidas. Revisa Explorers (4001) y el proxy de Vite.","Could not connect to the campaign WebSocket. Check Explorers (4001) and the Vite proxy.","Não foi possível conectar ao WebSocket de partidas. Verifique Explorers (4001) e o proxy do Vite."))+" (WS "+event.code+")");
   };

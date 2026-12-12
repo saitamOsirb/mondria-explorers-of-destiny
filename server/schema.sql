@@ -1,3 +1,14 @@
+CREATE TABLE IF NOT EXISTS explorers_accounts (
+ id bigint GENERATED ALWAYS AS IDENTITY (START WITH 8000000000000000 MAXVALUE 9007199254740991) PRIMARY KEY,
+ identity_key text NOT NULL UNIQUE,
+ password_hash text
+);
+CREATE TABLE IF NOT EXISTS explorers_sessions (
+ digest bytea PRIMARY KEY,
+ account_id bigint NOT NULL,
+ expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS explorers_expiry ON explorers_sessions(expires_at);
 CREATE TABLE IF NOT EXISTS mondria_explorers_campaigns (
  id UUID PRIMARY KEY, account_id BIGINT NOT NULL CHECK(account_id>0),
  hero_species INTEGER NOT NULL, partner_species INTEGER NOT NULL,

@@ -78,10 +78,44 @@ func TestCampaignSocket(t *testing.T) {
 	defer platform.Close()
 	endpoint, _ := url.Parse(platform.URL)
 	app := service{platform: endpoint, db: db}
+	t.Run("IndependentLogin", func(t *testing.T) {
+		game := service{db: db}
+		handler := game.routes()
+		name := "player" + strings.ReplaceAll(uuid.NewString(), "-", "")[:14]
+		defer db.Exec(ctx, "DELETE FROM explorers_accounts WHERE identity_key=$1", "local:"+name)
+		var cookie *http.Cookie
+		post := func(path, body string, status int) {
+			t.Helper()
+			req := httptest.NewRequest("POST", "http://localhost/auth/"+path, strings.NewReader(body))
+			req.Header.Set("Origin", "http://localhost")
+			if cookie != nil {
+				req.AddCookie(cookie)
+			}
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, req)
+			if w.Code != status {
+				t.Fatalf("%s: %d", path, w.Code)
+			}
+			if cookies := w.Result().Cookies(); len(cookies) > 0 {
+				cookie = cookies[0]
+			}
+		}
+		body := `{"username":"` + name + `","password":"test-secret-123"}`
+		post("local", strings.Replace(body, "}", `,"register":true}`, 1), 200)
+		post("session", "{}", 200)
+		old := cookie
+		post("logout", "{}", 200)
+		cookie = old
+		post("session", "{}", 401)
+		post("local", strings.Replace(body, "123", "456", 1), 401)
+		post("local", body, 200)
+		post("session", "{}", 200)
+		post("logout", "{}", 200)
+	})
 	app.square.init()
-	server := httptest.NewServer(http.HandlerFunc(app.campaign))
+	server := httptest.NewServer(app.routes())
 	defer server.Close()
-	ws, _, err := websocket.DefaultDialer.Dial("ws"+server.URL[4:], http.Header{"Origin": {server.URL}, "Cookie": {"mondria_session=" + strings.Repeat("a", 43)}})
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+server.URL[4:]+"/explorers-campaign", http.Header{"Origin": {server.URL}, "Cookie": {"mondria_session=" + strings.Repeat("a", 43)}})
 	if err != nil {
 		t.Fatal(err)
 	}
