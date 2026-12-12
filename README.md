@@ -34,7 +34,7 @@ Las cuentas locales y de Google creadas aquí pertenecen a Explorers. Las sesion
 Para reconocer una cookie compartida válida al iniciar sesión, configura `MONDRIA_PLATFORM_INTERNAL_URL` con la URL HTTPS de Platform o su dirección local HTTP. Explorers valida la identidad y emite su propia sesión. Para recuperar partidas antiguas debes importar las dos tablas de campaña en la base dedicada y acceder con la identidad original. Registrar un nombre igual o usar Google directamente crea una identidad independiente. El servidor no copia credenciales entre juegos.
 ## Pruebas históricas de Explorers
 
-Los 87 archivos de `tests/compat/test` conservan la referencia de comportamiento extraída de `mondria-chronicles` en `1b8511d4`. El directorio `tests/compat/src` contiene una copia de los módulos necesarios para reproducir las reglas y contratos anteriores, incluidos los de integración con el mundo. Solo la suite usa estas copias. Las pruebas del servidor Go se ejecutan con `go test ./...`.
+Las pruebas de `tests/compat/test` conservan referencias históricas de las reglas propias de Explorers. Sus módulos de apoyo se encuentran en `tests/compat/src` y se usan únicamente en esta suite. Las pruebas del servidor Go se ejecutan con `go test ./...`.
 
 Con Node 24 y pnpm 10, ejecuta desde la raíz
 

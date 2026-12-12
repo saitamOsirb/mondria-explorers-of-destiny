@@ -1,3 +1,8 @@
+## 2026-12-12 — Cliente y pruebas propios de Explorers
+
+- La entrada web y el historial de noticias se centran en Explorers.
+- La suite histórica conserva las reglas propias de Explorers y sus casos de campaña, mapas, plaza y combate.
+
 ## 2026-12-12 — Generación de pisos y cálculo de daño en Go
 
 - Las salas, los pasillos, las escaleras, las cámaras de rescate y la distribución de agua y lava se generan en Go. Las semillas conservan los mismos mapas tras la actualización.

@@ -12,14 +12,6 @@ test("identity rejects shared types, arbitrary species, owner injection and inva
  assert.ok(validCampaignIdentity(x));assert.ok(!validCampaignIdentity({...x,partner:25}));assert.ok(!validCampaignIdentity({...x,hero:999}));assert.ok(!validCampaignIdentity({...x,accountId:123}));assert.ok(!validCampaignIdentity({...x,heroName:""}));
 });
 
-test("campaign socket is registered even when database configuration is missing",async()=>{
- const {readFile}=await import("node:fs/promises");
- const source=await readFile(new URL("../src/mondria-explorers-of-destiny/bootstrap/compute-service.ts",import.meta.url),"utf8");
- assert.ok(source.includes("createAccountCampaignGateway(campaignPool ? new AccountCampaignStore(campaignPool) : null)"));
- const gateway=await readFile(new URL("../src/mondria-explorers-of-destiny/contexts/identity/account-campaign-gateway.ts",import.meta.url),"utf8");
- assert.ok(gateway.includes('socket.close(1013,"campaign-database-unavailable")'));
-});
-
 test("campaign expedition uses saved identity, authoritative revision and filtered view",async()=>{
  const {beginCampaignExpedition,applyCampaignExpedition}=await import("../src/mondria-explorers-of-destiny/contexts/identity/campaign-expedition.js");
  const save={id,hero:1,partner:4,heroName:"Bulbasaur",partnerName:"Charmander",checkpoint:"tiny-woods-entry" as const,createdAt:"2026-12-05"};

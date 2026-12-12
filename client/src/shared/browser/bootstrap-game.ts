@@ -9,25 +9,19 @@
  * service-worker installation does not contend with the critical intro image.
  */
 import { mountGamepadShell } from "./gamepad/gamepad-shell.js";
-import { GAME_TITLES, type MondriaGame } from "./mondria-game-entry.js";
 declare const __MONDRIA_ASSET_BUILD_ID__: string;
 /** Neutral startup orchestration. The application supplies its sole gameplay loader. */
-export function bootstrapGame(entryGame: MondriaGame, loadEntry: () => Promise<unknown>,
+export function bootstrapGame(loadEntry: () => Promise<unknown>,
   options: { registerCache?: boolean; onIntroStart?: () => void } = {}): void {
-  // Align semantic markup before warming the heavy module graph.
-  document.documentElement.dataset.mondriaEntryGame = entryGame;
-  if (entryGame !== "chronicles") {
-    const title = GAME_TITLES[entryGame];
-    const logoSrc = entryGame === "arena" ? "/assets/battle-arena/title/arena-logo.webp"
-      : "/ui/mystery-dungeon/title/explorers-logo.webp";
-    document.title = title;
-    for (const logo of document.querySelectorAll<HTMLImageElement>(".intro-logo,.login-hero-logo")) {
-      logo.src = logoSrc;
-      logo.alt = title;
-    }
-    document.getElementById("intro")?.setAttribute("aria-label", title);
-    document.getElementById("login")?.setAttribute("aria-label", title);
+  document.documentElement.dataset.mondriaEntryGame = "explorers";
+  const title = "Mondria: Explorers of Destiny";
+  document.title = title;
+  for (const logo of document.querySelectorAll<HTMLImageElement>(".intro-logo,.login-hero-logo")) {
+    logo.src = "/ui/mystery-dungeon/title/explorers-logo.webp";
+    logo.alt = title;
   }
+  document.getElementById("intro")?.setAttribute("aria-label", title);
+  document.getElementById("login")?.setAttribute("aria-label", title);
 
   function registerAssetCache(): void {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
@@ -82,7 +76,6 @@ export function bootstrapGame(entryGame: MondriaGame, loadEntry: () => Promise<u
   const introStart = document.getElementById("intro-start") as HTMLButtonElement | null;
   const introLoading = document.getElementById("intro-loading");
   mountGamepadShell(introStart, () => {
-    if (entryGame === "chronicles") return null;
     const login = document.getElementById("login");
     return login && !login.hidden ? login : null;
   });
@@ -166,7 +159,7 @@ export function bootstrapGame(entryGame: MondriaGame, loadEntry: () => Promise<u
   window.addEventListener("resize", updateFullscreenButton, { passive: true });
   window.addEventListener("pageshow", updateFullscreenButton);
   const introSection = document.getElementById("intro");
-  if (entryGame !== "chronicles" && introStart) {
+  if (introStart) {
     introSection?.addEventListener("click", event => {
       if (event.target instanceof Element && event.target.closest("button,input,select,a")) return;
       introStart.click();
@@ -195,31 +188,6 @@ export function bootstrapGame(entryGame: MondriaGame, loadEntry: () => Promise<u
   introStart?.addEventListener("pointerenter", () => { void loadMain().catch(() => {}); }, { once: true, passive: true });
   introStart?.addEventListener("focus", () => { void loadMain().catch(() => {}); }, { once: true });
 
-  // The lightweight cover is already preloaded by HTML. Do not make the game
-  // graph wait for the multi-megabyte original PNG on slow Cloudflare tunnels.
-  // Start the original download at low priority AFTER the first paint. Switch
-  // both intro/login backgrounds atomically only after decoding succeeds.
-  const titleArt = new Image();
-  titleArt.fetchPriority = "low";
-  titleArt.decoding = "async";
-  let fullTitleRequested = false;
-  const upgradeTitleArt = (): void => {
-    if (entryGame !== "chronicles" || fullTitleRequested) return;
-    fullTitleRequested = true;
-    const applyFullQuality = (): void => {
-      if (titleArt.complete && titleArt.naturalWidth > 0 && titleArt.naturalHeight > 0)
-        document.documentElement.classList.add("mondria-intro-hires-ready");
-    };
-    // The browser can complete onload before decode() settles, or decode()
-    // may reject for reasons other than an invalid downloaded PNG. Either
-    // successful path promotes the original; never promote a broken image.
-    titleArt.addEventListener("load", applyFullQuality, { once: true });
-    titleArt.src = "/assets/intro/mondria-start-screen.png";
-    void titleArt.decode().then(applyFullQuality).catch(() => {
-      applyFullQuality();
-      // Otherwise keep the lightweight image visible.
-    });
-  };
   /** Warm the heavy game module graph only after the lightweight intro has painted.
    * One idle task per page, never when data saver is enabled or the document is
    * hidden. The Start button still imports immediately; loadMain deduplicates.
@@ -256,9 +224,6 @@ export function bootstrapGame(entryGame: MondriaGame, loadEntry: () => Promise<u
       }, { once: true });
       return;
     }
-    // Request full quality promptly after the preview's first paint. This
-    // download remains low priority and never gates game/login initialization.
-    upgradeTitleArt();
     scheduleWarm();
   };
   requestAnimationFrame(() => requestAnimationFrame(startAfterFirstPaint));

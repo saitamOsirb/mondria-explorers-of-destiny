@@ -5,7 +5,7 @@ import { DISCONNECTED_GAMEPAD_POLL_MS, GamepadPollingScheduler } from "../../../
 import type { AppLanguage } from "../../../src/shared/i18n.js";
 import { localizeMoveName } from "../../../src/shared/move-localization.js";
 import {ensureExplorersDialogStyle} from "./explorers-dialog-ui.js";
-/** Account-only entry. No Chronicles roster or player ID crosses this socket. */
+/** Entry using an Explorers account session. */
 import { parseDungeonGameEvent, type DungeonView } from "../expedition/dungeon-session-protocol.js";
 import { renderAccountLobby } from "./account-lobby-view.js";
 import {mountAccountRefuge,type AccountRefugeView} from "./account-refuge-view.js";

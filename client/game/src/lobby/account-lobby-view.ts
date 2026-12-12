@@ -1,7 +1,7 @@
 import { gameVersion } from "../../../src/shared/browser/game-versions.js";
 import { openModeNews } from "../../../src/shared/browser/mode-news.js";
 /** Account-only lobby adapter over the original expedition skin and native destination art.
- * Do not instantiate DungeonHub: its roster, admission and transport belong to Chronicles. */
+ * The lobby uses the campaign socket. */
 import { DUNGEON_LOBBY_STYLE } from "./lobby-style.js";
 import type { DungeonView } from "../expedition/dungeon-session-protocol.js";
 import { type AccountCampaignSave, CAMPAIGN_SPECIES } from "./account-save-selector.js";

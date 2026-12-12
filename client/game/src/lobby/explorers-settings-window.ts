@@ -5,7 +5,7 @@ import {normalizeExplorersSettings,saveExplorersSettings,DEFAULT_EXPLORERS_SETTI
  type ExplorersSettings,type ExplorersRenderer} from "../explorers-settings.js";
 
 /** Native RPG window using the same atlas, focus and gamepad navigation as
- * the save confirmation. No Chronicles settings styles or terrain policy.
+ * the save confirmation.
  */
 export function openExplorersSettings(doc:Document,initial:ExplorersSettings,language:AppLanguage,
  onChange:(settings:ExplorersSettings)=>void):void{

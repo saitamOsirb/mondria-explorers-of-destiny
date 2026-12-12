@@ -1,4 +1,4 @@
-/* Mondria Chronicles mobile entry/login.
+/* Mondria Explorers mobile entry/login.
    Isolated from desktop/TV layouts and loaded after legacy adaptive CSS. */
 @media (pointer: coarse) and (max-width: 1280px) {
   html, body, #page {

@@ -1,2 +1,0 @@
-/** Transport-safe Arena combat profile prepared by the authoritative world. */
-export interface ArenaPokemonProfile { readonly id: string; readonly pokedexNumber: number; readonly name: string; readonly maxHp: number; readonly speed: number; readonly type: string; readonly tint: string; readonly gender: number; readonly shiny: boolean; readonly ability?: string; readonly level?: number; readonly attack?: number; readonly defense?: number; readonly specialAttack?: number; readonly specialDefense?: number; readonly types?: readonly string[] }

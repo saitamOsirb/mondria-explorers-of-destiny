@@ -1,6 +1,6 @@
 import { gameVersion } from "./game-versions.js";
 import { t, type AppLanguage } from "../i18n.js";
-export type NewsMode = "chronicles" | "explorers" | "arena";
+export type NewsMode = "explorers";
 export interface ModeNewsEntry {
   readonly id?: string;
   readonly mode?: NewsMode | "shared";
@@ -35,7 +35,7 @@ export async function loadModeNews(mode: NewsMode): Promise<ModeNewsRelease[]> {
   if (!response.ok) throw new Error("HTTP " + response.status);
   return filterModeNews(await response.json(),mode);
 }
-/** Shared lobby news dialog; Chronicles retains its existing world panel. */
+/** News dialog for Explorers. */
 export function openModeNews(host: HTMLElement, mode: NewsMode, language: AppLanguage): void {
   const doc=host.ownerDocument;
   if(host.querySelector("dialog[data-mode-news]")) return;

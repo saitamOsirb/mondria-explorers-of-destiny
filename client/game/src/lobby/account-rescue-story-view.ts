@@ -50,7 +50,7 @@ export function accountStoryShot(step:number,language:string,save:Pick<AccountCa
  return {beat,shot:{...shot,line,speaker},index,count:ACCOUNT_STORY_LENGTHS[index]!,rest};
 }
 export interface AccountStoryView { update(step:number):void; dispose():void }
-/** Existing animated scene renderer, isolated from the Chronicles roster and transport. */
+/** Animated rescue scene renderer. */
 export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,language:string,onAdvance:(step:number,teamName?:string)=>boolean,volume:number,onBack:()=>void=()=>{},effectsVolume=.85):AccountStoryView{
  const doc=host.ownerDocument,win=doc.defaultView!,es=language==="es",pt=language==="pt-BR";
  const t=(a:string,b:string,c:string)=>es?a:pt?c:b;

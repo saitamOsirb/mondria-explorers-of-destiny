@@ -1,6 +1,6 @@
 /**
  * Main-story GBA Rescue Team order and playable floor counts.
- * Mirrors server/mondria-chronicles/src/game/modes/mystery-dungeon/stages.ts.
+ * Stage labels for the Explorers lobby.
  * Trial previews are session-only and never persisted in the browser; the server validates completed runs.
  */
 export const DUNGEON_STAGE_PREVIEWS = [

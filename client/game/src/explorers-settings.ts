@@ -1,4 +1,4 @@
-/** Preferences owned by Explorers, never by Chronicles' terrain or UI. */
+/** Explorers client preferences. */
 export const EXPLORERS_SETTINGS_KEY="mondria.explorers.settings.v1";
 export type ExplorersRenderer="auto"|"webgpu"|"webgl"|"canvas2d";
 export interface ExplorersSettings {

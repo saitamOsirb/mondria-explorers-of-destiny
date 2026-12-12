@@ -62,7 +62,7 @@ const MESSAGES = {
     platformGoogleRejected: "Google no pudo validar la cuenta. Comprueba que el cliente de Google esté autorizado para este sitio.",
     platformLocalRejected: "No se pudo acceder con esos datos. Revisa el usuario y la contraseña.",
     serverOffline:
-      "El servidor no tiene disponible la configuración necesaria para Google/PostgreSQL. Revisa server/.env: GOOGLE_CLIENT_ID y DB_NAME=mondria_chronicles, y reinicia el servidor.",
+      "El servidor no tiene disponible la configuración necesaria para Google/PostgreSQL. Revisa GOOGLE_CLIENT_ID y MONDRIA_EXPLORERS_DATABASE_URL, y reinicia el servidor.",
     googleRejected:
       "El servidor rechazó Google OAuth. Verifica que GOOGLE_CLIENT_ID y VITE_GOOGLE_CLIENT_ID sean exactamente el mismo Web Client ID y revisa la terminal del servidor.",
     footerTagline:
@@ -138,7 +138,7 @@ const MESSAGES = {
     groupTouchInvite: "Para invitar, toca a un entrenador cercano y selecciona «Invitar a grupo».",
     groupMouseInvite: "Para invitar, haz clic derecho sobre un entrenador cercano y selecciona «Invitar a grupo».",
     groupMaxPlayers: "Máximo 3 jugadores, incluido tú.",
-    newsHeading: "MONDRIA CHRONICLES · NOTICIAS Y ACTUALIZACIONES",
+    newsHeading: "MONDRIA EXPLORERS · NOTICIAS Y ACTUALIZACIONES",
     newsLatestVersion: "Última versión",
     newsUpdates: "Actualizaciones",
     newsLastPublication: "Última publicación",
@@ -276,7 +276,7 @@ const MESSAGES = {
     platformGoogleRejected: "O Google não pôde validar a conta. Verifique se o cliente Google está autorizado para este site.",
     platformLocalRejected: "Não foi possível acessar com esses dados. Verifique o usuário e a senha.",
     serverOffline:
-      "O servidor não possui a configuração necessária do Google/PostgreSQL. Verifique server/.env: GOOGLE_CLIENT_ID e DB_NAME=mondria_chronicles e reinicie o servidor.",
+      "O servidor não possui a configuração necessária do Google/PostgreSQL. Verifique GOOGLE_CLIENT_ID e MONDRIA_EXPLORERS_DATABASE_URL e reinicie o servidor.",
     googleRejected:
       "O servidor rejeitou o Google OAuth. Verifique se GOOGLE_CLIENT_ID e VITE_GOOGLE_CLIENT_ID usam exatamente o mesmo Web Client ID e confira o terminal do servidor.",
     footerTagline:
@@ -352,7 +352,7 @@ const MESSAGES = {
     groupTouchInvite: "Para convidar, toque em um treinador próximo e selecione «Convidar para o grupo».",
     groupMouseInvite: "Para convidar, clique com o botão direito em um treinador próximo e selecione «Convidar para o grupo».",
     groupMaxPlayers: "Máximo de 3 jogadores, incluindo você.",
-    newsHeading: "MONDRIA CHRONICLES · NOTÍCIAS E ATUALIZAÇÕES",
+    newsHeading: "MONDRIA EXPLORERS · NOTÍCIAS E ATUALIZAÇÕES",
     newsLatestVersion: "Última versão",
     newsUpdates: "Atualizações",
     newsLastPublication: "Última publicação",
@@ -490,7 +490,7 @@ const MESSAGES = {
     platformGoogleRejected: "Google could not validate the account. Check that the Google client is authorized for this site.",
     platformLocalRejected: "Could not sign in with those details. Check the username and password.",
     serverOffline:
-      "The server is missing the Google/PostgreSQL configuration. Check server/.env: GOOGLE_CLIENT_ID and DB_NAME=mondria_chronicles, then restart the server.",
+      "The server is missing the Google/PostgreSQL configuration. Check GOOGLE_CLIENT_ID and MONDRIA_EXPLORERS_DATABASE_URL, then restart the server.",
     googleRejected:
       "The server rejected Google OAuth. Verify that GOOGLE_CLIENT_ID and VITE_GOOGLE_CLIENT_ID use the exact same Web Client ID and check the server terminal.",
     footerTagline:
@@ -566,7 +566,7 @@ const MESSAGES = {
     groupTouchInvite: "To invite someone, tap a nearby trainer and select «Invite to group».",
     groupMouseInvite: "To invite someone, right-click a nearby trainer and select «Invite to group».",
     groupMaxPlayers: "Maximum 3 players, including you.",
-    newsHeading: "MONDRIA CHRONICLES · NEWS & UPDATES",
+    newsHeading: "MONDRIA EXPLORERS · NEWS & UPDATES",
     newsLatestVersion: "Latest version",
     newsUpdates: "Updates",
     newsLastPublication: "Last published",
