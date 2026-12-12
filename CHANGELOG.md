@@ -1,3 +1,8 @@
+## 2026-12-12 — Generación de pisos y cálculo de daño en Go
+
+- Las salas, los pasillos, las escaleras, las cámaras de rescate y la distribución de agua y lava se generan en Go. Las semillas conservan los mismos mapas tras la actualización.
+- La fórmula de daño de Red Rescue se ejecuta en Go y conserva el redondeo y los multiplicadores de la versión anterior.
+
 ## 2026-12-12 — Plaza en Go y comprobación del despliegue
 
 - La plaza y las validaciones de comandos de expedición se ejecutan en Go.

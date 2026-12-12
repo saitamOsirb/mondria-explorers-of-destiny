@@ -59,8 +59,6 @@ var rules = (() => {
 
   // ../../shared/dungeon-layout-constants.js
   var SKY_DUNGEON_ID = "mondria-deepwood";
-  var SKY_FLOOR_WIDTH = 41;
-  var SKY_FLOOR_HEIGHT = 29;
 
   // expeditions/engine/layout.js
   function seededRandom(seed) {
@@ -96,107 +94,12 @@ var rules = (() => {
     return (_a = floor.rooms.find((room) => point.x >= room.x && point.y >= room.y && point.x < room.x + room.width && point.y < room.y + room.height)) != null ? _a : null;
   }
   function generateRedRescueInspiredFloor(seed, number, dungeonId = SKY_DUNGEON_ID) {
-    var _a;
-    if (!Number.isSafeInteger(seed) || !Number.isInteger(number) || number < 1 || number > 100) {
+    if (!Number.isSafeInteger(seed) || !Number.isInteger(number) || number < 1 || number > 100)
       throw new RangeError("invalid-dungeon-seed-or-floor");
-    }
     const stage = dungeonId === SKY_DUNGEON_ID ? void 0 : dungeonStage(dungeonId);
     if (dungeonId !== SKY_DUNGEON_ID && !stage)
       throw new RangeError("invalid-dungeon-stage");
-    let stageSalt = 0;
-    if (dungeonId !== SKY_DUNGEON_ID)
-      for (const character of dungeonId)
-        stageSalt = Math.imul(stageSalt, 31) + character.charCodeAt(0) | 0;
-    const random = seededRandom((seed ^ Math.imul(number, 2654435761) ^ stageSalt) >>> 0);
-    const grid = Array.from({ length: SKY_FLOOR_HEIGHT }, () => Array(SKY_FLOOR_WIDTH).fill("#"));
-    const columns = 3 + Math.floor(random() * 2);
-    const rows = 2 + Math.floor(random() * 2);
-    const rooms = [];
-    const placements = [];
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        const required = row === 0 && column === 0 || row === rows - 1 && column === columns - 1 || row === Math.floor(rows / 2) && column === Math.floor(columns / 2);
-        if (!required && random() > ((_a = stage == null ? void 0 : stage.roomChance) != null ? _a : 0.73))
-          continue;
-        const startX = 1 + Math.floor(column * (SKY_FLOOR_WIDTH - 2) / columns);
-        const endX = 1 + Math.floor((column + 1) * (SKY_FLOOR_WIDTH - 2) / columns);
-        const startY = 1 + Math.floor(row * (SKY_FLOOR_HEIGHT - 2) / rows);
-        const endY = 1 + Math.floor((row + 1) * (SKY_FLOOR_HEIGHT - 2) / rows);
-        const maxWidth = Math.min(7, endX - startX - 2);
-        const maxHeight = Math.min(6, endY - startY - 2);
-        const width = 4 + Math.floor(random() * (maxWidth - 3));
-        const height = 4 + Math.floor(random() * (maxHeight - 3));
-        const x = startX + 1 + Math.floor(random() * (endX - startX - width - 1));
-        const y = startY + 1 + Math.floor(random() * (endY - startY - height - 1));
-        const room = { id: rooms.length, x, y, width, height };
-        rooms.push(room);
-        placements.push({ room, column, row });
-        for (let yy = y; yy < y + height; yy++)
-          for (let xx = x; xx < x + width; xx++)
-            grid[yy][xx] = ".";
-      }
-    }
-    const center = (room) => ({
-      x: room.x + Math.floor(room.width / 2),
-      y: room.y + Math.floor(room.height / 2)
-    });
-    const carve = (x, y) => {
-      grid[y][x] = ".";
-    };
-    const corridor = (from, to) => {
-      if (random() < 0.5) {
-        for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++)
-          carve(x, from.y);
-        for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++)
-          carve(to.x, y);
-      } else {
-        for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++)
-          carve(from.x, y);
-        for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++)
-          carve(x, to.y);
-      }
-    };
-    for (let i = 1; i < placements.length; i++) {
-      const from = placements[i];
-      let nearest = placements[0];
-      let bestScore = Number.POSITIVE_INFINITY;
-      for (let j = 0; j < i; j++) {
-        const candidate = placements[j];
-        const cellDistance = Math.abs(from.column - candidate.column) + Math.abs(from.row - candidate.row);
-        const tileDistance = Math.abs(center(from.room).x - center(candidate.room).x) + Math.abs(center(from.room).y - center(candidate.room).y);
-        const score = cellDistance * 100 + tileDistance;
-        if (score < bestScore) {
-          bestScore = score;
-          nearest = candidate;
-        }
-      }
-      corridor(center(from.room), center(nearest.room));
-    }
-    if (rooms.length >= 5 && random() < 0.7)
-      corridor(center(rooms[1]), center(rooms[rooms.length - 2]));
-    const spawn2 = center(rooms[0]);
-    let stairRoom = rooms[rooms.length - 1];
-    let farthestDistance = -1;
-    for (const room of rooms.slice(1)) {
-      const target2 = center(room);
-      const distance2 = Math.abs(target2.x - spawn2.x) + Math.abs(target2.y - spawn2.y);
-      if (distance2 > farthestDistance) {
-        farthestDistance = distance2;
-        stairRoom = room;
-      }
-    }
-    const stairs = center(stairRoom);
-    grid[stairs.y][stairs.x] = ">";
-    return {
-      dungeonId,
-      number,
-      width: SKY_FLOOR_WIDTH,
-      height: SKY_FLOOR_HEIGHT,
-      rows: grid.map((row) => row.join("")),
-      rooms,
-      spawn: spawn2,
-      stairs
-    };
+    return JSON.parse(nativeDungeonLayout(seed, number, dungeonId, stage?.roomChance ?? 0.73));
   }
   function initialDungeonEnemyPositions(floor) {
     const reserved = /* @__PURE__ */ new Set([
@@ -225,10 +128,7 @@ var rules = (() => {
     });
   }
   function generateTinyWoodsRescueChamber() {
-    const cx = Math.floor(SKY_FLOOR_WIDTH / 2), cy = Math.floor(SKY_FLOOR_HEIGHT / 2);
-    const room = { id: 0, x: cx - 4, y: cy - 4, width: 9, height: 9 };
-    const rows = Array.from({ length: SKY_FLOOR_HEIGHT }, (_, y) => Array.from({ length: SKY_FLOOR_WIDTH }, (_2, x) => x >= room.x && x < room.x + room.width && y >= room.y && y < room.y + room.height ? "." : "#").join(""));
-    return { dungeonId: "tiny-woods", number: 4, width: SKY_FLOOR_WIDTH, height: SKY_FLOOR_HEIGHT, rows, rooms: [room], spawn: { x: cx, y: cy + 3 }, stairs: { x: cx, y: cy - 3 } };
+    return JSON.parse(nativeTinyWoodsRescueLayout());
   }
   function withDungeonExitTile(floor) {
     const { x, y } = floor.stairs;
@@ -358,38 +258,7 @@ var rules = (() => {
     const env = redOriginalSecondaryEnvironment(floor.dungeonId, floor.number);
     if (!(env == null ? void 0 : env.formationsAllowed) || env.liquid === "none")
       return [];
-    const kind = env.liquid;
-    const eligible = (x, y) => {
-      var _a;
-      return x > 0 && y > 0 && x < floor.width - 1 && y < floor.height - 1 && ((_a = floor.rows[y]) == null ? void 0 : _a[x]) === "#" && !(x === floor.spawn.x && y === floor.spawn.y) && !(x === floor.stairs.x && y === floor.stairs.y) && !floor.rooms.some((r) => x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height);
-    };
-    const mix = (x, y) => {
-      let h = (seed ^ Math.imul(floor.number, 2654435761) ^ Math.imul(env.tilesetId, 2246822507) ^ Math.imul(x + 1, 2146121005) ^ Math.imul(y + 1, 2221713035)) >>> 0;
-      h = Math.imul(h ^ h >>> 16, 2146121005) >>> 0;
-      return (h ^ h >>> 15) >>> 0;
-    };
-    const candidates = [];
-    for (let y = 1; y < floor.height - 1; y++)
-      for (let x = 1; x < floor.width - 1; x++)
-        if (eligible(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
-          var _a;
-          return ((_a = floor.rows[y + dy]) == null ? void 0 : _a[x + dx]) === ".";
-        }))
-          candidates.push({ x, y });
-    candidates.sort((a, b) => mix(a.x, a.y) - mix(b.x, b.y) || a.y - b.y || a.x - b.x);
-    const cells = [];
-    const seen = /* @__PURE__ */ new Set();
-    const count = Math.min(candidates.length, 1 + Math.floor(env.standaloneLakeDensity / 10));
-    for (const origin of candidates.slice(0, count)) {
-      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) {
-        const x = origin.x + dx, y = origin.y + dy, key4 = x + ":" + y;
-        if (eligible(x, y) && !seen.has(key4)) {
-          seen.add(key4);
-          cells.push({ x, y, kind });
-        }
-      }
-    }
-    return cells.sort((a, b) => a.y - b.y || a.x - b.x);
+    return JSON.parse(nativeDungeonLiquid(JSON.stringify(floor), seed, env.tilesetId, env.standaloneLakeDensity, env.liquid));
   }
 
   // expeditions/engine/red-movement-rules.js
@@ -1500,21 +1369,15 @@ var rules = (() => {
     const defStage = (_b = physical ? target2.defenseStage : target2.specialDefenseStage) != null ? _b : 10;
     const atk = Math.min(999, redScaledStat(rawAtk + power, "attack", atkStage, (_c = physical ? attacker.attackMultiplierQ8 : attacker.specialAttackMultiplierQ8) != null ? _c : 256));
     const def = redScaledStat(rawDef, "defense", defStage, (_d = physical ? target2.defenseMultiplierQ8 : target2.specialDefenseMultiplierQ8) != null ? _d : 256);
-    const term = (atk - def) * (Q16 / 8) + (attacker.teamMember ? attacker.level * 43690 : Math.floor(rawAtk * Q16 / 3));
-    const quadratic = mulFixed(mulFixed(term, term, Q16), 3276, Q16);
-    const baseQ16 = Math.max(Q16, Math.min(999 * Q16, quadratic + 2 * term - def * Q16 + 10 * Q16));
     const type = redTypeEffect(moveType, target2.types, input.targetExposed);
     const stab = moveType !== "TYPE_NONE" && attacker.types.includes(moveType);
-    let multiplier = type.multiplierQ16;
-    if (stab)
-      multiplier = mulFixed(multiplier, 98304, Q16);
-    if (input.waterSport && moveType === "TYPE_FIRE")
-      multiplier = mulFixed(multiplier, 32768, Q16);
     const critical = attacker.teamMember && critRoll < critChance;
-    if (critical)
-      multiplier = mulFixed(multiplier, 98304, Q16);
-    const scaled = mulFixed(mulFixed(baseQ16, multiplier, Q16), integer2((_e = input.moveModifierQ8) != null ? _e : 256, 0, 65535, "move-modifier") * 256, Q16);
-    const damage = Math.floor((mulFixed(scaled, 57344 + varianceRoll, Q16) + Q16 / 2) / Q16);
+    const modifier = integer2((_e = input.moveModifierQ8) != null ? _e : 256, 0, 65535, "move-modifier");
+    const result = nativeDungeonDamage(rawAtk, atk, def, attacker.level, type.multiplierQ16, modifier,
+      varianceRoll, Boolean(attacker.teamMember), stab, Boolean(input.waterSport && moveType === "TYPE_FIRE"), Boolean(critical));
+    if (result.overflow)
+      throw new RangeError("red-fixed-overflow");
+    const { damage, baseQ16 } = result;
     return { damage, critical: critical && damage !== 0, stab, physical, effectiveness: type.effectiveness, baseQ16, attack: atk, defense: def };
   }
   function redAccuracyCheck(input) {

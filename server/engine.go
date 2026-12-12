@@ -21,6 +21,34 @@ type engine struct{ vm *goja.Runtime }
 
 func newEngine() *engine {
 	vm := goja.New()
+	encodeJSON := func(value any) string {
+		data, err := json.Marshal(value)
+		if err != nil {
+			panic(vm.NewGoError(err))
+		}
+		return string(data)
+	}
+	vm.Set("nativeDungeonLayout", func(seed int64, number int, dungeonID string, roomChance float64) string {
+		return encodeJSON(generateDungeonLayout(seed, number, dungeonID, roomChance))
+	})
+	vm.Set("nativeTinyWoodsRescueLayout", func() string { return encodeJSON(tinyWoodsRescueLayout()) })
+	vm.Set("nativeDungeonLiquid", func(raw string, seed int64, tileset, density int, kind string) string {
+		var layout dungeonLayout
+		if err := json.Unmarshal([]byte(raw), &layout); err != nil {
+			panic(vm.NewGoError(err))
+		}
+		return encodeJSON(planDungeonLiquid(layout, seed, tileset, density, kind))
+	})
+	vm.Set("nativeDungeonDamage", func(rawAttack, attack, defense, level, multiplier, modifier, variance int64,
+		teamMember, stab, waterSport, critical bool,
+	) object {
+		damage, base, err := calculateDungeonDamage(rawAttack, attack, defense, level, multiplier, modifier, variance,
+			teamMember, stab, waterSport, critical)
+		if err != nil {
+			return object{"overflow": true}
+		}
+		return object{"damage": damage, "baseQ16": base}
+	})
 	vm.Set("makeUUID", uuid.NewString)
 	vm.Set("randomSeed", func(low, high int64) int64 {
 		value, err := rand.Int(rand.Reader, big.NewInt(high-low))
