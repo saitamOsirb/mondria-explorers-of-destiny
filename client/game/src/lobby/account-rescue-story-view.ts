@@ -1,0 +1,146 @@
+import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
+import { inputPrompt } from "../../../src/shared/browser/gamepad/input-prompts.js";
+import {ACCOUNT_STORY_AUDIO,accountStoryMusic,createAccountStoryAudio} from "./account-story-audio.js";
+import {ensureExplorersDialogStyle} from "./explorers-dialog-ui.js";
+import {startAccountGroundScene,type AccountGroundController} from "./account-ground-story.js";
+import {introCinematicShots} from "./intro-cutscene-script.js";
+import type {AccountCampaignSave} from "./account-save-selector.js";
+
+export const ACCOUNT_STORY_BEATS=["rescue-celebration","rescue-base-arrival","resume","magnemite-briefing"] as const;
+const ACCOUNT_STORY_LENGTHS=[3,3,2,3] as const;
+export const ACCOUNT_STORY_TOTAL=ACCOUNT_STORY_LENGTHS.reduce<number>((total,count)=>total+count,0);
+export const ACCOUNT_THUNDERWAVE_TOTAL=5;
+export function accountStoryShot(step:number,language:string,save:Pick<AccountCampaignSave,"heroName"|"partnerName">){
+ if(!Number.isInteger(step)||step<0||step>=ACCOUNT_STORY_TOTAL+ACCOUNT_THUNDERWAVE_TOTAL)return null;
+ const locale=language==="es"?"es":language==="pt-BR"?"pt-BR":"en";
+ if(step>=ACCOUNT_STORY_TOTAL){
+  const take=step-ACCOUNT_STORY_TOTAL;
+  const tr=(es:string,en:string,pt:string)=>locale==="es"?es:locale==="pt-BR"?pt:en;
+  if(take<3){
+   const shot=introCinematicShots("magnemite-return",locale,save.heroName,save.partnerName)[take]!;
+   const lines=[
+    tr("¡Bzzzt! ¡Nos habéis encontrado! La fuerza que nos mantenía unidos está desapareciendo.","Bzzzt! You found us! The force holding us together is fading.","Bzzzt! Vocês nos acharam! A força que nos mantinha juntos está desaparecendo."),
+    tr("¡Gracias por traerlos de vuelta! Aceptad 500 Poké, una Semilla Revivir y una Baya Safre como agradecimiento.","Thank you for bringing them back! Please accept 500 Poké, a Reviver Seed and a Rawst Berry.","Obrigado por trazê-los de volta! Aceitem 500 Poké, uma Semente Reviver e uma Fruta Rawst."),
+    tr("¡Todos están a salvo! Volvamos a nuestro refugio; mañana te enseñaré dónde se reúnen los demás equipos.","Everyone is safe! Let's return to our base; tomorrow I'll show you where the other teams gather.","Todos estão a salvo! Vamos voltar à base; amanhã vou mostrar onde as outras equipes se reúnem.")
+   ];
+   return {beat:"magnemite-return" as const,shot:{...shot,line:lines[take]!,speaker:take===2?"guide" as const:"magnemite" as const},index:4,count:3,rest:null};
+  }
+  const night=take===3;
+  const shot=introCinematicShots("resume",locale,save.heroName,save.partnerName)[night?0:1]!;
+  return {beat:"resume" as const,shot:{...shot,line:night?tr("Tras reunir a los Magnemite, el equipo descansa hasta el amanecer.","After reuniting the Magnemite, the team rests until dawn.","Após reunir os Magnemite, a equipe descansa até o amanhecer."):tr("Ya es de mañana. Mi compañero quiere enseñarme Plaza Pokémon y el tablón de rescates de Pelipper.","It's morning. My partner wants to show me Pokémon Square and Pelipper's rescue board.","Já amanheceu. Meu parceiro quer me mostrar a Praça Pokémon e o quadro de resgates do Pelipper."),speaker:night?"narrator" as const:"hero" as const},index:5,count:2,rest:night?"night" as const:"dawn" as const};
+ }
+ let take=step,index=0;
+ while(take>=ACCOUNT_STORY_LENGTHS[index]!){take-=ACCOUNT_STORY_LENGTHS[index]!;index++;}
+ const beat=ACCOUNT_STORY_BEATS[index]!;
+ const shot=introCinematicShots(beat,locale,save.heroName,save.partnerName)[take];
+ if(!shot)return null;
+ const tr=(es:string,en:string,pt:string)=>locale==="es"?es:locale==="pt-BR"?pt:en;
+ // Independent campaign uses the original entry, exterior and interior maps.
+ const rest=beat==="resume"?(take===0?"night":"dawn"):null;
+ const revised=beat==="rescue-celebration"&&take===2?tr("¡Lo conseguimos! Ven conmigo; conozco un lugar donde puedes quedarte.","We did it! Come with me; I know a place where you can stay.","Conseguimos! Venha comigo; conheço um lugar onde você pode ficar."):
+ beat==="rescue-base-arrival"&&take===0?tr("¡Llegamos! Esta será tu casa. Aquí podrás descansar.","Here we are! This will be your home, where you can rest.","Chegamos! Esta será sua casa, onde você poderá descansar."):
+ beat==="rescue-base-arrival"&&take===1?tr("¿Y si formamos un equipo de rescate? Podríamos ayudar a otros Pokémon como hoy. ¿Cómo llamaremos al equipo?","What if we form a rescue team? We could help other Pokémon, just like today. What shall we call our team?","Que tal formarmos uma equipe de resgate? Podemos ajudar outros Pokémon, como hoje. Como vamos chamar nossa equipe?"):
+ beat==="magnemite-briefing"&&take===0?tr("¡Buenos días! Te estaba esperando. En el buzón está el kit de inicio para nuestro equipo. Incluye una caja para guardar objetos.","Good morning! I was waiting for you. The mailbox contains our rescue team starter kit, including a toolbox.","Bom dia! Estava esperando você. A caixa de correio tem o kit inicial da equipe, incluindo uma caixa para itens."):
+ beat==="magnemite-briefing"&&take===1?tr("¡Mira, Pelipper! Ha traído una carta. Veamos quién necesita nuestra ayuda.","Look, Pelipper! A letter has arrived. Let’s see who needs our help.","Olhe, Pelipper! Chegou uma carta. Vamos ver quem precisa da nossa ajuda."):
+ beat==="magnemite-briefing"&&take===2?tr("Soy Magnemite. Dos de mis compañeros quedaron unidos tras un accidente en Cueva Onda Trueno. ¿Podéis venir a rescatarlos?","I am Magnemite. Two of my friends became stuck together after an accident in Thunderwave Cave. Can you come rescue them?","Sou Magnemite. Dois amigos ficaram presos um ao outro após um acidente na Caverna Onda Trovoada. Podem resgatá-los?"):shot.line;
+ const line=rest==="night"?tr("La noche cae sobre nuestra nueva base. Tras el primer rescate, el equipo descansa.","Night falls over our new base. After the first rescue, the team rests.","A noite cai sobre nossa nova base. Após o primeiro resgate, a equipe descansa."):
+ rest==="dawn"?tr("Ya es de mañana. Voy a salir a buscar a mi compañero.","It is morning already. I will go outside to find my partner.","Já é de manhã. Vou sair para encontrar meu parceiro."):
+ beat==="rescue-base-arrival"&&take===2?tr("Este será nuestro hogar. Descansemos y mañana comenzaremos como equipo de rescate.","This will be our home. Let's rest and start as a rescue team tomorrow.","Este será nosso lar. Vamos descansar e começar como equipe de resgate amanhã."):revised;
+ const speaker=beat==="rescue-base-arrival"?"guide":beat==="resume"&&take===1?"hero":beat==="magnemite-briefing"?(take===2?"magnemite":"guide"):shot.speaker;
+ return {beat,shot:{...shot,line,speaker},index,count:ACCOUNT_STORY_LENGTHS[index]!,rest};
+}
+export interface AccountStoryView { update(step:number):void; dispose():void }
+/** Existing animated scene renderer, isolated from the Chronicles roster and transport. */
+export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,language:string,onAdvance:(step:number,teamName?:string)=>boolean,volume:number,onBack:()=>void=()=>{},effectsVolume=.85):AccountStoryView{
+ const doc=host.ownerDocument,win=doc.defaultView!,es=language==="es",pt=language==="pt-BR";
+ const t=(a:string,b:string,c:string)=>es?a:pt?c:b;
+ ensureExplorersDialogStyle(doc);
+ const section=doc.createElement("section");section.dataset.accountRescueStory="true";section.lang=language;
+ section.style.cssText="position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#071d2d;isolation:isolate";
+ const style=doc.createElement("style");style.textContent=`
+ [data-account-rescue-story] .story-surface{position:absolute;inset:0;overflow:hidden;transition:filter .7s ease,opacity .7s ease}
+ [data-account-rescue-story][data-rest="night"] .story-surface{filter:brightness(.35) saturate(.65) hue-rotate(18deg)}
+ @media(prefers-reduced-motion:reduce){[data-account-rescue-story] .story-surface{transition:none}}
+ [data-account-rescue-story] .story-surface canvas{position:absolute;display:block;max-width:none;max-height:none;image-rendering:pixelated}
+ [data-account-rescue-story] .story-dialog{position:absolute;z-index:2;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(740px,92%);box-sizing:border-box}
+ [data-account-rescue-story] .story-line{display:flex;align-items:center;gap:12px;min-height:72px;font:inherit}
+ [data-account-rescue-story] .story-line>span:last-child{min-width:0;flex:1}
+ [data-account-rescue-story] .story-controls{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;color:#775332;font:12px "Lucida Console",Consolas,monospace}
+ [data-account-rescue-story] .story-back{background:transparent;border:0;color:#694a2e;font:inherit;cursor:pointer;padding:4px 8px}
+ [data-account-rescue-story] .team-name-input{display:block;width:100%;max-width:300px;margin:8px auto;padding:8px 12px;background:#fdf0cb;border:2px solid #9a7842;color:#49331f;font:inherit;box-sizing:border-box}
+ [data-account-rescue-story] .team-name-input[hidden]{display:none}
+ [data-account-rescue-story] button:disabled{opacity:.55;cursor:default}
+ @media(max-height:540px){[data-account-rescue-story] .story-dialog{padding:8px 12px;bottom:8px}[data-account-rescue-story] .story-line{min-height:38px;font-size:13px}[data-account-rescue-story] .story-line .rpg-portrait-frame{width:64px;height:64px}[data-account-rescue-story] .story-controls{margin-top:4px}[data-account-rescue-story] .story-back{padding:5px 10px;font-size:12px}}
+ `;
+ const surface=doc.createElement("div");surface.className="story-surface";
+ const panel=doc.createElement("div");panel.className="story-dialog explorers-rpg-window";panel.setAttribute("aria-live","polite");
+ const speaker=doc.createElement("strong");speaker.className="rpg-title";
+ const row=doc.createElement("div");row.className="story-line";
+ const portraitFrame=doc.createElement("span");portraitFrame.className="rpg-portrait-frame";portraitFrame.hidden=true;
+ const portrait=doc.createElement("img");portrait.className="rpg-portrait";portrait.alt="";portrait.onerror=()=>{portraitFrame.hidden=true;};portrait.onload=()=>{if(portrait.getAttribute('src'))portraitFrame.hidden=false;};portraitFrame.append(portrait);
+ const line=doc.createElement("span");row.append(portraitFrame,line);
+ const controls=doc.createElement("div");controls.className="story-controls";
+ const counter=doc.createElement("span"),next=doc.createElement("button");next.type="button";next.className="rpg-advance";next.append(inputPrompt(doc, "Enter", 0), " ", t("Continuar","Continue","Continuar"));
+ const back=doc.createElement("button");back.type="button";back.className="story-back";back.textContent=t("Volver a partidas","Back to saves","Voltar às partidas");back.onclick=onBack;
+ counter.className="rpg-hint";const retry=doc.createElement("button");retry.type="button";retry.className="rpg-advance";retry.hidden=true;retry.textContent=t("Reintentar escena","Retry scene","Tentar cena novamente");retry.onclick=()=>{if(current>=0){controller?.dispose();controller=null;beat=null;view.update(current);}};
+ const detail=doc.createElement("p");detail.className="rpg-hint";detail.hidden=true;detail.setAttribute("role","status");
+ const audioHint=doc.createElement("span");audioHint.className="rpg-hint";audioHint.hidden=true;audioHint.setAttribute("role","status");
+ const unlock=doc.createElement("button");unlock.type="button";unlock.className="story-back";unlock.hidden=true;unlock.textContent=t("Activar audio","Enable audio","Ativar áudio");
+ const teamName=doc.createElement("input");teamName.className="team-name-input";teamName.hidden=true;teamName.maxLength=16;teamName.autocomplete="off";teamName.placeholder=t("Nombre del equipo","Team name","Nome da equipe");teamName.setAttribute("aria-label",teamName.placeholder);
+ controls.append(counter,back,retry,next,unlock,audioHint);panel.append(speaker,row,teamName,detail,controls);section.append(style,surface,panel);host.replaceChildren(section);
+ let active=true,current=-1,beat:string|null=null,controller:AccountGroundController|null=null,raf=0,pressed=false;
+ const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
+  if(!active)return;
+  // Dialogue SFX must not overwrite a failed refuge music diagnostic.
+  if(status.channel!=="music"){if(status.kind==="missing")console.warn("Explorers SFX missing:",status.id);return;}
+  if(status.kind==="ready"){unlock.hidden=true;audioHint.hidden=true;return;}
+  audioHint.dataset.kind=status.kind;audioHint.dataset.id=String(status.id);audioHint.hidden=false;
+  unlock.hidden=false;unlock.textContent=status.kind==="blocked"?t("Activar audio","Enable audio","Ativar áudio"):t("Reintentar música","Retry music","Tentar música novamente");
+  audioHint.textContent=status.kind==="blocked"?t("Activa el audio con un botón o tecla.","Press a button or key to enable audio.","Pressione um botão ou tecla para ativar o áudio."):t("Falta o no se puede reproducir la música: ","Music missing or unplayable: ","Música ausente ou indisponível: ")+"/dungeon/awakening/audio/"+status.id+".webm";
+ });
+ unlock.onclick=()=>audio.retry();
+ const unlockGesture=()=>audio.resume();
+ section.addEventListener("pointerdown",unlockGesture);
+ win.addEventListener("keydown",unlockGesture);
+ back.onclick=()=>{audio.cue(ACCOUNT_STORY_AUDIO.back);onBack();};
+ function advance(){if(!active||current<0||next.disabled)return;audio.resume();
+  const name=teamName.hidden?undefined:teamName.value.trim();
+  if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
+  if(onAdvance(current,name)){audio.cue(ACCOUNT_STORY_AUDIO.confirm);next.disabled=true;teamName.disabled=true;}
+ }
+ teamName.oninput=()=>teamName.setCustomValidity("");
+ next.onclick=advance;
+ const key=(e:KeyboardEvent)=>{if(e.target===teamName){if(e.key==="Enter"&&!e.repeat){e.preventDefault();advance();}return;}if(e.repeat||e.target===back||e.target===retry||e.target===unlock||!["Enter","z","Z"," "].includes(e.key))return;e.preventDefault();advance();};
+ win.addEventListener("keydown",key);
+ function poll(){if(!active)return;const pad=doc.hasFocus()?activeGamepad(win):null;const down=!!pad?.buttons[0]?.pressed;if(down&&!pressed){if(!retry.hidden)retry.click();else advance();}pressed=down;raf=win.requestAnimationFrame(poll);}
+ pressed=!!win.navigator.getGamepads?.()?.find(p=>p?.connected)?.buttons[0]?.pressed;
+ raf=win.requestAnimationFrame(poll);
+ const icons=(id:number)=>"/dungeon/awakening/portrait/"+id+".webp";
+ const view:AccountStoryView={
+  update(step:number){
+   const data=accountStoryShot(step,language,save);if(!active||!data)return;
+   const changed=current!==step,musicChanged=accountStoryMusic(current)!==accountStoryMusic(step);current=step;next.disabled=true;retry.hidden=true;detail.hidden=true;
+   teamName.hidden=step!==4||Boolean(save.teamName);teamName.disabled=false;teamName.setCustomValidity("");if(!teamName.hidden&&changed)teamName.value="";
+   if(data.rest)section.dataset.rest=data.rest;else delete section.dataset.rest;
+   if(beat!==data.beat){
+    controller?.dispose();beat=data.beat;surface.replaceChildren();const canvas=doc.createElement("canvas");surface.append(canvas);
+    controller=startAccountGroundScene(doc,canvas,data.beat,save,(state,reason)=>{
+     if(!active)return;
+     next.disabled=state!=="ready";
+     if(state==="missing"){counter.textContent=t("Escena pendiente de recursos","Scene requires assets","Cena aguarda recursos");detail.hidden=false;detail.textContent=t("Repara los recursos locales y reintenta. Tu progreso está guardado.","Repair local assets and retry. Your progress is saved.","Repare os recursos locais e tente novamente. Seu progresso está salvo.")+" · "+(reason??"");retry.hidden=false;retry.focus({preventScroll:true});}
+     else if(state==="ready"&&doc.activeElement!==back)(teamName.hidden?next:teamName).focus({preventScroll:true});
+    });
+   }
+   controller?.setShot(data.shot.take);
+   const id=data.shot.speaker==="hero"?save.hero:data.shot.speaker==="guide"?save.partner:data.shot.speaker==="caterpie"?10:data.shot.speaker==="butterfree"?12:data.shot.speaker==="pelipper"?279:data.shot.speaker==="magnemite"&&step>=ACCOUNT_STORY_TOTAL?81:null;
+   speaker.textContent=data.shot.speaker==="hero"?save.heroName:data.shot.speaker==="guide"?save.partnerName:data.shot.speaker==="narrator"?"Mondria":data.shot.speaker==="magnemite"?(step>=ACCOUNT_STORY_TOTAL?"Magnemite":t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite")):data.shot.speaker[0]!.toUpperCase()+data.shot.speaker.slice(1);
+   line.textContent=data.shot.line;portraitFrame.hidden=id===null;if(id!==null){portrait.src=icons(id);if(portrait.complete&&!portrait.naturalWidth)portraitFrame.hidden=true;}else portrait.removeAttribute('src');
+   counter.textContent=t("Escena ","Scene ","Cena ")+(step>=ACCOUNT_STORY_TOTAL?data.index-3:data.index+1)+"/"+(step>=ACCOUNT_STORY_TOTAL?2:ACCOUNT_STORY_BEATS.length)+" · "+(data.shot.take+1)+"/"+data.count;
+   if(musicChanged){audioHint.hidden=true;unlock.hidden=true;}
+   audio.setStep(step);if(changed){if(step===ACCOUNT_STORY_TOTAL+2)audio.cue(ACCOUNT_STORY_AUDIO.reward);else audio.cue(ACCOUNT_STORY_AUDIO.text);}
+   if(!next.disabled)(teamName.hidden?next:teamName).focus({preventScroll:true});
+  },
+  dispose(){active=false;controller?.dispose();win.cancelAnimationFrame(raf);win.removeEventListener("keydown",key);win.removeEventListener("keydown",unlockGesture);section.removeEventListener("pointerdown",unlockGesture);audio.dispose();section.remove();}
+ };
+ return view;
+}

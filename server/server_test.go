@@ -1,0 +1,130 @@
+package main
+
+import (
+	"encoding/json"
+	"github.com/google/uuid"
+	"github.com/gorilla/websocket"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestExpedition(t *testing.T) {
+	save := object{"id": uuid.NewString(), "hero": float64(7), "partner": float64(255)}
+	runtime := newEngine()
+	var run object
+	step := func(action string, params object) object {
+		params["kind"] = "expedition"
+		params["version"] = 1
+		params["requestId"] = "test"
+		params["action"] = action
+		raw, _ := json.Marshal(params)
+		response, next, _, _, err := runtime.expedition(save, object{"kind": "expedition", "command": string(raw), "runId": run["runId"]}, run, nil, nil)
+		if err != nil || next == nil {
+			t.Fatal(err, response)
+		}
+		run = next
+		return response["event"].(object)
+	}
+	if step("state", object{})["kind"] != "session" {
+		t.Fatal("missing session")
+	}
+	original := run["runId"]
+	turn := object{"turn": object{"type": "wait", "expectedRevision": run["revision"]}}
+	if step("turn", turn)["accepted"] != true || step("turn", turn)["accepted"] != false {
+		t.Fatal("turn revision")
+	}
+	if step("abandon", object{"expectedRevision": run["revision"]})["kind"] != "abandon" {
+		t.Fatal("abandon")
+	}
+	_, next, _, _, err := runtime.expedition(save, object{"kind": "retry-expedition", "runId": original, "requestId": "test"}, run, nil, nil)
+	if err != nil || next["runId"] == original || next["status"] != "active" {
+		t.Fatal("retry", err)
+	}
+}
+func TestPlaza(t *testing.T) {
+	var p plaza
+	p.init()
+	if len(p.Terrain) != 90 || len(p.Citizens) > 16 || p.Terrain[40][64] != '.' {
+		t.Fatal("invalid town", len(p.Citizens))
+	}
+}
+func TestCampaignSocket(t *testing.T) {
+	dsn := os.Getenv("EXPLORERS_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("requires disposable PostgreSQL")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err = db.Exec(ctx, schema); err != nil {
+		t.Fatal(err)
+	}
+	platform := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/auth/session" || r.Header.Get("Cookie") == "" {
+			http.Error(w, "", 401)
+			return
+		}
+		w.Write([]byte(`{"accountId":42}`))
+	}))
+	defer platform.Close()
+	endpoint, _ := url.Parse(platform.URL)
+	app := service{platform: endpoint, db: db}
+	app.square.init()
+	server := httptest.NewServer(http.HandlerFunc(app.campaign))
+	defer server.Close()
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+server.URL[4:], http.Header{"Origin": {server.URL}, "Cookie": {"mondria_session=" + strings.Repeat("a", 43)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	ws.SetReadDeadline(time.Now().Add(10 * time.Second))
+	read := func(kind string) object {
+		var result object
+		if err := ws.ReadJSON(&result); err != nil || result["kind"] != kind {
+			t.Fatal(kind, err, result)
+		}
+		return result
+	}
+	send := func(cmd object) {
+		cmd["requestId"] = uuid.NewString()
+		if err := ws.WriteJSON(cmd); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read("ready")
+	id := uuid.NewString()
+	defer db.Exec(ctx, "DELETE FROM mondria_explorers_campaigns WHERE id=$1", id)
+	send(object{"kind": "create", "identity": object{"id": id, "hero": 7, "partner": 255, "heroName": "Rio", "partnerName": "Sol"}})
+	read("created")
+	var run any
+	for range 2 {
+		send(object{"kind": "list"})
+		read("list")
+		send(object{"kind": "select", "id": id})
+		read("selected")
+		send(object{"kind": "expedition", "command": `{"kind":"expedition","action":"state","version":1,"requestId":"test"}`})
+		view := read("expedition")["event"].(object)["view"].(object)
+		if run != nil && run != view["runId"] {
+			t.Fatal("lost run")
+		}
+		run = view["runId"]
+	}
+	if _, err = db.Exec(ctx, "UPDATE mondria_explorers_campaigns SET post_rescue_step=11 WHERE id=$1", id); err != nil {
+		t.Fatal(err)
+	}
+	send(object{"kind": "town", "command": `{"kind":"town-presence","version":1,"action":"join"}`})
+	if read("town-presence")["action"] != "welcome" {
+		t.Fatal("join")
+	}
+	read("town-presence")
+	read("town-ack")
+}

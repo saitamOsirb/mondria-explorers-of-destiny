@@ -1,0 +1,1736 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Mondria: Explorers of Destiny</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#050809" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mondria" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Static intro is the critical visual path; the game module graph loads after paint. -->
+    <meta name="mondria-entry-default" content="explorers" data-locked="true" />
+    <script id="mondria-first-paint">
+      // Synchronous, before stylesheet evaluation or visible body markup.
+      (() => {
+        document.documentElement.dataset.mondriaEntryGame = "explorers"; const preload = document.createElement("link"); preload.rel = "preload"; preload.as = "image"; preload.href = "/ui/mystery-dungeon/title/explorers-background.webp";
+        preload.fetchPriority = "high";
+        document.head.append(preload);
+      })();
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --mondria-intro-image: url("/ui/mystery-dungeon/title/explorers-background.webp");
+      }
+      :root.mondria-intro-hires-ready {
+        --mondria-intro-image: url("/ui/mystery-dungeon/title/explorers-background.webp");
+      }
+      :root[data-mondria-entry-game="explorers"] {
+        --mondria-intro-image: url("/ui/mystery-dungeon/title/explorers-background.webp");
+      }
+      :root[data-mondria-entry-game="explorers"] :is(.intro-logo,.login-hero-logo) {
+        content: url("/ui/mystery-dungeon/title/explorers-logo.webp");
+        object-fit: contain;
+      }
+      * { box-sizing: border-box; }
+
+      html,
+      body,
+      #page {
+        margin: 0;
+        width: 100%;
+        min-width: 100%;
+        height: 100%;
+        min-height: 100%;
+      }
+
+      html.gamepad-native-cursor-hidden,
+      html.gamepad-native-cursor-hidden * {
+        cursor: none !important;
+      }
+
+      body {
+        overflow: hidden;
+        background: #050809;
+        color: #fff;
+        font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      }
+
+      #page {
+        position: relative;
+        min-height: 100dvh;
+        background: #050809;
+      }
+
+      #intro {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(3, 13, 24, .02) 0%,
+            rgba(3, 13, 24, .02) 62%,
+            rgba(3, 13, 24, .26) 100%
+          ),
+          var(--mondria-intro-image)
+          center center / cover no-repeat;
+        opacity: 1;
+        transition: opacity 320ms ease;
+      }
+
+      :root[data-mondria-entry-game="explorers"] #intro {
+        background: linear-gradient(#051a2c55,#061b3500 40%,#03182b9c),
+          var(--mondria-intro-image) center/cover no-repeat;
+        cursor: pointer;
+      }
+      :root[data-mondria-entry-game="explorers"] #intro > .intro-logo {
+        width: min(84vw,820px);
+        max-height: 48vh;
+        top: clamp(32px,6vh,70px);
+        object-fit: contain;
+      }
+      :root[data-mondria-entry-game="explorers"] #intro > #intro-start {
+        background: #071b2a99;
+        min-width: 0;
+        padding: 10px 28px;
+        border-radius: 6px;
+        bottom: clamp(46px,12vh,110px);
+      }
+      :root[data-mondria-entry-game="explorers"] #intro-start .intro-start__label {
+        font: 900 clamp(17px,2.3vw,27px)/1.3 monospace;
+        letter-spacing: .075em;
+        color: #fff2c3;
+        text-shadow: 0 2px #182438,0 0 15px #ffd36d;
+      }
+
+      #intro.is-leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .intro-logo {
+        position: absolute;
+        top: clamp(26px, 5.5vh, 68px);
+        left: 50%;
+        width: min(560px, 76vw);
+        height: auto;
+        transform: translateX(-50%);
+        object-fit: contain;
+        filter:
+          drop-shadow(0 6px 10px rgba(0,0,0,.55))
+          drop-shadow(0 0 20px rgba(255,255,255,.16));
+        pointer-events: none;
+      }
+
+      #intro-start {
+        position: absolute;
+        left: 50%;
+        bottom: clamp(44px, 8vh, 96px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        transform: translateX(-50%);
+        min-width: min(460px, calc(100vw - 40px));
+        padding: 20px 32px 12px;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+        text-align: center;
+        font: inherit;
+        animation: intro-float 1.9s ease-in-out infinite;
+      }
+
+      #intro-start:hover,
+      #intro-start:focus-visible {
+        animation-play-state: paused;
+        transform: translateX(-50%) scale(1.035);
+      }
+
+      #intro-start:focus-visible {
+        border-radius: 18px;
+        box-shadow:
+          0 0 0 2px rgba(255,255,255,.7),
+          0 0 0 6px rgba(59,154,255,.28);
+      }
+
+      #intro-start[disabled] {
+        cursor: default;
+        animation: none;
+      }
+
+      .intro-start__glow {
+        position: absolute;
+        left: 50%;
+        bottom: 8px;
+        width: min(320px, 58vw);
+        height: 68px;
+        transform: translateX(-50%);
+        border-radius: 999px;
+        background:
+          radial-gradient(
+            ellipse at center,
+            rgba(78,172,255,.28) 0%,
+            rgba(78,172,255,.12) 38%,
+            rgba(78,172,255,0) 72%
+          );
+        filter: blur(8px);
+        pointer-events: none;
+      }
+
+      .intro-start__label {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .1em;
+        color: #fff;
+        font-size: clamp(24px, 2.8vw, 36px);
+        font-weight: 900;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        text-shadow:
+          0 2px 0 rgba(0,0,0,.55),
+          0 4px 10px rgba(0,0,0,.9),
+          0 0 14px rgba(67,170,255,.55),
+          0 0 24px rgba(67,170,255,.35);
+        animation: intro-text-glow 1.45s ease-in-out infinite;
+      }
+
+      .intro-start__hint {
+        position: relative;
+        z-index: 1;
+        display: block;
+        color: rgba(255,255,255,.86);
+        font-size: clamp(11px, 1.05vw, 14px);
+        font-weight: 700;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 6px rgba(0,0,0,.8);
+      }
+
+      .intro-start__chevrons {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+      }
+
+      .intro-start__chevrons span {
+        width: 10px;
+        height: 10px;
+        border-right: 3px solid rgba(255,255,255,.9);
+        border-bottom: 3px solid rgba(255,255,255,.9);
+        transform: rotate(45deg);
+        opacity: .28;
+        animation: intro-chevron 1.1s infinite;
+      }
+
+      .intro-start__chevrons span:nth-child(2) {
+        animation-delay: .16s;
+      }
+
+      .intro-start__chevrons span:nth-child(3) {
+        animation-delay: .32s;
+      }
+
+      #intro-loading {
+        position: absolute;
+        left: 50%;
+        bottom: clamp(52px, 9vh, 108px);
+        display: grid;
+        place-items: center;
+        gap: 12px;
+        transform: translateX(-50%);
+        color: rgba(255,255,255,.96);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 6px rgba(0,0,0,.8);
+      }
+
+      .intro-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid rgba(255,255,255,.32);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: intro-spin .72s linear infinite;
+        box-shadow: 0 0 18px rgba(47,153,255,.28);
+      }
+
+      @keyframes intro-float {
+        0%, 100% {
+          opacity: .78;
+          transform: translateX(-50%) translateY(0);
+        }
+        50% {
+          opacity: 1;
+          transform: translateX(-50%) translateY(-6px);
+        }
+      }
+
+      @keyframes intro-text-glow {
+        0%, 100% {
+          opacity: .82;
+          filter: brightness(1);
+        }
+        50% {
+          opacity: 1;
+          filter: brightness(1.16);
+        }
+      }
+
+      @keyframes intro-chevron {
+        0% {
+          opacity: .12;
+          transform: translateY(0) rotate(45deg);
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(4px) rotate(45deg);
+        }
+        100% {
+          opacity: .12;
+          transform: translateY(8px) rotate(45deg);
+        }
+      }
+
+      @keyframes intro-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      #login {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(2,15,24,.03) 0%,
+            rgba(2,15,24,.04) 62%,
+            rgba(2,15,24,.28) 100%
+          ),
+          var(--mondria-intro-image)
+          center center / cover no-repeat;
+        image-rendering: auto;
+      }
+
+      #login::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            circle at center 42%,
+            rgba(255,255,255,.02),
+            rgba(3,16,24,.06) 54%,
+            rgba(2,10,16,.34) 100%
+          );
+      }
+
+      .login-language {
+        position: fixed;
+        z-index: 160;
+        top: clamp(24px, 4vh, 46px);
+        right: clamp(28px, 4vw, 72px);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 38px;
+        padding: 0 8px;
+        border: 0;
+        color: #fff;
+        background: transparent;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        text-shadow: 0 2px 6px rgba(0,0,0,.55);
+      }
+
+      .login-language__globe {
+        font-size: 21px;
+        line-height: 1;
+      }
+
+      .gamepad-indicator {
+        position: fixed;
+        z-index: 160;
+        top: clamp(24px, 4vh, 46px);
+        right: calc(clamp(28px, 4vw, 72px) + 92px);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 38px;
+        padding: 0 10px;
+        border: 1px solid rgba(255,255,255,.16);
+        border-radius: 999px;
+        color: #fff;
+        background: rgba(3,22,33,.32);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        box-shadow: 0 4px 14px rgba(0,0,0,.18);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: .03em;
+        text-shadow: 0 2px 6px rgba(0,0,0,.55);
+        pointer-events: none;
+      }
+
+      .version-indicator {
+        position: fixed;
+        z-index: 160;
+        left: clamp(18px, 2.4vw, 34px);
+        bottom: clamp(14px, 2.4vh, 28px);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 28px;
+        padding: 0 10px;
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 999px;
+        color: rgba(255,255,255,.82);
+        background: rgba(3,22,33,.30);
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+        box-shadow: 0 3px 12px rgba(0,0,0,.14);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .03em;
+        text-shadow: 0 2px 5px rgba(0,0,0,.55);
+        pointer-events: none;
+      }
+
+      .version-indicator__dot {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: rgba(255,255,255,.50);
+      }
+
+      .gamepad-indicator svg {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .gamepad-virtual-cursor {
+        position: fixed;
+        z-index: 2147483647;
+        top: 0;
+        left: 0;
+        width: 48px;
+        height: 48px;
+        pointer-events: none;
+        transform: translate3d(50vw,50vh,0);
+        filter:
+          drop-shadow(0 3px 3px rgba(0,0,0,.78))
+          drop-shadow(0 0 8px rgba(83,181,255,.32));
+        transition:
+          opacity 120ms ease,
+          filter 120ms ease;
+        will-change: transform;
+      }
+
+      .gamepad-virtual-cursor svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .gamepad-cursor-target {
+        outline: 2px solid rgba(104,196,255,.88) !important;
+        outline-offset: 2px !important;
+        box-shadow:
+          0 0 0 4px rgba(35,135,205,.18),
+          0 0 16px rgba(73,180,255,.30) !important;
+      }
+
+      .gamepad-virtual-keyboard {
+        position: fixed;
+        z-index: 2147483646;
+        left: 50%;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        width: min(1180px, calc(100vw - 24px));
+        max-height: min(68vh, 650px);
+        padding: 16px;
+        overflow: auto;
+        transform: translateX(-50%);
+        border: 2px solid rgba(173, 214, 242, .46);
+        border-radius: 20px;
+        background:
+          radial-gradient(circle at 50% -30%, rgba(45, 114, 151, .32), transparent 52%),
+          linear-gradient(180deg, rgba(8, 29, 43, .98), rgba(4, 19, 30, .98));
+        box-shadow:
+          0 24px 70px rgba(0, 0, 0, .62),
+          inset 0 1px 0 rgba(255, 255, 255, .08),
+          0 0 0 3px rgba(4, 16, 25, .66);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+      }
+
+      .gamepad-virtual-keyboard__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 12px;
+      }
+
+      .gamepad-virtual-keyboard__copy {
+        min-width: 0;
+      }
+
+      .gamepad-virtual-keyboard__title {
+        font-size: clamp(16px, 2vw, 22px);
+        font-weight: 900;
+        letter-spacing: .025em;
+        color: #f5fbff;
+        text-shadow: 0 2px 8px rgba(0,0,0,.52);
+      }
+
+      .gamepad-virtual-keyboard__hint {
+        margin-top: 3px;
+        color: rgba(221, 239, 250, .72);
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .gamepad-virtual-keyboard__keys {
+        display: grid;
+        gap: 8px;
+      }
+
+      .gamepad-virtual-keyboard__row {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .gamepad-virtual-keyboard__key {
+        min-width: 0;
+        min-height: 48px;
+        padding: 8px 6px;
+        border: 1px solid rgba(179, 213, 233, .28);
+        border-radius: 10px;
+        color: #f7fbff;
+        background:
+          linear-gradient(180deg, rgba(40, 76, 96, .96), rgba(20, 47, 65, .98));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, .08),
+          0 3px 8px rgba(0, 0, 0, .24);
+        font: inherit;
+        font-size: clamp(13px, 1.45vw, 18px);
+        font-weight: 800;
+        line-height: 1;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .gamepad-virtual-keyboard__key:hover,
+      .gamepad-virtual-keyboard__key:focus,
+      .gamepad-virtual-keyboard__key.gamepad-cursor-target {
+        border-color: rgba(116, 206, 255, .92);
+        background:
+          linear-gradient(180deg, rgba(49, 128, 172, .98), rgba(22, 76, 108, .98));
+        box-shadow:
+          0 0 0 2px rgba(87, 186, 240, .22),
+          0 0 14px rgba(78, 188, 255, .26),
+          inset 0 1px 0 rgba(255,255,255,.14);
+      }
+
+      .gamepad-virtual-keyboard__key.wide {
+        grid-column: span 2;
+      }
+
+      .gamepad-virtual-keyboard__key.space {
+        grid-column: span 7;
+      }
+
+      .gamepad-virtual-keyboard__key.accent {
+        border-color: rgba(181, 218, 116, .48);
+        background:
+          linear-gradient(180deg, rgba(70, 130, 62, .98), rgba(34, 81, 39, .98));
+      }
+
+      .gamepad-virtual-keyboard__actions {
+        grid-template-columns: repeat(14, minmax(0, 1fr));
+      }
+
+      .gamepad-virtual-keyboard__bottom {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+      }
+
+      .gamepad-virtual-keyboard.is-shift .gamepad-virtual-keyboard__key[data-key="shift"],
+      .gamepad-virtual-keyboard.is-caps .gamepad-virtual-keyboard__key[data-key="caps"] {
+        border-color: rgba(255, 214, 105, .9);
+        background:
+          linear-gradient(180deg, rgba(142, 104, 38, .98), rgba(91, 59, 18, .98));
+      }
+
+      @media (max-width: 760px), (max-height: 700px) {
+        .gamepad-virtual-keyboard {
+          bottom: 8px;
+          width: calc(100vw - 12px);
+          padding: 10px;
+          border-radius: 14px;
+        }
+
+        .gamepad-virtual-keyboard__key {
+          min-height: 40px;
+          padding: 6px 4px;
+          border-radius: 8px;
+          font-size: 12px;
+        }
+
+        .gamepad-virtual-keyboard__row {
+          gap: 4px;
+        }
+
+        .gamepad-virtual-keyboard__hint {
+          display: none;
+        }
+      }
+
+      .xbox-a-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 1.4em;
+        height: 1.4em;
+        min-width: 1.4em;
+        min-height: 1.4em;
+        margin-left: .22em;
+        padding: 0;
+        border: 2px solid rgba(162,255,142,.96);
+        border-radius: 50%;
+        color: #fff;
+        background: rgba(24,81,25,.82);
+        box-shadow:
+          0 0 10px rgba(75,220,82,.35),
+          inset 0 0 8px rgba(255,255,255,.08);
+        font-size: .78em;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: 0;
+        vertical-align: middle;
+        overflow: hidden;
+        text-align: center;
+        font-family: inherit;
+      }
+
+      .login-hero-logo {
+        display: block;
+        position: relative;
+        z-index: 3;
+        flex: 0 0 auto;
+        width: min(520px, 74vw);
+        height: auto;
+        max-height: 270px;
+        margin: clamp(34px, 5vh, 64px) auto 22px;
+        object-fit: contain;
+        filter: drop-shadow(0 8px 18px rgba(0,0,0,.45))
+                drop-shadow(0 0 18px rgba(255,255,255,.13));
+        pointer-events: none;
+      }
+
+      #login-form {
+        position: relative;
+        z-index: 3;
+        flex: 0 0 auto;
+        width: min(590px, calc(100vw - 36px));
+        margin: 0 auto;
+        padding: 32px 46px 28px;
+        border: 1px solid rgba(177,146,48,.65);
+        border-radius: 9px;
+        color: #fff;
+        background: linear-gradient(180deg,rgba(9,39,53,.95),rgba(5,31,44,.97));
+        box-shadow: 0 24px 70px rgba(0,0,0,.42),
+                    inset 0 1px rgba(255,255,255,.06),
+                    inset 0 0 45px rgba(0,0,0,.12);
+        backdrop-filter: blur(8px);
+      }
+
+      #login-form::before,
+      #login-form::after {
+        content: "";
+        position: absolute;
+        width: 31px;
+        height: 31px;
+        opacity: .62;
+        pointer-events: none;
+      }
+
+      #login-form::before {
+        top: 7px;
+        left: 7px;
+        border-top: 1px solid #c3a64c;
+        border-left: 1px solid #c3a64c;
+      }
+
+      #login-form::after {
+        right: 7px;
+        bottom: 7px;
+        border-right: 1px solid #c3a64c;
+        border-bottom: 1px solid #c3a64c;
+      }
+
+      .login-title {
+        margin: 0;
+        text-align: center;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(24px, 2vw, 34px);
+        font-weight: 800;
+        letter-spacing: .01em;
+        text-shadow: 0 2px 8px rgba(0,0,0,.38);
+      }
+
+      .login-subtitle {
+        max-width: 400px;
+        margin: 12px auto 24px;
+        color: rgba(234,242,246,.8);
+        text-align: center;
+        font-size: 15px;
+        line-height: 1.4;
+      }
+
+      #google-signin-root {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 60px;
+        margin: 0 auto;
+        padding: 8px 10px;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 7px 18px rgba(0,0,0,.16);
+        transition: box-shadow 150ms ease, transform 150ms ease;
+      }
+
+      #google-signin-root:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 22px rgba(0,0,0,.22);
+      }
+
+      #google-signin-root.is-controller-activating {
+        outline: 3px solid rgba(100, 207, 255, .92);
+        outline-offset: 3px;
+        box-shadow:
+          0 0 0 5px rgba(68, 173, 233, .16),
+          0 0 24px rgba(68, 173, 233, .42);
+      }
+
+      #google-signin-root:focus-within {
+        outline: 3px solid rgba(105,155,255,.72);
+        outline-offset: 3px;
+      }
+
+      #google-signin-root > div {
+        max-width: 100%;
+      }
+
+      #google-signin-root iframe {
+        max-width: 100% !important;
+      }
+
+      .google-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 42px;
+        color: #202832;
+        background: #fff;
+        font-size: 17px;
+        font-weight: 800;
+      }
+
+      .google-placeholder__mark {
+        color: #4285f4;
+        font-size: 25px;
+        font-weight: 900;
+      }
+
+      .google-device-login {
+        position: absolute;
+        z-index: 20;
+        inset: 0;
+        display: flex;
+        align-items: stretch;
+        justify-content: stretch;
+        padding: 0;
+        border-radius: 9px;
+        overflow: hidden;
+        background: rgba(4,14,24,.92);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+      }
+
+      .google-device-login[hidden] {
+        display: none !important;
+      }
+
+      .google-device-login__panel {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 100%;
+        min-height: 100%;
+        padding: 28px 34px 24px;
+        overflow: auto;
+        border: 0;
+        border-radius: 9px;
+        background:
+          radial-gradient(circle at top, rgba(38,104,143,.22), transparent 42%),
+          linear-gradient(180deg, rgba(10,35,50,.98), rgba(5,24,36,.99));
+        box-shadow:
+          inset 0 1px 0 rgba(255,255,255,.06);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .google-device-login__title {
+        margin: 0 0 10px;
+        color: #f7fbff;
+        font-size: clamp(28px, 3vw, 34px);
+        font-weight: 900;
+        line-height: 1.1;
+      }
+
+      .google-device-login__instruction {
+        margin: 0 auto 18px;
+        max-width: 420px;
+        color: rgba(223,239,248,.82);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .google-device-login__url {
+        display: block;
+        margin: 0 auto 18px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(4,23,35,.72);
+        color: #9ed8ff;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+        word-break: break-word;
+      }
+
+      .google-device-login__code {
+        margin: 0 0 14px;
+        color: #fff;
+        font-size: clamp(34px, 5vw, 52px);
+        font-weight: 950;
+        letter-spacing: .18em;
+        line-height: 1;
+        text-shadow:
+          0 4px 12px rgba(0,0,0,.42),
+          0 0 16px rgba(88,186,255,.2);
+      }
+
+      .google-device-login__status {
+        margin-bottom: 18px;
+        color: rgba(223,239,248,.8);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .google-device-login__actions {
+        display: flex;
+        justify-content: center;
+      }
+
+      .google-device-login__cancel {
+        min-width: 180px;
+        padding: 12px 18px;
+        border: 1px solid rgba(197,221,235,.28);
+        border-radius: 10px;
+        background: rgba(20,54,73,.96);
+        color: #f0f8fd;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .google-device-login__cancel:hover,
+      .google-device-login__cancel:focus-visible {
+        border-color: rgba(109,202,255,.88);
+        outline: 2px solid rgba(109,202,255,.18);
+        outline-offset: 2px;
+      }
+
+      #google-signin-root.gamepad-cursor-target {
+        outline: 3px solid rgba(105,191,255,.9) !important;
+        outline-offset: 3px !important;
+        box-shadow:
+          0 0 0 4px rgba(38,126,182,.18),
+          0 0 20px rgba(75,179,243,.34) !important;
+      }
+
+      .login-divider {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 15px;
+        margin: 18px 0 18px;
+      }
+
+      .login-divider::before,
+      .login-divider::after {
+        content: "";
+        height: 1px;
+        background:
+          linear-gradient(
+            90deg,
+            transparent,
+            rgba(181,149,47,.78)
+          );
+      }
+
+      .login-divider::after {
+        background:
+          linear-gradient(
+            90deg,
+            rgba(181,149,47,.78),
+            transparent
+          );
+      }
+
+      .login-divider__ball {
+        position: relative;
+        width: 21px;
+        height: 21px;
+        border: 3px solid #af943d;
+        border-radius: 50%;
+      }
+
+      .login-divider__ball::before {
+        content: "";
+        position: absolute;
+        top: 7px;
+        left: -3px;
+        width: 21px;
+        height: 3px;
+        background: #af943d;
+      }
+
+      .login-divider__ball::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 7px;
+        height: 7px;
+        border: 2px solid #af943d;
+        border-radius: 50%;
+        background: #0a2f40;
+      }
+
+      .login-benefits {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .login-benefit {
+        display: grid;
+        justify-items: center;
+        gap: 9px;
+        color: rgba(232,241,245,.88);
+        text-align: center;
+        font-size: 14px;
+        line-height: 1.35;
+      }
+
+      .login-benefit svg {
+        width: 31px;
+        height: 31px;
+        fill: none;
+        stroke: #a6d2d8;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,.3));
+      }
+
+      #login-status {
+        min-height: 20px;
+        margin-top: 12px;
+        color: rgba(224,238,241,.76);
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .login-footer {
+        position: absolute;
+        z-index: 3;
+        left: 50%;
+        bottom: clamp(18px, 4vh, 42px);
+        width: min(520px, calc(100vw - 40px));
+        transform: translateX(-50%);
+        color: rgba(255,255,255,.78);
+        text-align: center;
+        font-size: 12px;
+        letter-spacing: .06em;
+        text-shadow: 0 2px 5px rgba(0,0,0,.65);
+      }
+
+      .login-footer__words {
+        margin-bottom: 13px;
+        text-transform: uppercase;
+      }
+
+      .login-footer__line {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 13px;
+      }
+
+      .login-footer__line::before,
+      .login-footer__line::after {
+        content: "";
+        height: 1px;
+        background: rgba(185,151,44,.72);
+      }
+
+      .login-footer__line span {
+        width: 18px;
+        height: 18px;
+        border: 3px solid rgba(185,151,44,.88);
+        border-radius: 50%;
+      }
+
+      @media (max-width: 720px) {
+        .login-hero-logo {
+          width: min(410px, 78vw);
+          max-height: 210px;
+          margin-top: 58px;
+          margin-bottom: 18px;
+        }
+        #login-form {
+          padding: 24px 20px 20px;
+        }
+        .login-benefits { gap: 10px; }
+        .login-benefit { font-size: 12px; }
+        .login-footer { display: none; }
+      }
+
+      @media (max-height: 760px) {
+        .login-hero-logo {
+          width: min(380px, 65vw);
+          max-height: 175px;
+          margin-top: 14px;
+          margin-bottom: 12px;
+        }
+        #login-form { padding-top: 20px; padding-bottom: 16px; }
+        .login-subtitle { margin-bottom: 16px; }
+        .login-divider { margin-block: 14px; }
+        .login-footer { display: none; }
+      }
+
+      #app {
+        width: 100vw;
+        height: 100dvh;
+        min-height: 100dvh;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      /* Flex layout keeps the logo above the panel at every viewport size. */
+      #login {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+      .login-footer {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        flex: 0 0 auto;
+        margin: auto auto 26px;
+        padding-top: 32px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #google-signin-root { transition: none; }
+        #google-signin-root:hover { transform: none; }
+      }
+      /* Single authoritative login layout: based on the supplied reference. */
+      #login {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow-x: hidden;
+        overflow-y: hidden;
+        padding-bottom: 0;
+      }
+      .login-hero-logo {
+        position: relative;
+        flex: 0 0 auto;
+        width: min(570px, 76vw);
+        max-height: none;
+        height: auto;
+        margin: clamp(38px, 7vh, 72px) auto 12px;
+        object-fit: contain;
+      }
+      #login-form {
+        position: relative;
+        flex: 0 0 auto;
+        width: min(590px, calc(100vw - 36px));
+        margin: 0 auto;
+        padding: 30px 46px 27px;
+        isolation: isolate;
+        border: 1px solid rgba(209,170,73,.84);
+        border-radius: 10px;
+        background:
+          radial-gradient(ellipse at 50% -12%, rgba(54,124,133,.30), transparent 58%),
+          radial-gradient(circle at 0% 100%, rgba(29,104,95,.14), transparent 45%),
+          radial-gradient(circle at 100% 100%, rgba(20,83,101,.18), transparent 43%),
+          linear-gradient(160deg, rgba(12,48,61,.97) 0%, rgba(6,34,48,.98) 58%, rgba(5,27,40,.98) 100%);
+        box-shadow:
+          0 24px 65px rgba(0,0,0,.43),
+          0 0 0 3px rgba(3,20,29,.55),
+          0 0 0 4px rgba(200,163,67,.21),
+          inset 0 0 0 5px rgba(5,28,41,.46),
+          inset 0 0 0 6px rgba(200,163,67,.19),
+          inset 0 1px 0 rgba(255,240,172,.15),
+          inset 0 -38px 62px rgba(0,11,20,.18);
+      }
+      #login-form::before,
+      #login-form::after {
+        width: 32px;
+        height: 32px;
+        opacity: .95;
+        filter: drop-shadow(0 0 4px rgba(212,175,73,.22));
+      }
+      #login-form::before {
+        top: 10px;
+        left: 10px;
+        border-top: 2px solid #d8b765;
+        border-left: 2px solid #d8b765;
+        background: linear-gradient(135deg, rgba(222,184,88,.60), transparent 48%) top left / 8px 8px no-repeat;
+      }
+      #login-form::after {
+        bottom: 10px;
+        right: 10px;
+        border-bottom: 2px solid #d8b765;
+        border-right: 2px solid #d8b765;
+        background: linear-gradient(315deg, rgba(222,184,88,.60), transparent 48%) bottom right / 8px 8px no-repeat;
+      }
+      .login-title {
+        color: #fffaf0;
+        text-shadow: 0 2px 8px rgba(0,0,0,.5), 0 0 20px rgba(166,213,200,.13);
+      }
+      .login-subtitle {
+        color: rgba(230,241,239,.85);
+        margin-bottom: 32px;
+      }
+      .login-benefits {
+        padding-top: 2px;
+      }
+      .login-benefit svg {
+        stroke: #a9d9db;
+        filter: drop-shadow(0 0 5px rgba(113,205,208,.18));
+      }
+      /* No second white button around the official Google iframe. */
+      #google-signin-root {
+        width: min(400px,100%);
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        box-shadow: 0 7px 18px rgba(0,0,0,.18);
+      }
+      #google-signin-root > div { width: 100% !important; }
+      #google-signin-root iframe { display: block; max-width: 100% !important; }
+      .login-divider { margin: 30px 0 25px; }
+      /* Reference footer: transparent, restrained typography and gold ornament. */
+      #login::before {
+        content: "";
+        position: fixed;
+        inset: auto 0 0;
+        height: 175px;
+        z-index: 2;
+        pointer-events: none;
+        background: linear-gradient(180deg, transparent 0%, rgba(2,10,16,.10) 55%, rgba(2,10,16,.27) 100%);
+      }
+      .login-footer {
+        display: block;
+        position: absolute;
+        z-index: 3;
+        left: 50%;
+        bottom: clamp(24px, 4vh, 43px);
+        transform: translateX(-50%);
+        width: min(520px, calc(100vw - 40px));
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        color: rgba(255,255,255,.92);
+        text-align: center;
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: none;
+        text-shadow: 0 2px 6px rgba(0,0,0,.82), 0 0 3px rgba(0,0,0,.6);
+      }
+      .login-footer__words {
+        margin-bottom: 13px;
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: .055em;
+        white-space: nowrap;
+        color: rgba(255,255,255,.92);
+      }
+      .login-footer__line::before,
+      .login-footer__line::after {
+        height: 1px;
+        border-radius: 0;
+        background: linear-gradient(90deg, transparent, rgba(212,177,69,.90));
+        box-shadow: 0 1px 3px rgba(0,0,0,.5);
+      }
+      .login-footer__line::after {
+        background: linear-gradient(90deg, rgba(212,177,69,.90), transparent);
+      }
+      .login-footer__line span {
+        width: 18px;
+        height: 18px;
+        border: 3px solid rgba(204,169,58,.93);
+        border-radius: 50%;
+        background: rgba(9,43,52,.7);
+        box-shadow: 0 1px 3px rgba(0,0,0,.55);
+      }
+      @media (max-width: 720px) {
+        #login { padding-bottom: 94px; }
+        .login-hero-logo {
+          width: min(460px,83vw);
+          margin-top: 66px;
+          margin-bottom: 12px;
+        }
+        #login-form { padding: 23px 20px 18px; }
+        .login-subtitle { margin-bottom: 22px; }
+        .login-divider { margin: 23px 0 21px; }
+        .login-footer {
+          display: block;
+          width: min(480px,calc(100vw - 24px));
+          font-size: 10px;
+          bottom: 12px;
+          padding: 0;
+        }
+        .login-footer__words { font-size: clamp(8px, 1.9vw, 11px); white-space: normal; }
+      }
+      @media (max-height: 760px) and (min-width: 721px) {
+        .login-hero-logo {
+          width: min(450px,65vw);
+          margin-top: 14px;
+          margin-bottom: 8px;
+        }
+        #login-form { padding-top: 19px; padding-bottom: 15px; }
+        .login-subtitle { margin-bottom: 17px; }
+        .login-divider { margin: 18px 0; }
+        .login-footer { display: block; bottom: 12px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #google-signin-root { transition: none; }
+        #google-signin-root:hover { transform: none; }
+      }
+
+      /* Final login layout: browser-window height, not screen/fullscreen size.
+         Keep the logo, Google authentication and footer in the same layout flow. */
+      #login {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        align-content: center;
+        justify-items: center;
+        gap: clamp(8px, 1.4dvh, 18px);
+        width: 100%;
+        height: 100dvh;
+        min-height: 0;
+        padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+        box-sizing: border-box;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      #login .login-hero-logo {
+        position: relative;
+        z-index: 3;
+        display: block;
+        flex: none;
+        width: min(520px, 72vw);
+        max-width: calc(100vw - 32px);
+        height: min(190px, 22dvh);
+        max-height: min(190px, 22dvh);
+        margin: 0 auto;
+        object-fit: contain;
+      }
+      #login #login-form {
+        position: relative;
+        z-index: 3;
+        flex: none;
+        align-self: center;
+        width: min(460px, calc(100vw - 32px));
+        max-width: 100%;
+        min-height: 0;
+        margin: 0 auto;
+        padding: clamp(16px, 2.3dvh, 26px) clamp(16px, 3vw, 28px)
+                 clamp(12px, 1.8dvh, 22px);
+        box-sizing: border-box;
+      }
+      /* GIS owns its iframe dimensions. Constrain the host's content box,
+         then let renderButton measure this real width at initialization. */
+      #login #google-signin-root {
+        box-sizing: border-box;
+        width: min(400px, 100%);
+        max-width: 100%;
+        margin-inline: auto;
+      }
+      #login .login-subtitle {
+        margin: clamp(7px, 1.1dvh, 12px) auto clamp(10px, 1.9dvh, 20px);
+      }
+      #login .login-divider {
+        margin: clamp(10px, 1.7dvh, 19px) 0 clamp(10px, 1.7dvh, 19px);
+      }
+      #login .login-benefits { gap: clamp(6px, 1.6vw, 14px); }
+      #login .login-benefit { gap: 6px; font-size: clamp(11px, 1.05vw, 14px); }
+      #login .login-benefit svg {
+        width: clamp(23px, 3.6dvh, 31px);
+        height: clamp(23px, 3.6dvh, 31px);
+      }
+      #login #login-status {
+        min-height: 18px;
+        margin-top: clamp(7px, 1.2dvh, 12px);
+      }
+      #login .login-footer {
+        position: relative;
+        z-index: 3;
+        display: block;
+        flex: none;
+        justify-self: center;
+        align-self: center;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        width: min(520px, calc(100vw - 32px));
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 0;
+        transform: none;
+        pointer-events: none;
+      }
+      #login .login-footer__words {
+        margin-bottom: clamp(3px, .6dvh, 8px);
+        white-space: normal;
+      }
+      /* Windows and TV browser chrome can leave <760 CSS pixels in height,
+         even when the physical display is much larger. Compact vertical
+         decorations rather than opening a page scrollbar. */
+      @media (max-height: 800px) {
+        #login {
+          gap: clamp(5px, 1dvh, 10px);
+          padding-block: 10px;
+        }
+        #login .login-hero-logo {
+          width: min(440px, 68vw);
+          height: min(130px, 19dvh);
+          max-height: min(130px, 19dvh);
+        }
+        #login #login-form { padding: 14px clamp(16px, 3vw, 38px) 12px; }
+        #login .login-title { font-size: clamp(22px, 2.9dvh, 31px); }
+        #login .login-subtitle { margin: 6px auto 11px; font-size: 14px; }
+        #login .login-divider { margin: 10px 0 12px; }
+        #login .login-benefit { gap: 4px; font-size: 12px; }
+        #login .login-benefit svg { width: 24px; height: 24px; }
+        #login #login-status { margin-top: 7px; }
+        #login .login-footer__words { font-size: 11px; }
+      }
+      @media (max-height: 620px) {
+        #login { gap: 6px; padding-block: 8px; }
+        #login .login-hero-logo {
+          width: min(335px, 65vw);
+          height: min(86px, 16dvh);
+          max-height: min(86px, 16dvh);
+        }
+        #login #login-form { padding: 12px clamp(13px, 3vw, 27px) 10px; }
+        #login .login-title { font-size: clamp(20px, 3.5dvh, 26px); }
+        #login .login-subtitle { margin: 5px auto 9px; font-size: 12px; }
+        #login .login-divider, #login .login-benefits, #login .login-footer {
+          display: none;
+        }
+      }
+      @media (max-width: 720px) {
+        #login { padding-inline: 12px; }
+        #login .login-hero-logo { width: min(420px, 84vw); }
+        #login #login-form { width: min(460px, calc(100vw - 24px)); }
+        #login .login-footer { width: calc(100vw - 24px); }
+        #login .login-footer__words { font-size: 10px; }
+      }
+      @media (max-width: 540px) and (max-height: 720px) {
+        #login .login-hero-logo { max-height: 90px; }
+        #login .login-benefits { display: none; }
+      }
+      @media (max-height: 420px) {
+        #login .login-hero-logo, #login .login-footer, #login .login-divider,
+        #login .login-benefits { display: none; }
+        #login #login-form { padding: 10px 16px; }
+      }
+      /* Inline first-paint fallback: Vite or tunnel may temporarily reject
+         mobile-login.css; keep the start text clear of the logo regardless. */
+      @media (orientation: landscape) and (max-width: 1280px) and (max-height: 520px) {
+        #page #intro > .intro-logo {
+          top: max(10px, env(safe-area-inset-top));
+          width: min(450px, 58vw);
+          height: min(190px, 49dvh);
+          max-height: none;
+          object-fit: contain;
+        }
+        #page #intro > #intro-start {
+          bottom: max(12px, env(safe-area-inset-bottom));
+          width: min(330px, calc(100vw - 32px));
+          min-width: 0;
+          min-height: 0;
+          padding: 8px 12px 6px;
+          gap: 4px;
+          border: 0;
+          background: transparent;
+          box-shadow: none;
+        }
+        #page #intro > #intro-start .intro-start__label {
+          font-size: clamp(18px, 3.1dvh, 23px);
+          line-height: 1.1;
+          letter-spacing: .1em;
+        }
+        #page #intro > #intro-start .intro-start__hint {
+          font-size: 10px;
+          line-height: 1.3;
+          letter-spacing: .1em;
+        }
+        #page #intro > #intro-start .intro-start__chevrons { display: none; }
+      }
+      @media (orientation: portrait) and (max-width: 720px) {
+        #page #intro > #intro-start {
+          bottom: max(18px, env(safe-area-inset-bottom));
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="/game/shell.css" />
+    <style>
+      #mobile-fullscreen[hidden] { display: none !important; }
+      #mobile-fullscreen { display:none; }
+      @media (pointer: coarse) and (max-width: 1280px) {
+        #mobile-fullscreen:not([hidden]) {
+          position:fixed; z-index:2147483000; display:flex; align-items:center; gap:6px;
+          top:max(7px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+          max-width:calc(100vw - 24px); min-height:36px; padding:6px 11px;
+          border:1px solid #a2cde0; border-radius:999px; background:rgba(6,26,39,.88);
+          color:#fff; font:700 12px/1.2 system-ui,sans-serif; box-shadow:0 3px 12px #0006;
+          touch-action:manipulation; cursor:pointer;
+        }
+      }
+    
+      /* Match the fixed language control; only reserve space while login is visible. */
+      #page:is(:has(#intro:not([hidden])),:has(#login:not([hidden]))) .login-language { right:calc(clamp(28px, 4vw, 72px) + 40px); }
+      #page > .login-settings { position:fixed; top:clamp(24px, 4vh, 46px); right:clamp(28px, 4vw, 72px); z-index:160; display:grid; place-items:center; width:34px; height:38px; padding:5px; box-sizing:border-box; border:1px solid transparent; border-radius:6px; background:transparent; color:#fff7df; cursor:pointer; }
+      #page > .login-settings svg { width:21px; height:21px; filter:drop-shadow(0 2px 3px #0009); }
+      #page > .login-settings:hover,#page > .login-settings:focus-visible { background:#102c3b66; border-color:#e5ca8a; color:#ffe3a1; }
+      #page > .login-settings:focus-visible { outline:2px solid #f4d98f; outline-offset:2px; }
+      #page > .login-settings { display:none; }
+      #page:is(:has(#intro:not([hidden])),:has(#login:not([hidden]))) > .login-settings { display:grid; }
+</style>
+  </head>
+  <body>
+    <main id="page">
+        <button
+          id="language-button"
+          class="login-language"
+          type="button"
+          aria-label="Idioma"
+        >
+          <span class="login-language__globe" aria-hidden="true">◎</span>
+          <span>ESP</span>
+          <span aria-hidden="true">⌄</span>
+        </button>
+        <button id="login-settings" class="login-settings" type="button" title="Configuración" aria-label="Configuración del juego"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.7 2 .9 2.4-1.4 2 3.5-2.1 1.9v2.8l2.1 1.9-2 3.5-2.4-1.4-2 .9-.6 2.7h-4l-.6-2.7-2-.9L5 18.8l-2-3.5 2.1-1.9v-2.8L3 8.7l2-3.5 2.4 1.4 2-.9z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+
+        <div
+          id="version-indicator"
+          class="version-indicator"
+          aria-live="polite"
+        >
+          <span id="client-version-label">Mondria Games</span>
+          <span class="version-indicator__dot" aria-hidden="true"></span>
+          <span id="server-version-label"></span>
+        </div>
+
+        <div
+          id="gamepad-virtual-cursor"
+          class="gamepad-virtual-cursor"
+          aria-hidden="true"
+          hidden
+        >
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle
+              cx="24"
+              cy="24"
+              r="20"
+              fill="#f8f9fb"
+              stroke="#101820"
+              stroke-width="3"
+            ></circle>
+            <path
+              d="M4 24 A20 20 0 0 1 44 24 L44 23.9 L4 23.9 Z"
+              fill="#e44747"
+            ></path>
+            <line
+              x1="5.5"
+              y1="24"
+              x2="42.5"
+              y2="24"
+              stroke="#101820"
+              stroke-width="3"
+            ></line>
+            <circle
+              cx="24"
+              cy="24"
+              r="7"
+              fill="#ffffff"
+              stroke="#101820"
+              stroke-width="2.7"
+            ></circle>
+            <circle
+              cx="24"
+              cy="24"
+              r="2.6"
+              fill="#dbeaf1"
+            ></circle>
+            <ellipse
+              cx="18"
+              cy="15"
+              rx="4"
+              ry="2.2"
+              fill="rgba(255,255,255,.62)"
+            ></ellipse>
+          </svg>
+        </div>
+
+        <div
+          id="gamepad-indicator"
+          class="gamepad-indicator"
+          aria-live="polite"
+          hidden
+        >
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M10 10h12c3.4 0 5.8 2.2 6.7 5.4l1.1 4.2c.7 2.6-1.3 5.1-4 5.1-1.4 0-2.7-.7-3.5-1.9l-1.4-2.2h-9.8l-1.4 2.2a4.2 4.2 0 0 1-3.5 1.9c-2.7 0-4.7-2.5-4-5.1l1.1-4.2C4.2 12.2 6.6 10 10 10Z"></path>
+            <path d="M9 15v5M6.5 17.5h5"></path>
+            <circle cx="22.5" cy="16" r="1"></circle>
+            <circle cx="25.5" cy="19" r="1"></circle>
+          </svg>
+          <span>Xbox</span>
+        </div>
+
+      <section id="intro" aria-label="Mondria: Explorers of Destiny start screen">
+        <img
+          class="intro-logo"
+          src="/ui/mystery-dungeon/title/explorers-logo.webp"
+          alt="Mondria: Explorers of Destiny"
+          width="512"
+          height="218"
+        />
+        <button
+          id="intro-start"
+          type="button"
+          aria-label="Touch to Start"
+        >
+          <span
+            class="intro-start__glow"
+            aria-hidden="true"
+          ></span>
+          <span class="intro-start__label">
+            Touch to Start
+          </span>
+          <span class="intro-start__hint">
+            Tap or click to begin
+          </span>
+          <span
+            class="intro-start__chevrons"
+            aria-hidden="true"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+        <div id="intro-loading" hidden aria-live="polite">
+          <span class="intro-spinner" aria-hidden="true"></span>
+          <span>Loading</span>
+        </div>
+      </section>
+
+      <section id="login" aria-label="Mondria: Explorers of Destiny login" hidden>
+        
+        <img
+          class="login-hero-logo"
+          src="/ui/mystery-dungeon/title/explorers-logo.webp"
+          alt="Mondria: Explorers of Destiny"
+          width="512"
+          height="218"
+        />
+
+        <div id="login-form">
+          <h1 class="login-title">Iniciar sesión</h1>
+          <p class="login-subtitle">
+            Accede a tu cuenta para continuar tu aventura<br />
+            en Mondria: Explorers of Destiny.
+          </p>
+
+          <div id="google-signin-root">
+            <div id="google-placeholder" class="google-placeholder">
+              <span class="google-placeholder__mark">G</span>
+              <span>Continuar con Google</span>
+            </div>
+          </div>
+
+          <div
+            id="google-device-login"
+            class="google-device-login"
+            aria-live="polite"
+            hidden
+          >
+            <div class="google-device-login__panel">
+              <h2
+                id="google-device-login-title"
+                class="google-device-login__title"
+              >
+                Iniciar con Google usando el mando
+              </h2>
+              <p
+                id="google-device-login-instruction"
+                class="google-device-login__instruction"
+              >
+                En tu celular o computador, abre la dirección de abajo e ingresa el código.
+              </p>
+              <a
+                id="google-device-login-url"
+                class="google-device-login__url"
+                href="https://www.google.com/device"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                https://www.google.com/device
+              </a>
+              <div
+                id="google-device-login-code"
+                class="google-device-login__code"
+              >
+                ---- ----
+              </div>
+              <div
+                id="google-device-login-status"
+                class="google-device-login__status"
+              >
+                Esperando autorización de Google...
+              </div>
+              <div class="google-device-login__actions">
+                <button
+                  id="google-device-login-cancel"
+                  class="google-device-login__cancel"
+                  type="button"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="login-divider" aria-hidden="true">
+            <span class="login-divider__ball"></span>
+          </div>
+
+          <div class="login-benefits" aria-label="Beneficios de acceso">
+            <div class="login-benefit">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3 5 6v5c0 4.4 2.8 7.6 7 10 4.2-2.4 7-5.6 7-10V6l-7-3Z" />
+                <path d="m9.3 12 1.7 1.7 3.7-4" />
+              </svg>
+              <span>Inicio de sesión<br />seguro</span>
+            </div>
+            <div class="login-benefit">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7.5 18H18a4 4 0 0 0 .6-8A6.5 6.5 0 0 0 6 8.5 4.8 4.8 0 0 0 7.5 18Z" />
+                <path d="M9 13h6" />
+              </svg>
+              <span>Sin necesidad<br />de contraseña</span>
+            </div>
+            <div class="login-benefit">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m13 2-7 12h6l-1 8 7-12h-6l1-8Z" />
+              </svg>
+              <span>Acceso rápido<br />y fácil</span>
+            </div>
+          </div>
+
+          <div id="login-status">
+            Preparando inicio de sesión...
+          </div>
+        </div>
+
+        <div class="login-footer" aria-hidden="true">
+          <div class="login-footer__words">
+            Mondria: Explorers of Destiny · Captura · Explora · Entrena · Descubre
+          </div>
+          <div class="login-footer__line"><span></span></div>
+        </div>
+      </section>
+
+      <div id="app" hidden></div>
+      <button id="mobile-fullscreen" type="button" hidden aria-label="Activar pantalla completa" title="Activar pantalla completa">
+        <span aria-hidden="true">⛶</span>
+        <span>Pantalla completa</span>
+      </button>
+    </main>
+
+    <script type="module" src="/game/entry.ts"></script>
+  </body>
+</html>

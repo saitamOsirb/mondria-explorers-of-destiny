@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "image": "explorers-dialog-atlas.webp",
+  "size": {
+    "w": 512,
+    "h": 512
+  },
+  "format": "WebP lossless RGBA",
+  "sha256": "b747a538387e6faf6daa0471416f9bce71fbda00492e596be3c5612618406b7f",
+  "bytes": 5368,
+  "decodedRgbaBytes": 1048576,
+  "nineSlice": {
+    "slice": 32,
+    "center": "unused",
+    "edges": "stretch or repeat"
+  },
+  "frames": {
+    "parchment": {
+      "x": 40,
+      "y": 40,
+      "w": 192,
+      "h": 128,
+      "pivot": {
+        "x": 96,
+        "y": 64
+      },
+      "extrusion": 2
+    },
+    "greenCloth": {
+      "x": 248,
+      "y": 40,
+      "w": 128,
+      "h": 64,
+      "pivot": {
+        "x": 64,
+        "y": 32
+      },
+      "extrusion": 2
+    },
+    "namePlaque": {
+      "x": 40,
+      "y": 184,
+      "w": 192,
+      "h": 44,
+      "pivot": {
+        "x": 96,
+        "y": 22
+      },
+      "extrusion": 2
+    },
+    "choiceSelected": {
+      "x": 248,
+      "y": 184,
+      "w": 160,
+      "h": 36,
+      "pivot": {
+        "x": 80,
+        "y": 18
+      },
+      "extrusion": 2
+    },
+    "portraitFrame": {
+      "x": 40,
+      "y": 244,
+      "w": 80,
+      "h": 80,
+      "pivot": {
+        "x": 40,
+        "y": 40
+      },
+      "extrusion": 2,
+      "contentInset": 14
+    },
+    "missionMedal": {
+      "x": 136,
+      "y": 244,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      },
+      "extrusion": 2
+    },
+    "cursor0": {
+      "x": 40,
+      "y": 332,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 8
+      },
+      "extrusion": 2
+    },
+    "cursor1": {
+      "x": 60,
+      "y": 332,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 8
+      },
+      "extrusion": 2
+    },
+    "cursor2": {
+      "x": 80,
+      "y": 332,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 8
+      },
+      "extrusion": 2
+    },
+    "advance0": {
+      "x": 40,
+      "y": 356,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 8
+      },
+      "extrusion": 2
+    },
+    "advance1": {
+      "x": 60,
+      "y": 356,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 8
+      },
+      "extrusion": 2
+    },
+    "advance2": {
+      "x": 80,
+      "y": 356,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 8
+      },
+      "extrusion": 2
+    },
+    "divider": {
+      "x": 224,
+      "y": 244,
+      "w": 64,
+      "h": 24,
+      "pivot": {
+        "x": 32,
+        "y": 12
+      },
+      "extrusion": 2
+    },
+    "frameTL": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 16
+      },
+      "extrusion": 0
+    },
+    "frameTop": {
+      "x": 32,
+      "y": 0,
+      "w": 448,
+      "h": 32,
+      "pivot": {
+        "x": 224,
+        "y": 16
+      },
+      "extrusion": 0
+    },
+    "frameTR": {
+      "x": 480,
+      "y": 0,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 16
+      },
+      "extrusion": 0
+    },
+    "frameLeft": {
+      "x": 0,
+      "y": 32,
+      "w": 32,
+      "h": 448,
+      "pivot": {
+        "x": 16,
+        "y": 224
+      },
+      "extrusion": 0
+    },
+    "frameRight": {
+      "x": 480,
+      "y": 32,
+      "w": 32,
+      "h": 448,
+      "pivot": {
+        "x": 16,
+        "y": 224
+      },
+      "extrusion": 0
+    },
+    "frameBL": {
+      "x": 0,
+      "y": 480,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 16
+      },
+      "extrusion": 0
+    },
+    "frameBottom": {
+      "x": 32,
+      "y": 480,
+      "w": 448,
+      "h": 32,
+      "pivot": {
+        "x": 224,
+        "y": 16
+      },
+      "extrusion": 0
+    },
+    "frameBR": {
+      "x": 480,
+      "y": 480,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 16
+      },
+      "extrusion": 0
+    }
+  },
+  "animations": {
+    "cursor": {
+      "frames": [
+        "cursor0",
+        "cursor1",
+        "cursor2"
+      ],
+      "durationsMs": [
+        160,
+        160,
+        160
+      ]
+    },
+    "advance": {
+      "frames": [
+        "advance0",
+        "advance1",
+        "advance2"
+      ],
+      "durationsMs": [
+        180,
+        180,
+        180
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#55ace0"/><stop offset=".53" stop-color="#b5e9dd"/><stop offset="1" stop-color="#ebefc4"/></linearGradient>
+ <linearGradient id="mountain" x2="0" y2="1"><stop stop-color="#86b9ad"/><stop offset="1" stop-color="#377f79"/></linearGradient>
+ <linearGradient id="cliff" x2="0" y2="1"><stop stop-color="#a1cf83"/><stop offset=".3" stop-color="#659c71"/><stop offset=".7" stop-color="#528c74"/><stop offset="1" stop-color="#275a66"/></linearGradient>
+ <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#9de6e4"/><stop offset=".52" stop-color="#3e9fbd"/><stop offset="1" stop-color="#246d9a"/></linearGradient>
+ <linearGradient id="falls" x2="0" y2="1"><stop stop-color="#e0ffed"/><stop offset=".3" stop-color="#7de3ef"/><stop offset="1" stop-color="#2d9aba"/></linearGradient>
+ <linearGradient id="foreground" x2="0" y2="1"><stop stop-color="#3e9274"/><stop offset="1" stop-color="#17575b"/></linearGradient>
+ <pattern id="waterline" width="145" height="39" patternUnits="userSpaceOnUse"><path d="M8 20q32 -9 65 0m32 12q18 -5 33 0" fill="none" stroke="#dbffff" stroke-opacity=".35" stroke-width="3"/></pattern>
+</defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<g fill="#fffaf0" opacity=".75"><path d="M90 210q-50 -64 30 -85q48 -65 114 -14q84 -10 90 55q68 13 60 44z"/><path d="M1260 137q-45 -55 22 -82q64 -86 128 -21q90 -8 102 64q51 -6 81 39z"/><path d="M730 279q-32 -51 32 -74q35 -50 83 -16q70 -1 79 54q44 -4 63 36z"/></g>
+<path d="M0 575L150 396l85 78 152-245 184 218 143-141 154 160 186-245 184 208 156-170 154 194 128-132 154 180V765H0Z" fill="#91c0ba"/>
+<path d="M0 602L150 396l85 78 152-245 184 218 143-141 154 160 186-245 184 208 156-170 154 194 128-132 154 180" fill="none" stroke="#d7e7cd" stroke-width="9" opacity=".7"/>
+<path d="M0 677L220 495l112 90 160-149 151 138 154-179 157 191 151-120 142 151 159-176 167 136 147-131 110 142v225H0Z" fill="url(#mountain)"/>
+<path d="M0 668q179 52 329 41t287 24q187 44 359 3t346 -5q177 61 333-14t266-20v383H0Z" fill="#5a9c84"/>
+<path d="M0 787q227 -132 401 -74t361 47q175 -11 341 -80t358 21q222 61 459 4v375H0Z" fill="url(#cliff)"/>
+<path d="M0 904q301 -64 580 -28t548 -51q271 -83 437 -16t355 12v259H0Z" fill="url(#lake)"/>
+<path d="M0 904q301 -64 580 -28t548 -51q271 -83 437 -16t355 12v259H0Z" fill="url(#waterline)"/>
+<path d="M1350 660q61 29 122 9t145-8v203q-70 5 -135 36t-132 0Z" fill="#426d63"/>
+<path d="M1435 666q49 26 101-1v225q-49 44-101 2Z" fill="url(#falls)"/>
+<path d="M1460 668q12 26 29 14v213l-29 4Z" fill="#e8fff6" opacity=".65"/>
+<path d="M0 815q131 -138 235 -70t226 63q86 -8 128-44v316H0Z" fill="url(#foreground)"/>
+<path d="M1920 771q-148 -67-285 46t-224 94q-99 -14-153-8v177h662Z" fill="url(#foreground)"/>
+<g fill="#1c655a"><path d="M0 810l44-198 51 123 36-184 62 230 69-140 42 177Z"/><path d="M1920 792l-47-215-53 142-38-185-60 228-60-129-50 161Z"/></g>
+<g fill="#3d9475"><circle cx="58" cy="673" r="73"/><circle cx="120" cy="641" r="63"/><circle cx="190" cy="722" r="84"/><circle cx="1794" cy="662" r="77"/><circle cx="1873" cy="700" r="92"/></g>
+<path d="M0 962q180 -103 351 -40t368 85q173 25 357-36t375-4q190 69 469-24v137H0Z" fill="#20625a" opacity=".78"/>
+<g fill="#f4f5cf" opacity=".55"><circle cx="371" cy="799" r="5"/><circle cx="415" cy="821" r="3"/><circle cx="1650" cy="757" r="4"/><circle cx="1586" cy="795" r="5"/></g>
+</svg>

@@ -1,0 +1,5 @@
+<<<<<<< HEAD
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 62" preserveAspectRatio="none"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffeabe"/><stop offset=".52" stop-color="#e6bb73"/><stop offset="1" stop-color="#a46d3c"/></linearGradient></defs><path d="M6 9L349 9L367 31.0L349 53H6L19 31.0Z" fill="#63371f" stroke="#63371f" stroke-width="7" stroke-linejoin="round"/><path d="M8 9H349L366 31.0L349 53H8L18 31.0Z" fill="url(#g)" stroke="#ffe8a6" stroke-width="2"/><path d="M26 16H345" stroke="#fff9df" stroke-width="3" opacity=".8"/></svg>
+=======
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 62" preserveAspectRatio="none"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffeabe"/><stop offset=".52" stop-color="#e6bb73"/><stop offset="1" stop-color="#a46d3c"/></linearGradient></defs><path d="M6 9L349 9L367 31L349 53H6L19 31Z" fill="#63371f" stroke="#63371f" stroke-width="7" stroke-linejoin="round"/><path d="M8 9H349L366 31L349 53H8L18 31Z" fill="url(#g)" stroke="#ffe8a6" stroke-width="2"/><path d="M26 16H345" stroke="#fff9df" stroke-width="3" opacity=".8"/></svg>
+>>>>>>> 674c6396e7ce8c2ecff65447a94934166d605a23

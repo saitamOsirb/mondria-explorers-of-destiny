@@ -1,0 +1,137 @@
+import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
+import type {AccountCampaignSave} from "./account-save-selector.js";
+import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean};
+export function accountActorHasMotion(actor:Actor):boolean{
+ return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
+}
+export function accountActorPosition(actor:Actor,progress:number){
+ const p=Math.max(0,Math.min(1,progress));
+ return {x:actor.fromX===undefined?actor.x:actor.fromX+(actor.x-actor.fromX)*p,
+  y:actor.fromY!==undefined?actor.fromY+(actor.y-actor.fromY)*p:
+    actor.toY!==undefined?actor.y+(actor.toY-actor.y)*p:actor.y,
+  walking:accountActorHasMotion(actor)&&p<1,visible:actor.toY===undefined||p<1};
+}
+type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end";cx:number;cy:number;actors:Actor[];centered?:boolean};
+const ROOT="/dungeon/awakening/";
+const WIDTH=240,HEIGHT=160;
+/** Wide camera uses the full source map, like the awakening viewer.
+ * Integer physical-pixel zoom; never scale X and Y independently. */
+export function fitAccountGroundCamera(viewWidth:number,viewHeight:number,dpr:number,mapWidth:number,mapHeight:number,cx:number,cy:number){
+ const ratio=Number.isFinite(dpr)&&dpr>0?dpr:1;
+ const w=Math.max(1,Math.round(viewWidth*ratio)),h=Math.max(1,Math.round(viewHeight*ratio));
+ const scale=Math.max(1,Math.ceil(Math.max(w/mapWidth,h/mapHeight,h/HEIGHT)));
+ const width=Math.min(mapWidth,Math.ceil(w/scale)),height=Math.min(mapHeight,Math.ceil(h/scale));
+ const left=Math.max(0,Math.min(mapWidth-width,Math.round(cx-width/2)));
+ const top=Math.max(0,Math.min(mapHeight-height,Math.round(cy-height/2)));
+ return {width,height,left,top,scale,cssWidth:width*scale/ratio,cssHeight:height*scale/ratio,
+  cssLeft:Math.floor((w-width*scale)/2)/ratio,cssTop:Math.floor((h-height*scale)/2)/ratio};
+}
+const point=(id:number,x:number,y:number,row:number,halfX=true,fromY?:number):Actor=>({id,x:x*8+(halfX?4:0),y:y*8+4,row,...(fromY===undefined?{}:{fromY:fromY*8+4})});
+/** Source station coordinates: GS178 g3, GS9 g17/g18/g20, GS12 g2/g3.
+ * These are representative poses, not an interpreter of the original scripts. */
+export function accountGroundShot(beat:IntroCinematicBeat,take:number,hero:number,partner:number):Shot|null{
+ if(beat==="rescue-celebration")return {map:"reunion",cx:216,cy:188,actors:[
+  point(hero,25,24,take===2?2:4,false),point(partner,29,24,take===2?6:4,false),
+  ...(take===2?[]:[point(12,29,21,0,false),point(10,25,21,0,false)])]};
+ if(beat==="rescue-base-arrival")return {map:"outside",cx:276,cy:292,actors:[
+  point(hero,34,38,take===0?4:2,true,take===0?46:undefined),
+  point(partner,37,38,take===0?4:6,true,take===0?46:undefined)]};
+ if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[point(hero,30,29,0,false)]};
+ if(beat==="magnemite-return"){
+  const actor=(id:number,x:number,y:number,row:number,hover=false,fromX?:number):Actor=>({id,x,y,row,hover,...(fromX===undefined?{}:{fromX})});
+  if(take===0)return {map:"thunderwave-end",cx:0,cy:0,centered:true,actors:[actor(hero,-16,32,4),actor(partner,16,32,4),actor(81,-16,-10,0,true,-6),actor(81,16,-10,0,true,6)]};
+  if(take===1||take===2)return {map:"thunderwave-entry",cx:0,cy:0,centered:true,actors:[actor(hero,-16,32,4),actor(partner,16,32,4),actor(81,-36,-8,0,true),actor(81,-12,-8,0,true),actor(81,12,-8,0,true),actor(81,36,-8,0,true)]};
+ }
+ if(beat==="magnemite-briefing")return {map:"outside",cx:276,cy:280,actors:[
+  point(hero,34,36,2),point(partner,37,36,6),
+  ...(take===1?[point(279,38,32,0,true,13)]:take===2?[{...point(279,38,32,4),toY:13*8+4}]:[])]};
+ return null;
+}
+interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:number;durations:number[]}
+interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>}
+interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite}}
+export function accountGroundMapUrl(shot:Shot,hero:number):string{
+ return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
+}
+export interface AccountGroundController {setShot(take:number):void;dispose():void}
+export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat,save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
+ const ctx=canvas.getContext("2d"),win=doc.defaultView!;
+ canvas.width=WIDTH;canvas.height=HEIGHT;
+ let active=true,generation=0,raf=0;
+ let viewportDirty=true;
+ const observer=new ResizeObserver(()=>{viewportDirty=true;});
+ if(canvas.parentElement)observer.observe(canvas.parentElement);
+ const resized=()=>{viewportDirty=true;};win.addEventListener("resize",resized);
+ const reduced=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false;
+ const cache=new Map<string,Promise<HTMLImageElement>>();
+ const image=(url:string)=>{
+  let value=cache.get(url);
+  if(!value){const img=doc.createElement("img");img.src=url;value=img.decode().then(()=>img).catch(()=>{cache.delete(url);throw Error(url+" (missing or invalid image)");});cache.set(url,value);}
+  return value;
+ };
+ let quiz:Promise<Quiz>|null=null;
+ const setShot=(take:number)=>{
+  const current=++generation;win.cancelAnimationFrame(raf);
+  onStatus("loading"); // Keep the preceding frame visible while decoding the next shot.
+  const shot=accountGroundShot(beat,take,save.hero,save.partner);
+  if(!ctx||!shot){onStatus("missing","Canvas / story shot");return;}
+  // Capture validated coordinates before the asynchronous paint callback.
+  let {cx,cy}=shot;
+  quiz??=fetch(ROOT+"quiz.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error(ROOT+"quiz.json (HTTP "+r.status+")");return r.json() as Promise<Quiz>;}).catch(error=>{quiz=null;throw error;});
+  void (async()=>{
+   const [bg,data]=await Promise.all([image(accountGroundMapUrl(shot,save.hero)),quiz!]);
+   if(bg.naturalWidth<WIDTH||bg.naturalHeight<HEIGHT)throw Error(accountGroundMapUrl(shot,save.hero)+" (invalid dimensions)");
+   if(shot.centered){cx=Math.floor(bg.naturalWidth/2);cy=Math.floor(bg.naturalHeight/2);}
+   const actors=await Promise.all(shot.actors.map(async original=>{
+    const actor=shot.centered?{...original,x:original.x+cx,y:original.y+cy,...(original.fromX===undefined?{}:{fromX:original.fromX+cx})}:original;
+    const meta=data.wakeSprites?.[actor.id];
+    if(!meta?.width||!meta.height||!meta.durations?.length)throw Error(ROOT+"quiz.json: wakeSprites["+actor.id+"]");
+    const idle=await image(ROOT+"awakening-sprite/"+actor.id+".webp");
+    const loaded:LoadedActor={actor,idle,meta};
+    const walkMeta=data.walkSprites?.[actor.id];
+    if(accountActorHasMotion(actor)&&walkMeta)try{loaded.walk={meta:walkMeta,image:await image(ROOT+"tiny-woods-walk/"+actor.id+".webp")};}catch{/* Idle remains valid. */}
+    return loaded;
+   }));
+   if(!active||current!==generation)return;
+   const started=win.performance.now();
+   let camera:ReturnType<typeof fitAccountGroundCamera>|null=null;
+   let lastPaint=-Infinity,lastRatio=0,ready=false;
+   const moving=actors.some(entry=>accountActorHasMotion(entry.actor));
+   viewportDirty=true;
+   function paint(now:number){
+    if(!active||current!==generation||!canvas.isConnected)return;
+    const ratio=win.devicePixelRatio||1;
+    const changed=viewportDirty||ratio!==lastRatio||!camera;
+    if(changed){
+     const rect=canvas.parentElement!.getBoundingClientRect();
+     camera=fitAccountGroundCamera(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
+     canvas.width=camera.width;canvas.height=camera.height;
+     Object.assign(canvas.style,{width:camera.cssWidth+"px",height:camera.cssHeight+"px",left:camera.cssLeft+"px",top:camera.cssTop+"px"});
+     viewportDirty=false;lastRatio=ratio;
+    }
+    if(!camera||(!changed&&(reduced||now-lastPaint<1000/30))){raf=win.requestAnimationFrame(paint);return;}
+    lastPaint=now;
+    const {left,top,width,height}=camera;
+    const elapsed=reduced?1800:Math.max(0,now-started);
+    ctx!.imageSmoothingEnabled=false;
+    ctx!.clearRect(0,0,width,height);
+    ctx!.drawImage(bg,left,top,width,height,0,0,width,height);
+    const progress=Math.min(1,elapsed/1300);
+    const positions=actors.map(entry=>({...entry,...accountActorPosition(entry.actor,progress)})).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
+    for(const entry of positions){
+     const walking=entry.walking&&entry.walk;
+     const meta=walking?walking.meta:entry.meta,src=walking?walking.image:entry.idle;
+     const frame=dungeonAnimationFrameIndex(meta.durations,entry.walking?elapsed:Math.max(0,elapsed-(accountActorHasMotion(entry.actor)?1300:0)));
+     const row=meta.sheetHeight/meta.height===8?entry.actor.row:0;
+     // Same center anchor and native pixel scale as the original awakening.
+     ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-meta.width/2),Math.round(entry.y-top-meta.height/2-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)),meta.width,meta.height);
+    }
+    if(!ready&&(!moving||progress>=1)){ready=true;onStatus("ready");}
+    raf=win.requestAnimationFrame(paint);
+   }
+   paint(started);
+  })().catch(error=>{if(active&&current===generation){console.warn("Explorers story asset:",error);onStatus("missing",error instanceof Error?error.message:String(error));}});
+ };
+ return {setShot,dispose(){active=false;++generation;win.cancelAnimationFrame(raf);observer.disconnect();win.removeEventListener("resize",resized);}};
+}

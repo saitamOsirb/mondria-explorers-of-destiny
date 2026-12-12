@@ -1,0 +1,360 @@
+/* Android phone and tablet foundation. Scoped to touch devices to preserve desktop/TV. */
+@media (pointer: coarse) and (max-width: 1280px) {
+  html, body, #page { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { -webkit-tap-highlight-color: transparent; }
+  .mondria-touch-controls { touch-action: manipulation; }
+  #login { -webkit-overflow-scrolling: touch; }
+  #login input, #login select, #login textarea { font-size: max(16px, 1em); }
+  #login button { min-height: 44px; }
+  #intro, #login { width: 100%; height: 100%; height: 100dvh; min-height: 0; }
+  #intro-start { bottom: max(24px, env(safe-area-inset-bottom)); min-width: min(420px, calc(100vw - 24px)); }
+  .login-language { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+  .version-indicator { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  #login { overflow-y: auto; overscroll-behavior-y: contain; padding: max(48px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  #login #login-form { width: min(590px, 100%); }
+  #google-signin-root { max-width: 100%; }
+  #login, #login #login-form { box-sizing: border-box; }
+  #login input, #login select, #login textarea { max-width: 100%; box-sizing: border-box; }
+}
+@media (pointer: coarse) and (max-width: 1280px) and (orientation: landscape) and (max-height: 540px) {
+  #login { align-content: start; }
+  #login .login-hero-logo, #login .login-footer, #login .login-benefits { display: none; }
+  #login #login-form { max-width: 540px; }
+  #intro-start { bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 16px; }
+  .intro-logo { top: max(8px, env(safe-area-inset-top)); max-height: 35dvh; }
+}
+
+/* In-world controls: only visible for touch-capable devices, never desktop/TV. */
+.mondria-touch-controls { display: none; }
+@media (pointer: coarse) and (max-width: 1280px) {
+  .mondria-touch-controls { position: absolute; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); pointer-events: none; box-sizing: border-box; }
+  .mondria-touch-pad { position: relative; width: clamp(148px, 24vmin, 210px); height: clamp(148px, 24vmin, 210px); pointer-events: auto; touch-action: none; }
+  .mondria-touch-direction, .mondria-touch-interact { position: absolute; border: 1px solid rgba(255,255,255,.5); border-radius: 16px; background: rgba(9,22,30,.72); color: #fff; font: 700 23px system-ui,sans-serif; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; backdrop-filter: blur(6px); }
+  .mondria-touch-direction { width: 33%; height: 33%; }
+  .mondria-touch-up { left: 33.5%; top: 0; } .mondria-touch-down { left: 33.5%; bottom: 0; } .mondria-touch-left { left: 0; top: 33.5%; } .mondria-touch-right { right: 0; top: 33.5%; }
+  .mondria-touch-direction:active, .mondria-touch-interact:active { background: rgba(55,126,140,.9); }
+  .mondria-touch-interact { position: relative; width: clamp(66px, 11vmin, 92px); height: clamp(66px, 11vmin, 92px); border-radius: 50%; pointer-events: auto; margin-bottom: 18px; }
+}
+@media (pointer: coarse) and (max-width: 1280px) and (orientation: portrait) { .mondria-touch-controls { padding-bottom: max(32px, env(safe-area-inset-bottom)); } }
+
+/* Battle uses its existing click handlers; provide usable finger-sized targets. */
+@media (pointer: coarse) and (max-width: 1280px) {
+  .pgf-battle button { min-height: 44px; touch-action: manipulation; }
+  .mondria-touch-controls[hidden], [hidden] > .mondria-touch-controls { display: none !important; }
+}
+@media (pointer: coarse) and (max-width: 1280px) and (orientation: landscape) and (max-height: 540px) {
+  .mondria-touch-pad { width: clamp(124px, 27vh, 160px); height: clamp(124px, 27vh, 160px); }
+  .mondria-touch-interact { width: 64px; height: 64px; margin-bottom: 6px; }
+  .mondria-touch-controls { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+
+/* Ensure the overlay never intercepts input when hidden, even inside flex layouts. */
+.mondria-touch-controls[hidden] { display: none !important; }
+@media (pointer: coarse) and (max-width: 1280px) {
+  .mondria-touch-controls { max-width: 100%; max-height: 100%; }
+  .mondria-touch-direction:focus-visible, .mondria-touch-interact:focus-visible { outline: 3px solid #f5d77b; outline-offset: 2px; }
+}
+
+/* Respect short viewports, display cutouts and accessibility preferences. */
+@media (pointer: coarse) and (max-width: 1280px) {
+  .mondria-touch-controls { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+  .mondria-touch-direction[aria-pressed="true"] { background: rgba(55,126,140,.94); border-color: #f5d77b; }
+  .mondria-touch-direction, .mondria-touch-interact { -webkit-touch-callout: none; }
+}
+@media (pointer: coarse) and (max-width: 380px) {
+  .mondria-touch-pad { width: 136px; height: 136px; }
+  .mondria-touch-interact { width: 60px; height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) and (pointer: coarse) and (max-width: 1280px) {
+  #intro, .pgf-battle-host { transition-duration: 0.01ms !important; }
+}
+
+/* Android game feel: thumb-friendly controls with clear visual hierarchy. */
+@media (pointer: coarse) and (max-width: 1280px) {
+  .mondria-touch-pad {
+    border-radius: 50%;
+    background: radial-gradient(circle at center, rgba(11, 34, 45, .24) 0 23%, rgba(8, 20, 30, .45) 65%, rgba(8, 20, 30, .12) 100%);
+  }
+  .mondria-touch-direction, .mondria-touch-interact {
+    border: 1.5px solid rgba(181, 224, 239, .7);
+    background: linear-gradient(145deg, rgba(31, 66, 83, .86), rgba(7, 19, 29, .82));
+    box-shadow: 0 3px 0 rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .17);
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease;
+  }
+  .mondria-touch-direction:active, .mondria-touch-direction[aria-pressed="true"],
+  .mondria-touch-interact:active {
+    border-color: #f5d77b;
+    background: linear-gradient(145deg, rgba(59, 139, 154, .94), rgba(15, 62, 79, .94));
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, .38);
+  }
+  .mondria-touch-interact {
+    font-size: clamp(24px, 5vmin, 34px);
+    font-weight: 900;
+    border-width: 2px;
+    border-color: rgba(245, 215, 123, .85);
+    box-shadow: 0 0 0 5px rgba(8, 20, 30, .32), 0 4px 12px rgba(0, 0, 0, .42);
+  }
+  .mondria-touch-direction { font-size: clamp(22px, 4vmin, 30px); }
+  #intro-start { touch-action: manipulation; }
+  #login button, .pgf-battle button { -webkit-tap-highlight-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) and (pointer: coarse) and (max-width: 1280px) {
+  .mondria-touch-direction, .mondria-touch-interact { transition: none; }
+}
+
+/* Short landscape phones prioritize playfield space over decoration. */
+@media (pointer: coarse) and (max-width: 1280px) and (orientation: landscape) and (max-height: 440px) {
+  .mondria-touch-controls {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .mondria-touch-pad { width: clamp(112px, 32vh, 142px); height: clamp(112px, 32vh, 142px); }
+  .mondria-touch-interact { width: 60px; height: 60px; margin-bottom: 2px; }
+  .mondria-touch-direction { font-size: 21px; }
+}
+
+/* Mobile ergonomics: account for on-screen keyboards and device font scaling. */
+@media (pointer: coarse) and (max-width: 1280px) {
+  #login { scrollbar-width: thin; scrollbar-color: rgba(181,224,239,.5) transparent; }
+  #login :is(input, select, textarea, button):focus-visible {
+    outline: 3px solid #f5d77b;
+    outline-offset: 2px;
+  }
+  .pgf-battle button:focus-visible {
+    outline: 3px solid #f5d77b;
+    outline-offset: 2px;
+  }
+  .mondria-touch-direction, .mondria-touch-interact {
+    font-family: system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (pointer: coarse) and (max-width: 1280px) and (max-height: 500px) {
+  #login { padding-top: max(12px, env(safe-area-inset-top)); }
+  #login #login-form { margin-inline: auto; }
+}
+
+/* Native hidden state wins over the touch media display rule. */
+.mondria-touch-controls[hidden],
+.mondria-touch-controls[aria-hidden="true"] { display: none !important; }
+@media (pointer: coarse) and (max-width: 1280px) {
+  .mondria-touch-direction:focus-visible,
+  .mondria-touch-interact:focus-visible {
+    outline: 3px solid #ffdc82;
+    outline-offset: 3px;
+  }
+  .mondria-touch-direction[aria-pressed="true"] {
+    background: rgba(55, 115, 149, .92);
+    border-color: #f9d88d;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mondria-touch-direction,
+    .mondria-touch-interact { transition: none !important; animation: none !important; }
+  }
+}
+
+/* Immersive mobile viewport: avoid desktop minimum heights and preserve the
+   entire playable surface while switching between portrait and landscape. */
+@media (pointer: coarse) and (max-width: 1280px) {
+  html, body, #page, #app { width:100%; height:100%; height:100dvh; min-height:0; overflow:hidden; overscroll-behavior:none; }
+  #app .pgf-world, #app .pgf-world__viewport { width:100%; height:100%; min-height:0; }
+  html:fullscreen, html:fullscreen body, html:fullscreen #page,
+  html:fullscreen #app { height:100%; min-height:0; }
+  .pgf-world__footer-hint { display:none; }
+}
+@media (pointer: coarse) and (max-width:1280px) and (orientation:portrait) {
+  .mondria-touch-controls { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+  .mondria-touch-pad { width:clamp(124px,36vw,168px); height:clamp(124px,36vw,168px); }
+  .mondria-touch-interact { width:clamp(62px,18vw,76px); height:clamp(62px,18vw,76px); }
+}
+@media (pointer: coarse) and (max-width:1280px) and (orientation:landscape) and (max-height:560px) {
+  .mondria-touch-pad { width:clamp(110px,32dvh,152px); height:clamp(110px,32dvh,152px); }
+  .mondria-touch-controls { padding-bottom:max(6px,env(safe-area-inset-bottom)); }
+  .mondria-touch-interact { width:clamp(56px,16dvh,70px); height:clamp(56px,16dvh,70px); margin-bottom:0; }
+}
+
+/* Keep the actual WorldTouchInput host on top in browsers reporting a fine
+   primary pointer (external mouse, stylus or desktop-site mode on a phone).
+   JavaScript enables this class only for a touch-capable narrow viewport. */
+@media screen {
+  .pgf-client__world.mondria-touch-capable > .mondria-touch-controls:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    box-sizing: border-box;
+    padding: 0 max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    pointer-events: none;
+  }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-pad {
+    position: relative;
+    width: clamp(128px, 30vmin, 184px);
+    height: clamp(128px, 30vmin, 184px);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .pgf-client__world.mondria-touch-capable :is(.mondria-touch-direction, .mondria-touch-interact) {
+    display: grid;
+    place-items: center;
+    border: 2px solid rgba(181,224,239,.75);
+    color: white;
+    background: rgba(9,29,43,.86);
+    font: 800 24px system-ui, sans-serif;
+    border-radius: 14px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: auto;
+  }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-direction { position: absolute; width: 33%; height: 33%; }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-up { left:33.5%; top:0; }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-down { left:33.5%; bottom:0; }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-left { left:0; top:33.5%; }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-right { right:0; top:33.5%; }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-interact {
+    position: relative;
+    width: clamp(62px, 16vmin, 82px);
+    height: clamp(62px, 16vmin, 82px);
+    border-radius: 50%;
+    margin-bottom: 6px;
+    border-color: #f5d77b;
+  }
+  .pgf-client__world.mondria-touch-capable .mondria-touch-direction[aria-pressed="true"] {
+    background: rgba(54,133,160,.95);
+    border-color: #f5d77b;
+  }
+  .pgf-client__world.mondria-touch-capable > .mondria-touch-controls[hidden],
+  .pgf-client__world.mondria-touch-capable > .mondria-touch-controls[aria-hidden="true"] {
+    display: none !important;
+  }
+}
+
+/* Visibility is managed by WorldTouchInput using actual modal state.
+   A mounted (but closed) .pgf-world__panel must not hide the joystick. */
+
+/* Fullscreen Android: host-independent touch overlay. The world host is not
+   guaranteed to have the pgf-client__world class in every mount path. */
+.mondria-touch-capable > .mondria-touch-controls:not([hidden]):not([aria-hidden="true"]) {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 0 max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  pointer-events: none;
+}
+.mondria-touch-capable .mondria-touch-pad {
+  position: relative;
+  width: clamp(132px, 27vmin, 180px);
+  height: clamp(132px, 27vmin, 180px);
+  pointer-events: auto;
+  touch-action: none;
+}
+.mondria-touch-capable .mondria-touch-direction {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 33%;
+  height: 33%;
+  border: 2px solid #b5dce8;
+  border-radius: 13px;
+  background: rgba(8,30,45,.9);
+  color: #fff;
+  font: 800 23px system-ui,sans-serif;
+  pointer-events: auto;
+  touch-action: none;
+}
+.mondria-touch-capable .mondria-touch-up { left:33.5%;top:0; }
+.mondria-touch-capable .mondria-touch-down { left:33.5%;bottom:0; }
+.mondria-touch-capable .mondria-touch-left { left:0;top:33.5%; }
+.mondria-touch-capable .mondria-touch-right { right:0;top:33.5%; }
+.mondria-touch-capable .mondria-touch-interact {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border: 2px solid #f5d77b;
+  border-radius: 50%;
+  background: rgba(8,30,45,.9);
+  color: #fff;
+  font: 900 27px system-ui,sans-serif;
+  pointer-events: auto;
+  touch-action: none;
+}
+.mondria-touch-capable .mondria-touch-direction[aria-pressed="true"] { background: #397c91; }
+
+
+/* Android fullscreen layers: keep world scene below UI and touch pad above it.
+   The host is the containing block; never scale or clip the touch overlay. */
+.pgf-client__world.mondria-touch-capable { position: absolute; isolation: isolate; overflow: visible; }
+.pgf-client__world.mondria-touch-capable > .pgf-world { position: relative; z-index: 0; }
+.pgf-client__world.mondria-touch-capable > .mondria-touch-controls:not([hidden]):not([aria-hidden="true"]) {
+  position: absolute;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  visibility: visible;
+  overflow: visible;
+  transform: none;
+  pointer-events: none;
+}
+.pgf-client__world.mondria-touch-capable > .mondria-touch-controls .mondria-touch-pad,
+.pgf-client__world.mondria-touch-capable > .mondria-touch-controls .mondria-touch-interact {
+  visibility: visible;
+  pointer-events: auto;
+}
+@media (max-height: 800px) {
+  .pgf-client__world.mondria-touch-capable .pgf-world__hud {
+    max-height: none;
+    overflow: visible;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    width: max-content;
+    max-width: min(42%, 290px);
+  }
+  .pgf-client__world.mondria-touch-capable .pgf-world__footer-hint { display: none; }
+}
+
+
+/* Dedicated mobile/tablet D-pad, independent of the scaled world viewport.
+   Enabled only when WorldTouchInput marks real touch hardware. */
+.pgf-client__world.mondria-touch-capable > .mondria-touch-controls:not([hidden]):not([aria-hidden="true"]) {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 2147483000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.pgf-client__world.mondria-touch-capable .mondria-touch-pad {
+  width: clamp(132px, 23vmin, 178px);
+  height: clamp(132px, 23vmin, 178px);
+  flex: none;
+  pointer-events: auto;
+  touch-action: none;
+}
+.pgf-client__world.mondria-touch-capable .mondria-touch-interact {
+  flex: none;
+  width: clamp(64px, 12vmin, 82px);
+  height: clamp(64px, 12vmin, 82px);
+  pointer-events: auto;
+  touch-action: none;
+}
+@media (orientation: portrait) {
+  .pgf-client__world.mondria-touch-capable > .mondria-touch-controls:not([hidden]):not([aria-hidden="true"]) {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}

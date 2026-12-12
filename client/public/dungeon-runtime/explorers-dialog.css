@@ -1,0 +1,177 @@
+/* Mondria Explorers: Guild of explorers skin.
+ * Source: one lossless RGBA 512x512 atlas; coordinates in its JSON.
+ * The 32px perimeter is a border-image without fill; all interior cells are
+ * independently cropped. No rasterized text, no per-frame requests. */
+.explorers-rpg-window{
+ --rpg-atlas:url("/ui/mystery-dungeon/dialog/explorers-dialog-atlas.webp");
+ box-sizing:border-box;color:#49331f;background-color:#f0dfb6;background-image:var(--rpg-atlas);background-size:266.666667% 400%;background-position:12.5% 10.416667%;background-repeat:no-repeat;background-origin:padding-box;background-clip:padding-box;
+ border:32px solid #956139;border-image:var(--rpg-atlas) 32 stretch;border-radius:0;box-shadow:0 5px 0 #231b1488;
+ padding:10px clamp(10px,1.5vw,18px);font:700 clamp(14px,1.25vw,19px)/1.45 "Lucida Console",Consolas,monospace;
+ image-rendering:pixelated;text-shadow:none;overflow-wrap:anywhere;
+}
+.explorers-rpg-window .rpg-title{box-sizing:border-box;display:table;max-width:100%;margin:0 0 12px;padding:10px 28px;color:#fff0bb;font:inherit;letter-spacing:.02em;text-shadow:1px 2px #182e25;background-image:var(--rpg-atlas);background-size:266.666667% 1163.636364%;background-position:12.5% 39.316239%;background-repeat:no-repeat;background-color:#315640;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)}
+.explorers-rpg-window .rpg-team{color:#30573f;margin:8px 0;font-weight:800}
+.explorers-rpg-window .rpg-text{margin:8px 0;line-height:1.5;min-width:0}
+.explorers-rpg-window .rpg-choices{box-sizing:border-box;display:grid;gap:4px;justify-content:stretch;width:min(100%,380px);margin:12px 0 0 auto;padding:7px;border:3px double #d4ae61;background-color:#294b38;background-image:var(--rpg-atlas);background-size:400% 800%;background-position:64.583333% 8.928571%;background-repeat:no-repeat;box-shadow:0 2px 0 #51331f}
+.explorers-rpg-window button.rpg-choice{box-sizing:border-box;position:relative;display:block;width:100%;min-height:40px;padding:8px 14px 8px 35px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff0bb;text-align:left;font:inherit;cursor:pointer;text-shadow:1px 2px #192c22}
+.explorers-rpg-window button.rpg-choice::before{content:"";position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;background-image:var(--rpg-atlas);background-size:512px 512px;background-position:-40px -332px;background-repeat:no-repeat;visibility:hidden}
+.explorers-rpg-window button.rpg-choice:focus,.explorers-rpg-window button.rpg-choice:hover{background-color:#486c48;background-image:var(--rpg-atlas);background-size:320% 1422.222222%;background-position:70.454545% 38.655462%;background-repeat:no-repeat;color:#fff1b9;outline:0}
+.explorers-rpg-window button.rpg-choice:focus::before,.explorers-rpg-window button.rpg-choice:hover::before{visibility:visible;animation:explorers-rpg-cursor .48s steps(1,end) infinite}
+.explorers-rpg-window button.rpg-choice:disabled{opacity:.55;cursor:default}
+.explorers-rpg-window button.rpg-danger{color:#ffb8a1}
+.explorers-rpg-window button.rpg-danger:focus,.explorers-rpg-window button.rpg-danger:hover{color:#ffe2ce}
+.explorers-rpg-window .rpg-portrait-frame{display:block;position:relative;flex:none;width:96px;height:96px;background-image:var(--rpg-atlas);background-size:640% 640%;background-position:9.259259% 56.481481%;background-repeat:no-repeat;image-rendering:pixelated}
+.explorers-rpg-window .rpg-portrait-frame[hidden]{display:none!important}
+.explorers-rpg-window .rpg-portrait-frame img.rpg-portrait{box-sizing:border-box;position:absolute;inset:17.5%;width:65%;height:65%;object-fit:contain;image-rendering:pixelated;border:0;background:#284a37}
+.explorers-rpg-window .rpg-hint{color:#775332;font:600 11px/1.4 "Lucida Console",Consolas,monospace}
+.explorers-rpg-window button.rpg-advance{background-color:transparent;background-image:var(--rpg-atlas);background-size:266.666667% 1163.636364%;background-position:12.5% 39.316239%;background-repeat:no-repeat;border:0;border-radius:0;padding:10px 25px;color:#fff0bb;font:inherit;text-shadow:1px 2px #182e25;cursor:pointer}
+.explorers-rpg-window button.rpg-advance::after{content:"";display:inline-block;vertical-align:middle;width:16px;height:16px;margin-left:8px;background-image:var(--rpg-atlas);background-size:512px 512px;background-position:-40px -356px;background-repeat:no-repeat;animation:explorers-rpg-arrow .54s steps(1,end) infinite}
+.explorers-rpg-window button.rpg-advance:disabled::after{visibility:hidden}
+.explorers-rpg-window button.rpg-advance:disabled{opacity:.55}
+.explorers-rpg-window button.rpg-advance:focus-visible{outline:2px dashed #80512e}
+dialog.explorers-rpg-window{width:min(680px,calc(100% - 24px));max-height:90dvh;margin:auto;overflow:auto}
+dialog.explorers-rpg-window::backdrop{background:#141e1666}
+#mission-result[data-success="true"] .rpg-title::before{content:"";display:inline-block;width:32px;height:32px;margin-right:9px;vertical-align:middle;background-image:var(--rpg-atlas);background-size:256px 256px;background-position:-68px -122px;background-repeat:no-repeat}
+@keyframes explorers-rpg-cursor{0%{background-position:-40px -332px}33.333%{background-position:-60px -332px}66.666%{background-position:-80px -332px}}
+@keyframes explorers-rpg-arrow{0%{background-position:-40px -356px}33.333%{background-position:-60px -356px}66.666%{background-position:-80px -356px}}
+@media(prefers-reduced-motion:reduce){.explorers-rpg-window button.rpg-advance::after,.explorers-rpg-window button.rpg-choice::before{animation:none!important}}
+@media(max-width:520px),(max-height:540px){
+ .explorers-rpg-window{border-width:20px;padding:8px 10px;font-size:13px}
+ .explorers-rpg-window .rpg-title{padding:7px 20px;margin-bottom:6px}
+ .explorers-rpg-window .rpg-portrait-frame{width:64px;height:64px}
+ .explorers-rpg-window .rpg-choices{margin-top:6px}
+ .explorers-rpg-window button.rpg-choice{min-height:32px;padding-top:5px;padding-bottom:5px}
+ .explorers-rpg-window button.rpg-advance{padding:7px 18px}
+}
+
+/* Compact guild control plaques shared by awakening and dungeon.
+ * Scoped to the two Explorers runtime pages; never restyle Chronicles. */
+html.explorers-guild-controls{
+ --guild-controls-atlas:url("/ui/mystery-dungeon/dialog/explorers-dialog-atlas.webp");
+}
+.explorers-guild-controls .controls button,
+.explorers-guild-controls #movement button,
+.explorers-guild-controls #settings summary,
+.explorers-guild-controls #controls button,
+.explorers-guild-controls #menu summary,
+.explorers-guild-controls #pad button{
+ box-sizing:border-box;
+ background-color:transparent;
+ background-image:var(--guild-controls-atlas);
+ background-size:266.666667% 1163.636364%;
+ background-position:12.5% 39.316239%;
+ background-repeat:no-repeat;
+ border:0;border-radius:0;
+ box-shadow:none;
+ color:#fff0bb;text-shadow:1px 2px #182e25;
+ image-rendering:pixelated;
+ font-family:"Lucida Console",Consolas,monospace;
+}
+.explorers-guild-controls .controls button:not(#move-up):not(#move-down),
+.explorers-guild-controls #settings summary,
+.explorers-guild-controls #controls button,
+.explorers-guild-controls #menu summary{
+ padding:10px 18px;
+}
+.explorers-guild-controls .controls button:focus-visible,
+.explorers-guild-controls .controls button:hover,
+.explorers-guild-controls #settings summary:hover,
+.explorers-guild-controls #settings summary:focus-visible,
+.explorers-guild-controls #settings[open] summary,
+.explorers-guild-controls #controls button:hover,
+.explorers-guild-controls #controls button:focus-visible,
+.explorers-guild-controls #menu summary:hover,
+.explorers-guild-controls #menu summary:focus-visible,
+.explorers-guild-controls #menu[open] summary,
+.explorers-guild-controls #pad button:active{
+ color:#fff7cf;background-color:transparent;
+ filter:brightness(1.2);
+}
+.explorers-guild-controls .controls button:focus-visible,
+.explorers-guild-controls #settings summary:focus-visible,
+.explorers-guild-controls #controls button:focus-visible,
+.explorers-guild-controls #menu summary:focus-visible{
+ outline:2px dashed #f8d98b;outline-offset:2px;
+}
+.explorers-guild-controls #movement{
+ background:transparent;border:0;box-shadow:none;color:#fff0bb;
+ text-shadow:1px 2px #182e25;
+}
+.explorers-guild-controls #movement-text{
+ background:#294b38;color:#fff0bb;padding:5px 8px;border:1px solid #b99a5e;
+}
+.explorers-guild-controls .controls kbd,
+.explorers-guild-controls #controls kbd{
+ background:#f1dda9;color:#49331f;border:1px solid #a77a3e;
+ border-radius:0;box-shadow:0 2px #72502d;text-shadow:none;
+ font-family:"Lucida Console",Consolas,monospace;
+}
+@media(max-width:650px){
+ .explorers-guild-controls .controls button:not(#move-up):not(#move-down),
+ .explorers-guild-controls #settings summary,
+ .explorers-guild-controls #controls button,
+ .explorers-guild-controls #menu summary{padding:7px 10px}
+}
+
+/* Connection notices are standalone game screens, not oversized dialogue boxes.
+ * The thin, complete fallback frame remains usable when the atlas fails. */
+[data-explorers-account-campaigns] .rpg-connection-logo{
+ display:block;width:min(72vw,520px);height:clamp(64px,18dvh,175px);object-fit:contain;
+ filter:drop-shadow(0 5px 12px #001821);flex:none;
+}
+[data-explorers-connection-panel].explorers-rpg-window{
+ position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;
+ width:min(530px,100%);max-height:calc(100dvh - 36px);overflow:auto;flex:none;
+ padding:24px clamp(16px,4vw,36px) 20px;border:4px solid #b58a48;border-image:none;
+ background:#f0dfb6;box-shadow:0 0 0 2px #372619,inset 0 0 0 2px #735033,inset 0 0 0 4px #e1c78e,0 8px 20px #111a1390;
+ font:600 15px/1.5 "Lucida Console",Consolas,monospace;text-align:center;
+}
+[data-explorers-connection-panel][data-connection-art="ready"]{
+ border:24px solid transparent;border-image:var(--rpg-atlas) 32 stretch;
+ background-color:#f0dfb6;background-image:var(--rpg-atlas);background-size:266.666667% 400%;
+ background-position:12.5% 10.416667%;background-repeat:no-repeat;background-origin:padding-box;background-clip:padding-box;
+ padding:12px clamp(8px,2vw,18px);box-shadow:0 8px 20px #111a1377;
+}
+[data-explorers-connection-panel] .rpg-connection-emblem{
+ display:grid;place-items:center;width:46px;height:46px;color:#fff0bb;
+ background:#315640;border:3px double #d4ae61;
+ clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);
+ box-shadow:inset 0 0 0 2px #1e382b;
+}
+[data-explorers-connection-panel] .rpg-connection-emblem-mark{font:900 29px/1 monospace;text-shadow:2px 2px #182e25}
+[data-explorers-connection-panel][data-connection-state="interrupted"] .rpg-connection-emblem{background:#85502f}
+[data-explorers-connection-panel] .rpg-connection-title{
+ margin:0;color:#3f3523;font:800 clamp(17px,2.4vw,23px)/1.25 "Lucida Console",Consolas,monospace;letter-spacing:-.025em;
+}
+[data-explorers-connection-panel] .rpg-connection-copy{margin:0;max-width:36ch;font-size:14px;line-height:1.55;color:#57412a}
+[data-explorers-connection-panel] .rpg-connection-actions{display:grid;gap:8px;width:min(100%,270px);margin:6px auto 0}
+[data-explorers-connection-panel] button.rpg-connection-action{
+ position:relative;display:block;width:100%;min-height:43px;padding:10px 24px;
+ border:3px double #d4ae61;border-radius:0;background:#315640;color:#fff0bb;
+ font:700 14px/1.25 "Lucida Console",Consolas,monospace;text-shadow:1px 2px #182e25;cursor:pointer;
+}
+[data-explorers-connection-panel][data-connection-art="ready"] button.rpg-connection-primary{
+ border:0;background-color:transparent;background-image:var(--rpg-atlas);background-size:266.666667% 1163.636364%;
+ background-position:12.5% 39.316239%;background-repeat:no-repeat;
+}
+[data-explorers-connection-panel] button.rpg-connection-secondary{
+ background:transparent;border:1px solid #a58a58;color:#60472e;text-shadow:none;min-height:37px;padding:7px 20px;
+}
+[data-explorers-connection-panel] button.rpg-connection-action:focus-visible{outline:2px dashed #74532e;outline-offset:2px}
+[data-explorers-connection-panel] button.rpg-connection-primary:hover{filter:brightness(1.12)}
+[data-explorers-connection-panel] button.rpg-connection-secondary:hover{background:#e4cca0}
+[data-explorers-connection-panel] .rpg-connection-technical{
+ margin-top:3px;max-width:100%;width:100%;border-top:1px dashed #b59861;padding-top:9px;
+ color:#735736;font:500 11px/1.5 "Lucida Console",Consolas,monospace;
+}
+[data-explorers-connection-panel] .rpg-connection-technical summary{cursor:pointer;width:max-content;max-width:100%;margin:auto;color:inherit}
+[data-explorers-connection-panel] .rpg-connection-technical p{margin:7px 0 0;overflow-wrap:anywhere;text-align:left}
+[data-explorers-connection-panel] .rpg-connection-progress{display:flex;gap:5px;margin:4px 0}
+[data-explorers-connection-panel] .rpg-connection-progress span{width:9px;height:9px;background:#54734a;transform:rotate(45deg);animation:rpg-connection-pulse 1s steps(2,end) infinite}
+[data-explorers-connection-panel] .rpg-connection-progress span:nth-child(2){animation-delay:.12s}
+[data-explorers-connection-panel] .rpg-connection-progress span:nth-child(3){animation-delay:.24s}
+[data-explorers-connection-panel] .rpg-connection-progress span:nth-child(4){animation-delay:.36s}
+[data-explorers-connection-panel] .rpg-connection-progress span:nth-child(5){animation-delay:.48s}
+@keyframes rpg-connection-pulse{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){[data-explorers-connection-panel] .rpg-connection-progress span{animation:none}}
+@media(max-height:540px){[data-explorers-account-campaigns] .rpg-connection-logo{height:64px}[data-explorers-connection-panel].explorers-rpg-window{gap:7px;padding:10px;max-height:calc(100dvh - 110px)}[data-explorers-connection-panel][data-connection-art="ready"]{border-width:16px}[data-explorers-connection-panel] .rpg-connection-emblem{width:32px;height:32px}[data-explorers-connection-panel] .rpg-connection-emblem-mark{font-size:20px}}

@@ -1,0 +1,7 @@
+{
+  "name": "mondria-explorers",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build", "dev": "vite" },
+  "devDependencies": { "vite": "6.4.6" }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Mondria: Explorers of Destiny",
+  "short_name": "Explorers",
+  "description": "Mondria: Explorers of Destiny",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#050809",
+  "theme_color": "#050809",
+  "icons": [
+    {
+      "src": "/ui/mystery-dungeon/title/explorers-logo.webp",
+      "sizes": "any",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

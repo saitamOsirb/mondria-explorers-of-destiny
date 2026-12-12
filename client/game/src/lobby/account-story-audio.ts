@@ -1,0 +1,77 @@
+// Original PMD song IDs. Night is deliberately quiet; the dawn resumes the base cue.
+export const ACCOUNT_STORY_AUDIO={rescue:103,base:1,confirm:302,back:303,text:305,reward:52} as const;
+export function accountStoryMusic(step:number):number|null{
+ return !Number.isInteger(step)||step<0||step>=16||step===6||step===14?null:step<3||(step>=11&&step<14)?ACCOUNT_STORY_AUDIO.rescue:ACCOUNT_STORY_AUDIO.base;
+}
+type AudioStatus={kind:"blocked"|"missing"|"ready";id:number;channel:"music"|"effect"};
+export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,report:(status:AudioStatus)=>void,makeAudio:()=>HTMLAudioElement=()=>new Audio()){
+ const root="/dungeon/awakening/audio/";
+ const music=makeAudio(),effect=makeAudio();
+ music.loop=true;music.preload="auto";effect.preload="auto";
+ const clamp=(n:number)=>Number.isFinite(n)?Math.min(1,Math.max(0,n)):0;
+ music.volume=clamp(musicVolume);effect.volume=clamp(effectsVolume);
+ type Lane={audio:HTMLAudioElement;id:number|null;version:number;failed:boolean;pending:boolean;channel:"music"|"effect";format:"webm"|"mp3"};
+ const bgm:Lane={audio:music,id:null,version:0,failed:false,pending:false,channel:"music",format:"webm"};
+ const sfx:Lane={audio:effect,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};
+ let active=true;
+ function notify(lane:Lane,kind:AudioStatus["kind"]){if(active&&lane.id!==null)report({kind,id:lane.id,channel:lane.channel});}
+ function source(lane:Lane,id:number,format:"webm"|"mp3"){
+  ++lane.version;lane.pending=false;lane.failed=false;lane.format=format;lane.id=id;
+  const audio=lane.audio;
+  audio.onerror=null;audio.pause();
+  if(format==="webm")audio.src=root+id+".webm";else audio.src=root+id+".mp3";
+  const version=lane.version;
+  audio.onerror=()=>{if(active&&lane.version===version)fallback(lane);};
+  audio.load();
+ }
+ function fallback(lane:Lane){
+  if(!active||lane.id===null||lane.audio.volume===0||lane.failed)return;
+  if(lane.format==="webm"){source(lane,lane.id,"mp3");play(lane);}
+  else{++lane.version;lane.pending=false;lane.failed=true;notify(lane,"missing");}
+ }
+ function play(lane:Lane){
+  if(!active||lane.id===null||lane.audio.volume===0||lane.failed||lane.pending)return;
+  const version=lane.version;
+  lane.pending=true;
+  void lane.audio.play().then(()=>{
+   if(!active||lane.version!==version)return;
+   lane.pending=false;notify(lane,"ready");
+  }).catch((error:unknown)=>{
+   if(!active||lane.version!==version)return;
+   lane.pending=false;
+   const name=error instanceof Error?error.name:"";
+   if(name==="AbortError")return;
+   if(name==="NotAllowedError"){notify(lane,"blocked");return;}
+   fallback(lane);
+  });
+ }
+ function resume(){if(active&&bgm.id!==null&&music.paused)play(bgm);}
+ function retry(){
+  if(!active||bgm.id===null)return;
+  // A user gesture can recover both autoplay rejection and a repaired local file.
+  if(bgm.failed)source(bgm,bgm.id,"webm");
+  resume();
+ }
+ function stop(lane:Lane){
+  ++lane.version;lane.pending=false;lane.failed=false;lane.id=null;
+  const a=lane.audio;a.onerror=null;a.pause();a.removeAttribute("src");a.load();
+ }
+ return {
+  setStep(step:number){
+   const wanted=accountStoryMusic(step);
+   if(bgm.id!==wanted){
+    if(wanted===null)stop(bgm);else source(bgm,wanted,"webm");
+   }
+   resume();
+  },
+  resume,retry,
+  cue(id:number){
+   if(!active||effect.volume===0)return;
+   if(sfx.id!==id||sfx.failed)source(sfx,id,"webm");
+   else{++sfx.version;sfx.pending=false;effect.pause();const version=sfx.version;effect.onerror=()=>{if(active&&sfx.version===version)fallback(sfx);};}
+   try{effect.currentTime=0;}catch{/* Not yet seekable. */}
+   play(sfx);
+  },
+  dispose(){active=false;stop(bgm);stop(sfx);}
+ };
+}

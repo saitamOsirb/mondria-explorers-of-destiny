@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" shape-rendering="crispEdges" role="img" aria-label="Mondria Explorers of Destiny">
+  <path fill="#493321" d="M11 1h10v2h4v2h3v4h2v14h-2v4h-3v2h-4v2H11v-2H7v-2H4v-4H2V9h2V5h3V3h4z"/>
+  <path fill="#bc7832" d="M11 3h10v2h4v2h3v16h-3v4h-4v2H11v-2H7v-4H4V9h3V5h4z"/>
+  <path fill="#ffe39a" d="M11 3h10v2h4v2h2v3h-3V8h-4V6h-8v2H8v4H5V9h2V5h4z"/>
+  <path fill="#e8ad4c" d="M11 6h10v2h4v4h2v8h-2v4h-4v2H11v-2H7v-4H5v-8h2V8h4z"/>
+  <path fill="#263f48" d="M12 8h8v2h4v4h2v4h-2v4h-4v2h-8v-2H8v-4H6v-4h2v-4h4z"/>
+  <path fill="#43827c" d="M12 10h8v2h4v8h-4v2h-8v-2H8v-8h4z"/>
+  <path fill="#fff0ba" d="M15 5h2v6h-2zM15 21h2v6h-2zM5 15h6v2H5zM21 15h6v2h-6z"/>
+  <path fill="#f6c75f" d="M9 9h2v2H9zM21 9h2v2h-2zM9 21h2v2H9zM21 21h2v2h-2z"/>
+  <path fill="#302b32" d="M13 9h6v2h3v3h2v4h-2v3h-3v2h-6v-2h-3v-3H8v-4h2v-3h3z"/>
+  <path fill="#d84540" d="M13 11h6v2h3v2H10v-2h3z"/>
+  <path fill="#ff8b72" d="M13 11h4v2h-4z"/>
+  <path fill="#fff4da" d="M10 17h12v2h-3v2h-6v-2h-3z"/>
+  <path fill="#b6c8c5" d="M13 20h6v1h-6z"/>
+  <path fill="#302b32" d="M14 13h4v1h1v4h-1v1h-4v-1h-1v-4h1z"/>
+  <path fill="#fff9e8" d="M15 15h2v2h-2z"/>
+</svg>

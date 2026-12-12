@@ -1,0 +1,5 @@
+<<<<<<< HEAD
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 96" preserveAspectRatio="none"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffe7a0"/><stop offset=".52" stop-color="#ffbc38"/><stop offset="1" stop-color="#d7871d"/></linearGradient></defs><rect x="2" y="3" width="456" height="89" rx="45.0" fill="#071e2c" stroke="#092b31" stroke-width="4"/><rect x="5" y="3" width="450" height="86" rx="42.0" fill="url(#g)" stroke="#f6db9a" stroke-width="3"/><path d="M50.0 9H410.0" stroke="#ffffff" stroke-width="3" opacity=".3"/></svg>
+=======
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 96" preserveAspectRatio="none"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffe7a0"/><stop offset=".52" stop-color="#ffbc38"/><stop offset="1" stop-color="#d7871d"/></linearGradient></defs><rect x="2" y="3" width="456" height="89" rx="45" fill="#071e2c" stroke="#092b31" stroke-width="4"/><rect x="5" y="3" width="450" height="86" rx="42" fill="url(#g)" stroke="#f6db9a" stroke-width="3"/><path d="M50 9H410" stroke="#ffffff" stroke-width="3" opacity=".3"/></svg>
+>>>>>>> 674c6396e7ce8c2ecff65447a94934166d605a23

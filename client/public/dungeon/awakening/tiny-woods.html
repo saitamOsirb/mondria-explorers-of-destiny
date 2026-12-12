@@ -1,0 +1,541 @@
+<!doctype html><html class="explorers-guild-controls" lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mondria · Tiny Woods QA</title>
+<link rel="stylesheet" href="./pmd-portrait.css">
+<link rel="stylesheet" href="/dungeon-runtime/explorers-dialog.css">
+<style>
+:root{color-scheme:dark;--ink:#fff4d4;--gold:#f2ca80;--edge:#d8d5bd;--blue:#263c62;--shadow:#101b33;font:600 14px/1.35 "Lucida Console",Consolas,monospace;background:#0b191b;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;overflow:hidden;user-select:none}button,a,summary{font:inherit;color:inherit;cursor:pointer}button{border:0;background:none;padding:0}button:disabled{color:#9ca7bb;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px dashed var(--gold);outline-offset:3px}[hidden]{display:none!important}
+#host{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#0b191b}#host canvas{position:absolute;inset:0;width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:fill;image-rendering:pixelated;display:block}
+.window{background:linear-gradient(#304b70,#1d2e4e);border:3px solid #b7c7d2;outline:2px solid #111b33;box-shadow:inset 0 0 0 2px #526d91,0 4px 0 #091326aa;clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px));text-shadow:1px 2px #101a2e}
+#hud{position:absolute;top:14px;left:14px;width:min(350px,calc(100vw - 178px));pointer-events:none}#stage-info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px 5px;background:#182a4b;border-bottom:2px solid #61799a}.location{font-size:15px;letter-spacing:.02em;white-space:nowrap}.floor{color:#ffdc90;font-size:15px}.tiny{font-size:10px;color:#d0daea;letter-spacing:.04em}
+#team{display:grid;grid-template-columns:1fr;gap:0;padding:8px 10px 7px}.party{display:flex;gap:9px;align-items:center;min-width:0}.party-portrait{flex:none}.party-portrait .pmd-portrait{--portrait-size:44px}.party-body{flex:1;min-width:0}.name{font-weight:700;color:#fff4d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.statline{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.2;color:#e7efff}.statline span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}.meter{height:8px;background:#0e1c34;border:1px solid #0b1325;box-shadow:inset 0 1px #050d1b;overflow:hidden;margin:2px 0 4px}.meter b{display:block;height:100%;background:linear-gradient(#a8f080 0 40%,#65b951 40%);width:100%;transition:width .15s}.meter.belly b{background:linear-gradient(#ffe08c 0 40%,#d6a54f 40%)}.partner{border-top:1px solid #637a9a;padding-top:6px;margin-top:5px;gap:7px}.partner .pmd-portrait{--portrait-size:27px}.partner .name{font-size:12px}.partner-tag{font-size:10px;color:#bbcce1;margin-left:auto}
+#pokemon-stats{white-space:pre-line;font-size:13px;line-height:1.6;color:#fff4d4}.meter.exp b{background:linear-gradient(#a8d8ff 0 40%,#589bd8 40%)}
+#level-notice{position:absolute;top:36%;left:50%;transform:translateX(-50%);width:min(320px,90vw);padding:15px;text-align:center;white-space:pre-line;line-height:1.6;color:#ffe5a5;pointer-events:none;z-index:8}
+#right{position:absolute;top:14px;right:14px;pointer-events:none}#minipanel{padding:6px 7px;background:#172b49e8}#map-label{display:flex;justify-content:space-between;align-items:center;color:#f8d78e;font-size:10px}#minimap{display:block;width:126px;height:88px;object-fit:contain;image-rendering:pixelated;background:#0c1931;margin-top:3px}
+#bottom{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}#bottom>*{pointer-events:auto}#logbox{width:min(390px,48vw);padding:8px 12px;border-left:3px solid #e2c582;background:linear-gradient(90deg,#0d1c35e8,#0d1c35a0 80%,transparent);min-height:37px}#message{font-size:12px;text-shadow:1px 2px #0a1526;overflow-wrap:anywhere}#message:empty{display:none}#goal{font-size:10px;color:#d6e2ee;margin-bottom:2px}
+#commands{display:flex;gap:12px;align-items:center;justify-content:flex-end;position:relative;flex-wrap:wrap}#controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}#controls button{font-size:12px;white-space:nowrap;text-shadow:1px 2px #081423,0 0 4px #081423}#controls button:hover{color:var(--gold)}kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 3px;background:#e4dfcd;color:#26364d;border:1px solid #fff5dc;box-shadow:0 2px #756c64;font:700 11px "Lucida Console",Consolas,monospace;text-shadow:none;vertical-align:middle;margin-right:4px}
+#menu{position:relative}#menu summary{list-style:none;display:block;background:#273f67;border:2px solid #b6c8d7;box-shadow:0 2px #111c33,inset 0 0 0 1px #5d779d;padding:6px 9px;font-size:12px;white-space:nowrap;text-shadow:1px 2px #101a2e}#menu summary::-webkit-details-marker{display:none}#menu[open] summary{color:var(--gold)}#command-window{position:absolute;right:0;bottom:calc(100% + 12px);width:min(275px,calc(100vw - 32px));padding:8px 11px 10px;max-height:calc(100dvh - 185px);overflow:auto;overscroll-behavior:contain}.menu-title{margin:0 0 5px;padding:1px 5px 6px;border-bottom:1px solid #7891ae;color:#ffe2a0;font-size:13px;letter-spacing:.07em}.menu-page{display:grid;gap:2px}.menu-entry{display:flex;align-items:center;gap:7px;min-height:29px;padding:4px 7px;text-align:left;text-decoration:none;position:relative;width:100%;color:#fff3cf;text-shadow:1px 2px #101a2e}.menu-entry::before{content:"";width:8px;flex:none}.menu-entry:not(:disabled):hover,.menu-entry:focus-visible,.menu-entry.selected{background:#4d6280;color:#fff0a4}.menu-entry:not(:disabled):hover::before,.menu-entry:focus-visible::before,.menu-entry.selected::before{content:"▶";color:#ffd980;font-size:9px}.menu-entry:disabled{opacity:.45}.menu-entry .value{margin-left:auto;font-size:11px;color:#d2dff0}.menu-entry img{width:24px;height:24px;image-rendering:pixelated;object-fit:contain}.menu-help{font-size:10px;color:#c6d4e7;margin-top:8px;border-top:1px solid #7891ae;padding-top:6px}.menu-empty{font-size:12px;color:#bfcce0;padding:6px}.menu-info{font-size:10px;color:#bfcce0;overflow-wrap:anywhere;padding:4px 6px}#error{color:#ffb6a4}#fatal{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);padding:12px;max-width:80vw;color:#ffddcc;z-index:10}
+#pad{display:none;grid-template-columns:repeat(3,32px);gap:2px;position:absolute;right:14px;bottom:64px;pointer-events:auto;z-index:1}#pad button{background:#273b61cc;border:1px solid #8da1b7;height:30px;text-align:center;touch-action:none;font-size:17px}#pad button:nth-child(5){visibility:hidden}body[data-pad="on"] #pad{display:grid}body[data-pad="off"] #pad{display:none}@media(pointer:coarse){body:not([data-pad="off"]) #pad{display:grid}}
+@media(max-width:650px){#hud{top:8px;left:8px;width:min(255px,calc(100vw - 126px))}#right{top:8px;right:8px}#minimap{width:87px;height:64px}.party-portrait .pmd-portrait{--portrait-size:34px}.partner .pmd-portrait{--portrait-size:22px}#team{padding:5px 7px}.location,.floor{font-size:12px}#bottom{left:8px;right:8px;bottom:8px;align-items:flex-end}#logbox{width:43vw;padding:5px 7px}#message{font-size:10px}#goal{font-size:9px}#controls{gap:4px}#controls button{font-size:10px}kbd{min-width:16px;height:16px;font-size:9px}#commands{gap:5px}#menu summary{font-size:10px;padding:5px}#command-window{max-height:calc(100dvh - 100px)}}
+/* Compact per-member cards, keep the playfield clear. */
+#hud{width:min(190px,calc(100vw - 126px));max-height:45dvh;overflow:hidden;border-width:2px}
+#stage-info{padding:3px 5px;gap:2px;flex-wrap:wrap}.location,.floor{font-size:10px}#stats{font-size:9px}
+#team{padding:3px 5px;gap:2px;max-height:calc(45dvh - 34px);overflow:auto;scrollbar-width:thin;pointer-events:auto}
+.party{gap:4px;align-items:center}.party-portrait .pmd-portrait,.partner .pmd-portrait{--portrait-size:22px}
+.member-heading{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:10px;color:#fff4d4;overflow-wrap:anywhere}.member-heading .name{font-size:10px;min-width:0}.member-level{color:#ffe19c;white-space:nowrap;font-size:9px}
+.statline,.partner-tag{font-size:9px;line-height:1.2;gap:3px}.statline span:last-child{white-space:nowrap}.meter{height:4px;margin:1px 0 1px}.partner{padding-top:2px;margin-top:1px;gap:4px}
+#online-team:empty{display:none}
+@media(max-width:650px){#hud{width:min(170px,calc(100vw - 126px))}.party-portrait .pmd-portrait,.partner .pmd-portrait{--portrait-size:20px}}
+/* Guild skin for interactive windows; compact map and party HUD remain unchanged. */
+#command-window.explorers-rpg-window,#level-notice.explorers-rpg-window,#fatal.explorers-rpg-window{color:#49331f;background-color:#f0dfb6;background-image:var(--rpg-atlas);background-size:266.666667% 400%;background-position:12.5% 10.416667%;background-repeat:no-repeat;border:18px solid #956139;border-image:var(--rpg-atlas) 32 stretch;clip-path:none;outline:0;text-shadow:none;box-shadow:none;font:600 13px/1.35 monospace}
+#command-window .menu-title,#command-window .menu-info,#command-window .menu-empty,#command-window .menu-help,#command-window .menu-entry .value,#command-window #pokemon-stats{color:#49331f;text-shadow:none;border-color:#a98b55}
+#command-window .menu-entry{color:#49331f;text-shadow:none}
+#command-window .menu-entry:not(:disabled):hover,#command-window .menu-entry:focus-visible,#command-window .menu-entry.selected{background:#315640;color:#fff0bb}
+#command-window .menu-entry:focus-visible .value,#command-window .menu-entry:hover .value,#command-window .menu-entry.selected .value{color:#fff0bb}
+#menu summary{background:#315640;border-color:#c6a56b;color:#fff0bb;box-shadow:0 2px #573921;text-shadow:1px 1px #182e25}
+</style>
+<main id="host" aria-label="Dungeon"></main>
+<section id="hud" class="window" aria-label="Team status">
+ <div id="stage-info"><span class="location">Tiny Woods <span class="floor" id="floor">B1F</span></span><span id="stats" class="tiny"></span></div>
+ <div id="team"><div class="party"><div class="party-portrait" id="hero-portrait"></div><div class="party-body"><div class="member-heading"><div class="name" id="hero-name"></div><span id="level-label" hidden></span><span class="member-level" id="level-value"></span></div><div class="statline"><span id="next-label">Next</span><span id="exp-value"></span></div><div class="meter exp"><b id="exp-bar"></b></div><div class="statline"><span id="hp-label">HP</span><span id="hp-value"></span></div><div class="meter"><b id="hp-bar"></b></div><div class="statline"><span id="belly-label">Belly</span><span id="belly-value"></span></div><div class="meter belly"><b id="belly-bar"></b></div></div></div>
+ <div class="party partner"><div class="party-portrait" id="partner-portrait"></div><div class="party-body"><div class="member-heading"><div class="name" id="partner-name"></div><span class="member-level" id="partner-level"></span></div><div class="statline"><span id="partner-tag"></span><span id="partner-next"></span></div><div class="meter exp" id="partner-exp-track"><b id="partner-exp"></b></div><div id="partner-hp-track" hidden><div class="statline"><span id="partner-hp-label"></span><span id="partner-hp-value"></span></div><div class="meter"><b id="partner-hp-bar"></b></div></div></div></div><div id="online-team"></div></div>
+</section>
+<aside id="right"><div class="window" id="minipanel"><div id="map-label">Map</div><canvas id="minimap" aria-label="Exploration minimap"></canvas></div></aside>
+<dialog id="mission-result" class="explorers-rpg-window" aria-labelledby="mission-title" aria-describedby="mission-text"><h2 id="mission-title" class="rpg-title"></h2><div style="display:flex;gap:14px;align-items:center"><span id="mission-portrait-frame" class="rpg-portrait-frame" hidden><img id="mission-portrait" class="rpg-portrait" width="64" height="64" alt=""></span><p id="mission-text" class="rpg-text"></p></div><div class="rpg-choices"><button id="mission-return" type="button" class="rpg-choice" autofocus></button></div></dialog>
+<div id="fatal" class="window explorers-rpg-window" role="alert" hidden></div><div id="level-notice" class="window explorers-rpg-window" role="status" hidden></div>
+<div id="pad" aria-label="Direction controls"></div>
+<footer id="bottom">
+ <div id="logbox"><div id="goal"></div><div id="message" role="status" aria-live="polite"></div></div>
+ <div id="commands"><div id="controls"></div>
+ <details id="menu"><summary id="menu-label">Menu</summary><div class="window explorers-rpg-window" id="command-window">
+  <h2 class="menu-title" id="menu-title"></h2>
+  <div id="command-root" class="menu-page"></div>
+  <div id="command-moves" class="menu-page" hidden><div id="moves" class="menu-page"></div></div>
+  <div id="command-items" class="menu-page" hidden><div id="items" class="menu-page"></div></div>
+  <div id="command-stats" class="menu-page" hidden><div id="pokemon-stats" class="menu-info"></div></div>
+  <div id="command-settings" class="menu-page" hidden><button class="menu-entry" id="music"></button><button class="menu-entry" id="fullscreen"></button><button class="menu-entry" id="zoom"></button><button class="menu-entry" id="touch-toggle"></button><a class="menu-entry" href="/renderer-check" id="diagnostics">Diagnostics</a><a class="menu-entry" href="/" id="restart">Restart intro</a><small class="menu-info" id="sound-status" role="status"></small><span class="menu-info" id="backend"></span><small class="menu-info" id="debug"></small><span class="menu-info" id="error"></span></div>
+  <button class="menu-entry" id="menu-back" hidden></button><div class="menu-help" id="menu-help"></div>
+ </div></details></div>
+</footer>
+<script type="module">
+import {portraitFrame} from "./pmd-portrait.mjs";
+import {createSceneRenderer} from "./scene-renderer.mjs";
+import * as engine from "./tiny-woods-engine.mjs";
+const {dtefRuleIndex,dungeonWallProximity,dungeonNextWalkLeg,dungeonWalkPosition,DUNGEON_WALK_MS}=engine;
+import {rememberTerrain,fullscreenDungeonCamera,normalizeDungeonZoom,nextDungeonZoom,DEFAULT_DUNGEON_ZOOM,actorKey,stepInput,shadowAnchors,actorSpriteQuad,formatDungeonEvents,expeditionProgress,dungeonActionMessage,dungeonRequestError,nextCommandIndex,FOREST_BACKDROP_SIZE,FOREST_BACKDROP_COLOR,forestBackdropPixels,forestBackdropSource,canTalkToCaterpie,tinyWoodsPrimaryAction} from "./tiny-woods-presentation.mjs";
+import {combatPlan,createDungeonAudio} from "./tiny-woods-combat.mjs";
+import {WORLD_ART,worldArtQuad,impactFrame} from "./tiny-woods-world-art.mjs";
+const el=id=>document.getElementById(id);
+try{
+const campaign=new URLSearchParams(location.search).get("campaign")==="1";
+const post=(kind,extra={})=>parent.postMessage({kind,...extra},location.origin);
+let initial=null;
+if(campaign){
+ if(parent===window)throw Error("Open Tiny Woods from your saved campaign.");
+ initial=await new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{window.removeEventListener("message",receive);reject(Error("Campaign initialization timed out"));},15000);
+  function receive(event){
+   if(event.origin!==location.origin||event.source!==parent||event.data?.kind!=="mondria-tiny-woods-init")return;
+   clearTimeout(timeout);window.removeEventListener("message",receive);resolve(event.data);
+  }
+  window.addEventListener("message",receive);post("mondria-tiny-woods-ready");
+ });
+}
+const selection=campaign?initial.selection:JSON.parse(sessionStorage.getItem("mondria:qa:tiny-woods")||"null");
+let moveLabels=initial?.moveLabels??{};
+const moveLabel=name=>Object.hasOwn(moveLabels,name)&&typeof moveLabels[name]==="string"?moveLabels[name]:name;
+if(!selection||!Number.isInteger(selection.hero)||!Number.isInteger(selection.partner))throw Error("Completa la introducción antes de entrar a Tiny Woods.");
+const quiz=await fetch("./quiz.json").then(r=>{if(!r.ok)throw Error("Quiz "+r.status);return r.json();});
+const locale=selection.locale==="es"?"es":selection.locale==="pt-BR"?"pt-BR":"en";const es=locale==="es",pt=locale==="pt-BR";document.documentElement.lang=locale;const tr=(a,b,p)=>es?a:pt?p:b;const words=pt?{"floor":"Andar","hp":"PS","belly":"Saciedade","turn":"Turno","walk":"Andar","attack":"Atacar","move":"Golpe","wait":"Esperar","stairs":"Escadas / resgatar","music":"Música","win":"Caterpie resgatado! Fim deste teste local.","lose":"Você desmaiou. Reinicie a introdução para tentar novamente.","goal":"Encontre Caterpie.","blocked":"Ação rejeitada","item":"Usar"}:es?{floor:"Piso",hp:"Vida",belly:"Saciedad",turn:"Turno",walk:"Caminar",attack:"Atacar",move:"Movimiento",wait:"Esperar",stairs:"Escaleras / rescatar",music:"Música",win:"¡Caterpie rescatado! Fin de esta prueba local.",lose:"Te has debilitado. Reinicia la introducción para volver a probar.",goal:"Encuentra a Caterpie.",blocked:"Acción rechazada",item:"Usar"}:{floor:"Floor",hp:"HP",belly:"Belly",turn:"Turn",walk:"Walk",attack:"Attack",move:"Move",wait:"Wait",stairs:"Stairs / rescue",music:"Music",win:"Caterpie rescued! End of this local test.",lose:"You fainted. Restart the intro to try again.",goal:"Find Caterpie.",blocked:"Action rejected",item:"Use"};
+let run=campaign?null:engine.startTinyWoods(selection.hero,crypto.getRandomValues(new Uint32Array(1))[0],selection.partner),view=campaign?initial.view:engine.projectTinyWoods(run),facing=[0,1],partner=null,mode="walk",music=null,renderer=null;
+if(campaign&&(!["tiny-woods","thunderwave-cave"].includes(view?.dungeonId)||view.hero.speciesId!==selection.hero||view.status!=="active"))throw Error("Invalid campaign projection");
+const thunderwave=view.dungeonId==="thunderwave-cave";
+const targetName=thunderwave?"Magnemite":"Caterpie";
+const campaignReplay=campaign&&selection.campaignReplay===true;
+const ext=campaign?"webp":"png";
+let networkPending=null,requestSequence=0;
+let memory=rememberTerrain(null,view),legs=new Map(),directions=new Map(),nextTurnAt=0,held=new Map(),queued=null,stopped=false;
+let poses=[],impacts=[],soundQueue=[];
+const audio=createDungeonAudio({formats:quiz.audioFormats??{},musicId:thunderwave?14:125,locale,musicLabel:thunderwave?tr("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"):tr("Bosque Menudo","Tiny Woods","Floresta Pequena"),audioBase:campaign?"./audio/":"/audio/",muted:selection.muted,musicVolume:selection.musicVolume??.7,effectsVolume:selection.effectsVolume??.85,report:message=>{el("sound-status").textContent=message;}});
+const sprites=new Map();
+function image(url){const img=new Image();img.src=url;return img;}
+const atlas=image("./"+(thunderwave?"thunderwave-cave-atlas":"tiny-woods-atlas")+"."+ext);
+if(thunderwave){if(!quiz.audioFormats?.[14]?.length)throw Error("Original Thunderwave music 14 missing");await atlas.decode();if(atlas.naturalWidth!==432||atlas.naturalHeight!==192)throw Error("Invalid original Thunderwave atlas 50");}
+// Build a single reusable native-pixel texture for all three renderer backends.
+const backdrop=document.createElement("canvas");
+backdrop.width=backdrop.height=FOREST_BACKDROP_SIZE;
+const backdropCtx=backdrop.getContext("2d");
+if(backdropCtx){
+ const pixels=backdropCtx.createImageData(FOREST_BACKDROP_SIZE,FOREST_BACKDROP_SIZE);
+ pixels.data.set(forestBackdropPixels());backdropCtx.putImageData(pixels,0,0);
+}
+const worldImages=new Map(),artMissing=new Set((quiz.worldArtMissing??[]).map(x=>x.key));
+await Promise.all(Object.entries(quiz.worldArt??{}).map(async([key,spec])=>{
+ const img=image("./tiny-woods-art/"+key+"."+ext);
+ try{await img.decode();if(img.naturalWidth!==spec.width*spec.frames||img.naturalHeight!==spec.height)throw Error("bad dimensions");worldImages.set(key,img);}
+ catch{artMissing.add(key);}
+}));
+function fallbackIcon(key){
+ // Clearly recognizable local fallback, only when the original file is absent.
+ const spec=WORLD_ART[key],canvas=document.createElement("canvas");canvas.width=spec.width;canvas.height=spec.height;
+ const ctx=canvas.getContext("2d");if(!ctx)return null;
+ if(key==="stairs"){
+  ctx.fillStyle="#202b38";ctx.fillRect(2,2,20,20);ctx.strokeStyle="#f1dcab";ctx.strokeRect(2.5,2.5,19,19);
+  ctx.fillStyle="#987f62";for(let i=0;i<4;i++){ctx.fillRect(5+i,5+i*4,14-i*2,3);}
+  ctx.fillStyle="#f8e9bd";ctx.beginPath();ctx.moveTo(9,15);ctx.lineTo(15,15);ctx.lineTo(12,19);ctx.fill();
+ }else{
+  ctx.fillStyle="#25303b";ctx.beginPath();ctx.arc(8,8,7,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f8e9bd";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("?",8,8);
+ }
+ return canvas;
+}
+for(const key of ["stairs","ration","healing-herb","pp-tonic"])if(!worldImages.has(key)){const img=fallbackIcon(key);if(img)worldImages.set(key,img);artMissing.add(key);}
+function artQuad(key,frame,cx,cy){
+ const img=worldImages.get(key),spec=WORLD_ART[key];return img&&spec?{image:img,...worldArtQuad(spec,frame,cx,cy)}:null;
+}
+const supplyName=kind=>({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP")})[kind]??kind;
+function getSprite(id,motion="Idle"){
+ const meta=motion==="Walk"?quiz.walkSprites?.[id]:motion==="Idle"?quiz.wakeSprites[id]:quiz.combatSprites?.[motion]?.[id];
+ if(!meta)return motion==="Idle"?null:getSprite(id,"Idle");
+ const key=id+":"+motion;
+ const path=motion==="Idle"?"./awakening-sprite/":motion==="Walk"?"./tiny-woods-walk/":"./tiny-woods-motion/"+motion+"/";
+ if(!sprites.has(key)){
+  const img=image(path+id+"."+ext),asset={img,meta,motion,anchors:[],ready:false};
+  asset.loaded=(async()=>{
+   try{await img.decode();asset.ready=img.naturalWidth===meta.sheetWidth&&img.naturalHeight===meta.sheetHeight;}catch{return;}
+   if(!asset.ready||!meta.hasShadow)return;
+   try{
+    const shadow=image("./tiny-woods-shadow/"+motion+"/"+id+"."+ext);await shadow.decode();
+    if(shadow.naturalWidth!==meta.sheetWidth||shadow.naturalHeight!==meta.sheetHeight)return;
+    const canvas=document.createElement("canvas");canvas.width=meta.sheetWidth;canvas.height=meta.sheetHeight;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)return;
+    ctx.drawImage(shadow,0,0);
+    asset.anchors=shadowAnchors(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,meta.width,meta.height);
+   }catch{/* Missing or invalid shadow sheet: stable cell-center anchor. */}
+  })();
+  sprites.set(key,asset);
+ }
+ return sprites.get(key);
+}
+const preloadIds=new Set([selection.hero,selection.partner,...(thunderwave?[19,100,125,29,32,81]:[16,10,43,69])]);
+for(const id of preloadIds)for(const motion of ["Idle","Walk","Attack","Hurt","Faint"])getSprite(id,motion);
+await Promise.all([...sprites.values()].map(a=>a.loaded));
+function readySprite(id,motion){const asset=getSprite(id,motion);return asset?.ready?asset:motion==="Idle"?null:getSprite(id,"Idle")?.ready?getSprite(id,"Idle"):null;}
+for(const [id,label] of [["host",tr("Mazmorra","Dungeon","Masmorra")],["hud",tr("Estado del equipo","Team status","Estado da equipe")],["minimap",tr("Minimapa de exploración","Exploration minimap","Minimapa de exploração")],["pad",tr("Controles de dirección","Direction controls","Controles de direção")]])el(id).setAttribute("aria-label",label);
+el("hero-name").textContent=selection.heroName||tr("Protagonista","Hero","Protagonista");
+el("partner-name").textContent=selection.partnerName||tr("Compañero","Partner","Parceiro");
+el("hero-portrait").replaceChildren(portraitFrame({id:selection.hero,name:selection.heroName||tr("Protagonista","Hero","Protagonista"),idle:quiz.wakeSprites[selection.hero]}));
+el("partner-portrait").replaceChildren(portraitFrame({id:selection.partner,name:selection.partnerName||tr("Compañero","Partner","Parceiro"),idle:quiz.wakeSprites[selection.partner]}));
+el("partner-tag").textContent=tr("Sig. nivel","Next level","Próx. nível");
+el("next-label").textContent=tr("Sig. nivel","Next level","Próx. nível");
+document.querySelector(".location").firstChild.textContent=thunderwave?(tr("Cueva Onda Trueno ","Thunderwave Cave ","Caverna Onda Trovoada ")):(tr("Bosque Menudo ","Tiny Woods ","Floresta Pequena "));
+if(campaign){
+ document.title="Mondria · Explorers of Destiny";
+ el("diagnostics").hidden=true;
+ el("restart").setAttribute("href","#");
+ el("restart").onclick=e=>{e.preventDefault();post("mondria-tiny-woods-return");};
+}
+el("menu-label").textContent=tr("M · Menú","M · Menu","M · Menu");el("map-label").textContent=tr("Mapa","Map","Mapa");
+el("diagnostics").textContent=tr("Diagnóstico","Diagnostics","Diagnóstico");el("restart").textContent=campaign?(tr("Volver a partidas","Back to saves","Voltar às partidas")):(tr("Reiniciar intro","Restart intro","Reiniciar introdução"));
+el("hp-label").textContent=words.hp;el("belly-label").textContent=words.belly;
+el("level-label").textContent=tr("Nivel expedición","Expedition level","Nível da expedição");
+el("fullscreen").textContent=tr("Pantalla completa","Fullscreen","Tela cheia");
+el("fullscreen").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen().catch(()=>{});};
+function positionPartner(){
+ if(view.companionPosition!==undefined)return view.companionPosition;
+ const h=view.hero;
+ for(const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1]]){
+  const x=h.x+dx,y=h.y+dy;
+  if([".",">"].includes(view.floor.rows[y]?.[x])&&!view.visibleEnemies.some(e=>e.x===x&&e.y===y))return{x,y};
+ }
+ return null;
+}
+partner=positionPartner();
+function rescueGoal(){if(campaignReplay)return view.floorNumber===view.totalFloors?(tr("Encuentra el portal de salida y pulsa Enter sobre él.","Find the exit portal and press Enter while standing on it.","Encontre o portal de saída e pressione Enter sobre ele.")):(tr("Explora hasta B","Explore through B","Explore até B")+view.totalFloors+"F.");return view.floorNumber===view.totalFloors?(tr("Sala de rescate: acércate a ","Rescue chamber: approach ","Sala de resgate: aproxime-se de ")+targetName+"."):(tr("Encuentra a ","Find ","Encontre ")+targetName+tr(" en B"," on B"," no B")+view.totalFloors+"F.");}
+el("goal").textContent=rescueGoal();el("message").textContent="";
+const reason=[];
+renderer=await createSceneRenderer({preference:selection.renderer||"auto",loadPixi:()=>import("./pixi-csp.mjs"),onBackend:(name,canvas)=>{el("host").replaceChildren(...(canvas?[canvas]:[]));el("backend").textContent=name;},onFailure:(name,e)=>{reason.push(name+": "+e);el("error").textContent=reason.join(" | ");}});
+const host=el("controls"),menu=el("menu"),itemHost=el("items"),moveHost=el("moves");
+let menuPage="root",missionReturning=false;
+const mission=el("mission-result"),missionReturn=el("mission-return");
+const missionText=(a,b,c)=>selection.locale==="es"?a:selection.locale==="pt-BR"?c:b;
+function returnFromMission(){
+ if(missionReturning||view.status==="active")return;
+ missionReturning=true;missionReturn.disabled=true;
+ post("mondria-tiny-woods-return");
+}
+missionReturn.onclick=returnFromMission;
+mission.addEventListener("cancel",e=>e.preventDefault());
+function showMissionResult(){
+ if(!campaign||view.status==="active"||mission.open||missionReturning)return;
+ clearInput();closeMenu();
+ const success=view.status==="cleared",portrait=el("mission-portrait"),portraitFrame=el("mission-portrait-frame");mission.dataset.success=String(success);
+ el("mission-title").textContent=success?missionText("¡Misión completada!","Mission complete!","Missão concluída!"):missionText("Expedición finalizada","Expedition ended","Expedição encerrada");
+ el("mission-text").textContent=success&&campaignReplay?missionText("Exploración completada. Tu equipo conserva la experiencia y los objetos.","Exploration complete. Your team keeps its experience and items.","Exploração concluída. Sua equipe mantém experiência e itens."):success?(thunderwave?missionText("¡Los Magnemite están a salvo!","The Magnemite are safe!","Os Magnemite estão a salvo!"):missionText("¡Caterpie está a salvo! Es hora de regresar con Butterfree.","Caterpie is safe! It's time to return to Butterfree.","Caterpie está a salvo! É hora de voltar para Butterfree.")):missionText("Tu equipo no puede continuar. Regresa para preparar otra expedición.","Your team cannot continue. Return to prepare another expedition.","Sua equipe não pode continuar. Volte para preparar outra expedição.");
+ portraitFrame.hidden=!success||campaignReplay;if(success&&!campaignReplay){portrait.onerror=()=>{portraitFrame.hidden=true;};portrait.src="./portrait/"+(thunderwave?81:10)+".webp";}
+ missionReturn.textContent=campaignReplay?missionText("Volver al tablón","Return to rescue board","Voltar ao quadro"):success?(thunderwave?missionText("Regresar","Return","Voltar"):missionText("Regresar con Butterfree","Return to Butterfree","Voltar para Butterfree")):missionText("Regresar","Return","Voltar");
+ mission.showModal();missionReturn.focus({preventScroll:true});
+}
+const label={commands:tr("COMANDOS","COMMANDS","COMANDOS"),moves:tr("MOVIMIENTOS","MOVES","GOLPES"),items:tr("MOCHILA","BAG","MOCHILA"),settings:tr("OPCIONES","OPTIONS","OPÇÕES"),stats:tr("ESTADO POKÉMON","POKÉMON STATUS","STATUS DO POKÉMON"),back:tr("Volver","Back","Voltar"),empty:tr("No hay objetos.","No items.","Não há itens."),touch:tr("Controles táctiles","Touch controls","Controles por toque")};
+function button(text,fn,parent=host,cls="menu-entry"){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.onclick=fn;parent.append(b);return b;}
+function keyAction(key,text,fn){const b=button("",fn,host,"shortcut");const k=document.createElement("kbd");k.textContent=key;b.append(k,document.createTextNode(text));return b;}
+function closeMenu(){menu.open=false;menuPage="root";document.activeElement?.blur();clearInput();}
+function menuAct(action){if(act(action))closeMenu();}
+function focusableCommands(){return [...el("command-"+menuPage).querySelectorAll("button:not(:disabled),a[href]"),...(menuPage==="root"?[]:[el("menu-back")])];}
+function showPage(page,focus=true){
+ menuPage=page;
+ for(const p of ["root","moves","items","stats","settings"])el("command-"+p).hidden=p!==page;
+ el("menu-title").textContent=page==="root"?label.commands:label[page];
+ el("menu-back").hidden=page==="root";
+ if(focus)focusableCommands()[0]?.focus({preventScroll:true});
+}
+function openMenu(page="root"){clearInput();menu.open=true;showPage(page);}
+const rootMenu=el("command-root");
+const attackButton=button(words.attack,()=>menuAct({type:"attack",dx:facing[0],dy:facing[1]}),rootMenu);
+const moveButton=button(tr("Movimientos","Moves","Golpes"),()=>showPage("moves"),rootMenu);
+const bagButton=button(tr("Mochila","Bag","Mochila"),()=>showPage("items"),rootMenu);
+button(tr("Estado Pokémon","Pokémon status","Status do Pokémon"),()=>showPage("stats"),rootMenu);
+const waitButton=button(words.wait,()=>menuAct({type:"wait"}),rootMenu);
+const stairs=button(words.stairs,()=>menuAct({type:"stairs"}),rootMenu);
+button(tr("Opciones","Options","Opções"),()=>showPage("settings"),rootMenu);
+el("menu-back").textContent="◀ "+label.back;el("menu-back").onclick=()=>showPage("root");
+el("menu-help").textContent=tr("↑ ↓ Elegir   Z Confirmar   X Volver","↑ ↓ Select   Z Confirm   X Back","↑ ↓ Escolher   Z Confirmar   X Voltar");
+const primaryShortcut=keyAction("Z",words.attack,()=>act(tinyWoodsPrimaryAction(view,facing)));
+const moveShortcut=keyAction("X",tr("Técnica","Move","Golpe"),()=>act({type:"move",slot:0,dx:facing[0],dy:facing[1]}));
+const stairsShortcut=keyAction("↵",tr("Bajar","Descend","Descer"),()=>act({type:"stairs"}));stairsShortcut.hidden=true;
+for(const [dx,dy,text] of [[-1,-1,"↖"],[0,-1,"↑"],[1,-1,"↗"],[-1,0,"←"],[0,0,"·"],[1,0,"→"],[-1,1,"↙"],[0,1,"↓"],[1,1,"↘"]]){
+ const b=button(text,()=>{},el("pad"),"direction");if(!dx&&!dy){b.disabled=true;continue;}
+ b.onpointerdown=e=>{if(menu.open)return;e.preventDefault();b.setPointerCapture(e.pointerId);held.set("pointer:"+e.pointerId,[dx,dy]);queueDirection(dx,dy);};
+ const release=e=>held.delete("pointer:"+e.pointerId);b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;
+}
+// Rebase preferences once because the visual scale changed; subsequent choices persist.
+const zoomKey="mondria:explorers:dungeon-zoom:v2";
+let dungeonZoom=DEFAULT_DUNGEON_ZOOM;
+try{dungeonZoom=normalizeDungeonZoom(localStorage.getItem(zoomKey));}catch{}
+const zoomButton=el("zoom");
+function zoomLabel(){zoomButton.textContent=(tr("Zoom de cámara: ","Camera zoom: ","Zoom da câmera: "))+dungeonZoom+"%";}
+zoomButton.onclick=()=>{
+ dungeonZoom=nextDungeonZoom(dungeonZoom);
+ try{localStorage.setItem(zoomKey,String(dungeonZoom));}catch{}
+ zoomLabel();
+};
+zoomLabel();
+const musicButton=el("music");
+function audioLabel(){musicButton.textContent=audio.enabled?(tr("Sonido: Sí","Sound: On","Som: ligado")):(tr("Sonido: No","Sound: Off","Som: desligado"));musicButton.setAttribute("aria-pressed",String(audio.enabled));}
+musicButton.onclick=()=>{if(audio.enabled&&el("sound-status").textContent.includes("NotAllowedError"))audio.playMusic();else audio.toggle();audioLabel();};audioLabel();
+function touchLabel(){const enabled=document.body.dataset.pad==="on"||document.body.dataset.pad!=="off"&&matchMedia("(pointer:coarse)").matches;el("touch-toggle").textContent=label.touch+": "+(enabled?(tr("Sí","On","Ligado")):(tr("No","Off","Desligado")));return enabled;}
+el("touch-toggle").onclick=()=>{document.body.dataset.pad=touchLabel()?"off":"on";touchLabel();};touchLabel();
+function unlockSound(){if(view.status==="active"&&audio.enabled)audio.playMusic();}
+document.addEventListener("pointerdown",unlockSound,{capture:true});document.addEventListener("keydown",unlockSound,{capture:true});unlockSound();
+function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...view.visibleEnemies.map(e=>({...e,entityId:e.id,id:e.speciesId,kind:"enemy"})),...(partner?[{...partner,id:selection.partner,kind:"partner"}]:[]),...(view.rescueTarget?[{...view.rescueTarget,id:view.rescueTarget.speciesId,kind:"rescue"}]:[])];}
+function direction(dx,dy){facing=[dx,dy];directions.set("hero",facing);return act({type:"walk",dx,dy});}
+function queueDirection(dx,dy){if(performance.now()>=nextTurnAt){direction(dx,dy);queued=null;}else queued=[dx,dy];}
+function act(action){
+ const now=performance.now();if(view.status!=="active"||now<nextTurnAt||networkPending)return false;
+ if(campaign){
+  const requestId="tw_"+(++requestSequence);
+  networkPending={requestId,action};
+  post("mondria-tiny-woods-turn",{requestId,action:{...action,expectedRevision:view.revision}});
+  return true;
+ }
+ const result=engine.stepTinyWoods(run,{...action,expectedRevision:view.revision});
+ if(result.accepted)run=result.run;
+ return applyResult(action,{...result,view:engine.projectTinyWoods(result.run)});
+}
+let levelNoticeTimer;
+function applyResult(action,result){
+ const now=performance.now(),before=allActors(),previousActors=new Map(before.map(a=>[actorKey(a),a]));
+ const prev=view.hero,oldFloor=view.floorNumber,oldBelly=view.belly;
+ if(!result.accepted){nextTurnAt=now+110;if(action.type==="attack"||action.type==="move"){audio.cue("blocked");}if(action.type!=="walk")el("message").textContent=dungeonActionMessage(result.reason,locale);return false;}
+ view=result.view;memory=rememberTerrain(memory,view);
+ nextTurnAt=now+DUNGEON_WALK_MS;
+ if(view.floorNumber!==oldFloor){partner=positionPartner();legs.clear();directions.clear();}
+ else {
+  if(view.companionPosition!==undefined)partner=positionPartner();
+  else if(prev.x!==view.hero.x||prev.y!==view.hero.y)partner={x:prev.x,y:prev.y};
+  const nextLegs=new Map();
+  for(const a of allActors()){
+   const key=actorKey(a),before=previousActors.get(key);
+   if(!before)continue;
+   const dx=a.x-before.x,dy=a.y-before.y;
+   if(dx||dy)directions.set(key,[dx,dy]);
+   const leg=dungeonNextWalkLeg(before,a,legs.get(key)??null,now);
+   if(leg)nextLegs.set(key,leg);
+  }
+  legs=nextLegs;
+ }
+ const plan=combatPlan(action,result.events,before,allActors(),now);
+ poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
+ nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
+ const narrative=formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const gained=view.hero.dungeonExperience-prev.dungeonExperience;
+ if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
+ if(view.hero.dungeonLevel>prev.dungeonLevel){
+  const notice=el("level-notice");
+  notice.textContent=(tr("¡Subiste de nivel!","Level up!","Você subiu de nível!"))+"\n"+(selection.heroName||tr("Protagonista","Hero","Protagonista"))+" · "+prev.dungeonLevel+" → "+view.hero.dungeonLevel+"\n"+(tr("PS máx.","Max HP","PS máx."))+" +"+(view.hero.maxHp-prev.maxHp)+" · "+(tr("Ataque","Attack","Ataque"))+" +"+(view.hero.attack-prev.attack);
+  notice.hidden=false;clearTimeout(levelNoticeTimer);levelNoticeTimer=setTimeout(()=>{notice.hidden=true;},2400);
+ }else if(!narrative&&gained===0){
+  if(oldBelly>10&&view.belly<=10)el("message").textContent=tr("¡Tienes mucha hambre!","Getting dizzy from hunger!","Você está com muita fome!");
+  else if(oldBelly>20&&view.belly<=20)el("message").textContent=tr("Empiezas a tener hambre.","Getting hungry...","Você está começando a sentir fome.");
+  else if(view.hero.hp>prev.hp)el("message").textContent=(tr("Recuperaste ","Recovered ","Você recuperou "))+(view.hero.hp-prev.hp)+(tr(" PS."," HP."," PS."));
+ }
+ if(view.status==="cleared"){el("message").textContent=campaignReplay?(tr("¡Exploración completada!","Exploration complete!","Exploração concluída!")):campaign?(tr("¡"+targetName+" rescatado!",targetName+" rescued!",targetName+" resgatado!")):words.win;audio.stopMusic();}
+ if(view.status==="fainted"){el("message").textContent=campaign?(tr("Te has debilitado.","You fainted.","Você desmaiou.")):words.lose;audio.stopMusic();}
+ if(campaign&&view.status!=="active")showMissionResult();
+ update();return true;
+}
+if(campaign)window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||event.source!==parent||event.data?.kind!=="mondria-tiny-woods-result")return;
+ const result=event.data.result;
+ if(!networkPending||result?.requestId!==networkPending.requestId)return;
+ const action=networkPending.action;networkPending=null;
+ if(result.kind==="error"){el("message").textContent=dungeonRequestError(result.code,locale);clearInput();return;}
+ if(result.kind!=="turn"||result.view?.runId!==view.runId||result.view.revision<view.revision)return;
+ if(event.data.moveLabels&&typeof event.data.moveLabels==="object")moveLabels=event.data.moveLabels;
+ if(!result.accepted&&result.view.revision>view.revision){
+  view=result.view;memory=rememberTerrain(memory,view);legs.clear();directions.clear();partner=positionPartner();clearInput();update();showMissionResult();
+ }
+ applyResult(action,{...result,events:Array.isArray(result.events)?result.events:[]});
+});
+function update(){
+ el("floor").textContent="B"+view.floorNumber+"F";el("stats").textContent=words.turn+" "+view.turn+" · "+view.floorNumber+"/"+view.totalFloors;
+ el("hp-value").textContent=view.hero.hp+"/"+view.hero.maxHp;el("hp-bar").style.width=(100*view.hero.hp/view.hero.maxHp)+"%";
+ el("belly-value").textContent=view.belly+"%";el("belly-bar").style.width=view.belly+"%";
+ const progress=expeditionProgress(view.hero);
+ el("level-value").textContent=tr("Nv. ","Lv. ","Nv. ")+progress.level;el("exp-value").textContent=progress.remaining+" EXP";el("exp-bar").style.width=progress.percent+"%";
+ const companion=view.teamProgress?.find(m=>m.role==="companion"&&m.speciesId===selection.partner);
+ const cp=companion?expeditionProgress(companion):null;
+ const showPartnerHp=companion?.hp!==undefined&&companion?.maxHp>0;
+ el("partner-hp-track").hidden=!showPartnerHp;
+ if(showPartnerHp){el("partner-hp-label").textContent=tr("PS","HP","PS");el("partner-hp-value").textContent=companion.hp+"/"+companion.maxHp;el("partner-hp-bar").style.width=(100*companion.hp/companion.maxHp)+"%";}
+ el("partner-level").textContent=cp?tr("Nv. ","Lv. ","Nv. ")+cp.level:"—";el("partner-next").textContent=cp?cp.remaining+" EXP":"—";el("partner-exp-track").hidden=!cp;if(cp)el("partner-exp").style.width=cp.percent+"%";
+ const online=el("online-team");online.replaceChildren();
+ for(const m of view.teamProgress??[]){
+  if(m.role!=="player")continue;
+  const mp=expeditionProgress(m),row=document.createElement("div");row.className="party partner";
+  const portrait=document.createElement("div");portrait.className="party-portrait";portrait.append(portraitFrame({id:m.speciesId,name:"Pokémon "+m.speciesId,idle:quiz.wakeSprites[m.speciesId]}));
+  const body=document.createElement("div");body.className="party-body";
+  const title=document.createElement("div");title.className="member-heading";title.textContent=(tr("Jugador ","Player ","Jogador "))+m.playerId+tr(" · Nv. "," · Lv. "," · Nv. ")+mp.level;
+  const stats=document.createElement("div");stats.className="statline";stats.textContent=words.hp+" "+m.hp+"/"+m.maxHp+" · "+(tr("Sig. ","Next ","Próx. "))+mp.remaining+" EXP";
+  const meter=document.createElement("div");meter.className="meter exp";const bar=document.createElement("b");bar.style.width=mp.percent+"%";meter.append(bar);
+  body.append(title,stats,meter);row.append(portrait,body);online.append(row);
+ }
+ el("pokemon-stats").textContent=(selection.heroName||tr("Protagonista","Hero","Protagonista"))+"\n"+(tr("Nivel de expedición: ","Expedition level: ","Nível da expedição: "))+progress.level+"\nEXP: "+progress.experience+"\n"+(tr("Siguiente nivel: ","Next level: ","Próximo nível: "))+progress.remaining+" EXP\n"+words.hp+": "+view.hero.hp+"/"+view.hero.maxHp+"\n"+(tr("Ataque: ","Attack: ","Ataque: "))+view.hero.attack+"\n"+(tr("Defensa: ","Defense: ","Defesa: "))+view.hero.defense+"\n"+words.belly+": "+view.belly+"%\n\n"+(selection.partnerName||tr("Compañero","Partner","Parceiro"))+" · "+(cp?(tr("Nivel ","Level ","Nível "))+cp.level+" · "+(tr("Siguiente nivel: ","Next level: ","Próximo nível: "))+cp.remaining+" EXP":(tr("Progreso no disponible","Progress unavailable","Progresso indisponível")));
+ const active=view.status==="active";attackButton.disabled=waitButton.disabled=!active;
+ const onStairs=view.floor.rows[view.hero.y]?.[view.hero.x]===">";
+ const canTalk=canTalkToCaterpie(view);
+ stairs.disabled=!(onStairs||canTalk)||view.status!=="active";
+ stairs.textContent=view.floorNumber===view.totalFloors?(campaignReplay?(tr("Salir por el portal","Use exit portal","Sair pelo portal")):(tr("Rescatar a ","Rescue ","Resgatar ")+targetName)):(tr("Bajar al siguiente piso","Descend to next floor","Descer ao próximo andar"));
+ stairsShortcut.hidden=stairs.disabled;stairsShortcut.lastChild.textContent=view.floorNumber===view.totalFloors?(campaignReplay?(tr("Salir por el portal","Use exit portal","Sair pelo portal")):(tr("Rescatar a ","Rescue ","Resgatar ")+targetName)):(tr("Bajar","Descend","Descer"));
+ if(canTalk){el("goal").textContent=campaignReplay?(tr("Pulsa Enter para finalizar la exploración.","Press Enter to finish exploring.","Pressione Enter para concluir a exploração.")):(tr("¡"+targetName+" encontrado! Pulsa Enter para rescatar.",targetName+" found! Press Enter to rescue.",targetName+" encontrado! Pressione Enter para resgatar."));}
+ else if(view.status==="active")el("goal").textContent=rescueGoal();
+ if(onStairs&&view.status==="active"&&campaignReplay&&view.floorNumber===view.totalFloors)el("message").textContent=tr("Portal de salida. Pulsa Enter para regresar.","Exit portal. Press Enter to return.","Portal de saída. Pressione Enter para voltar.");
+ if(onStairs&&view.status==="active"&&view.floorNumber<view.totalFloors)el("message").textContent=tr("Escaleras encontradas. Pulsa Enter para bajar.","Stairs found. Press Enter to descend.","Escadas encontradas. Pressione Enter para descer.");
+ const focused=document.activeElement,focusedKey=focused?.dataset.commandKey;
+ itemHost.replaceChildren();moveHost.replaceChildren();
+ for(const item of view.bag){
+  const b=button("",()=>menuAct({type:"use-item",kind:item.kind}),itemHost);b.dataset.commandKey="item:"+item.kind;b.disabled=!active;
+  const art=worldImages.get(item.kind);if(art instanceof HTMLImageElement){const icon=art.cloneNode();icon.alt="";b.append(icon);}
+  const name=document.createElement("span");name.textContent=supplyName(item.kind);const count=document.createElement("span");count.className="value";count.textContent="×"+item.quantity;b.append(name,count);
+ }
+ if(!view.bag.length){const empty=document.createElement("div");empty.className="menu-empty";empty.textContent=label.empty;itemHost.append(empty);}
+ for(const [slot,move] of view.hero.moves.entries()){
+  const b=button("",()=>menuAct({type:"move",slot,dx:facing[0],dy:facing[1]}),moveHost);b.dataset.commandKey="move:"+slot;b.disabled=!active||move.pp<=0;
+  const name=document.createElement("span");name.textContent=moveLabel(move.name);const pp=document.createElement("span");pp.className="value";pp.textContent=move.pp+"/"+move.maxPp+" PP";b.append(name,pp);
+ }
+ if(menu.open&&focusedKey){const target=focusableCommands().find(b=>b.dataset.commandKey===focusedKey);(target??focusableCommands()[0])?.focus({preventScroll:true});}
+ el("debug").textContent=(campaign?"":tr("Prueba local · ","Local QA · ","Teste local · "))+(atlas.complete&&atlas.naturalWidth?"DTEF atlas":"terrain fallback")+(artMissing.size?" · Missing art: "+[...artMissing].join(", "):" · PMD world art ready");
+ drawMinimap();
+}
+const keys={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.key.toLowerCase();
+ if(mission.open){if(["z","enter"," "].includes(k)){e.preventDefault();if(!e.repeat)returnFromMission();}return;}
+ if(k==="m"||k==="escape"){e.preventDefault();if(!e.repeat){if(menu.open){if(menuPage!=="root"&&k==="escape")showPage("root");else closeMenu();}else openMenu();}return;}
+ if(menu.open){
+  if(["arrowup","arrowdown","w","s"].includes(k)){e.preventDefault();const entries=focusableCommands();const index=nextCommandIndex(entries.indexOf(document.activeElement),entries.length,k==="arrowup"||k==="w"?-1:1);entries[index]?.focus({preventScroll:true});}
+  else if(k==="x"){e.preventDefault();if(!e.repeat){if(menuPage==="root")closeMenu();else showPage("root");}}
+  else if(k==="z"||k==="enter"){e.preventDefault();if(!e.repeat){const entries=focusableCommands(),target=entries.includes(document.activeElement)?document.activeElement:entries[0];target?.click();}}
+  return;
+ }
+ if(keys[k]){e.preventDefault();if(e.repeat)return;if(e.shiftKey){facing=keys[k];directions.set("hero",facing);return;}held.set(k,keys[k]);const [dx,dy]=stepInput(held);if(dx||dy)queueDirection(dx,dy);}
+ else if(!e.repeat&&k==="z"){e.preventDefault();act(tinyWoodsPrimaryAction(view,facing));}
+ else if(!e.repeat&&k==="x"){e.preventDefault();act({type:"move",slot:0,dx:facing[0],dy:facing[1]});}
+ else if(!e.repeat&&k==="i"){e.preventDefault();openMenu("items");}
+ else if(!e.repeat&&k==="enter"&&(canTalkToCaterpie(view)||e.target===document.body)){e.preventDefault();act({type:"stairs"});}
+ else if(!e.repeat&&k===" "&&e.target===document.body){e.preventDefault();act({type:"wait"});}
+});
+document.addEventListener("keyup",e=>held.delete(e.key.toLowerCase()));
+function clearInput(){held.clear();queued=null;}
+window.addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInput();});
+menu.addEventListener("toggle",()=>{clearInput();if(menu.open){showPage(menuPage);}else{menuPage="root";}});
+function drawMinimap(){
+ const canvas=el("minimap"),ctx=canvas.getContext("2d"),scale=5;
+ canvas.width=memory.width*scale;canvas.height=memory.height*scale;ctx.fillStyle="#0c1931";ctx.fillRect(0,0,canvas.width,canvas.height);
+ for(let y=0;y<memory.height;y++)for(let x=0;x<memory.width;x++){
+  const c=memory.rows[y][x];if(c==="?"||c==="#")continue;
+  ctx.fillStyle=view.floor.rows[y][x]==="?"?"#426989":"#8ec0d7";ctx.fillRect(x*scale,y*scale,scale,scale);
+  if(c===">"){ctx.fillStyle="#f2d782";ctx.fillRect(x*scale,y*scale,scale,scale);ctx.fillStyle="#293444";ctx.fillRect(x*scale+1,y*scale+1,3,1);ctx.fillRect(x*scale+2,y*scale+2,2,1);ctx.fillRect(x*scale+3,y*scale+3,1,1);}
+ }
+ ctx.fillStyle="#f8db73";ctx.fillRect(view.hero.x*scale,view.hero.y*scale,scale,scale);
+ if(partner&&view.floor.rows[partner.y]?.[partner.x]!== "?"){ctx.fillStyle="#8edaa1";ctx.fillRect(partner.x*scale,partner.y*scale,scale,scale);}
+ for(const e of view.visibleEnemies){ctx.fillStyle="#e57970";ctx.fillRect(e.x*scale,e.y*scale,scale,scale);}
+}
+function visual(a,now){const leg=legs.get(actorKey(a));return leg?dungeonWalkPosition(leg.from,leg.to,now-leg.startedAt):a;}
+let lastPadButtons=[],lastPadMenuDirection=0,lastPadDirectionAt=0,lastPadId=null,lastGlyphs="";
+const inputBridge=(()=>{try{return parent.mondriaInput;}catch{return undefined;}})();
+function updatePadGlyphs(pad){
+ const glyph=(key,button)=>inputBridge?.glyph(pad,key,button)??key;
+ const confirm=glyph("Z",0),back=glyph("X",1),move=glyph("X",2),descend=glyph("↵",1),open=glyph("M",9);
+ const fingerprint=[confirm,back,move,descend,open].join("|");
+ if(fingerprint===lastGlyphs)return;
+ lastGlyphs=fingerprint;
+ primaryShortcut.querySelector("kbd").textContent=confirm;
+ moveShortcut.querySelector("kbd").textContent=move;
+ stairsShortcut.querySelector("kbd").textContent=descend;
+ el("menu-label").textContent=open+" · "+tr("Menú","Menu","Menu");
+ el("menu-help").textContent="↑ ↓ "+tr("Elegir","Select","Escolher")+"   "+confirm+" "+tr("Confirmar","Confirm","Confirmar")+"   "+back+" "+label.back;
+}
+function pollPad(now){
+ if(!campaign||!document.hasFocus()||document.hidden||typeof navigator.getGamepads!=="function"){held.delete("gamepad");lastPadButtons=[];lastPadId=null;return;}
+ let pad=null;
+ try{pad=inputBridge?inputBridge.sample(window):Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==="standard");}catch{}
+ updatePadGlyphs(pad);
+ if(!pad){held.delete("gamepad");lastPadButtons=[];lastPadId=null;return;}
+ const buttons=pad.buttons.map(b=>b.pressed);
+ const identity=pad.index+":"+pad.id;
+ if(identity!==lastPadId){lastPadId=identity;lastPadButtons=buttons;}
+ const edge=i=>buttons[i]&&!lastPadButtons[i];
+ const axis=(v)=>Math.abs(v??0)>.45?Math.sign(v):0;
+ const dx=(buttons[15]?1:0)-(buttons[14]?1:0)||axis(pad.axes[0]);
+ const dy=(buttons[13]?1:0)-(buttons[12]?1:0)||axis(pad.axes[1]);
+ if(mission.open){held.delete("gamepad");if(edge(0))returnFromMission();lastPadButtons=buttons;return;}
+ if(edge(9)||edge(3)){if(menu.open)closeMenu();else openMenu();}
+ if(menu.open){
+  held.delete("gamepad");
+  if(dy&&(dy!==lastPadMenuDirection||now-lastPadDirectionAt>180)){
+   const entries=focusableCommands(),index=nextCommandIndex(entries.indexOf(document.activeElement),entries.length,dy);
+   entries[index]?.focus({preventScroll:true});lastPadDirectionAt=now;
+  }
+  if(edge(0)){const entries=focusableCommands();(entries.includes(document.activeElement)?document.activeElement:entries[0])?.click();}
+  if(edge(1)){if(menuPage==="root")closeMenu();else showPage("root");}
+  lastPadMenuDirection=dy;
+ }else{
+  lastPadMenuDirection=0;
+  if(dx||dy)held.set("gamepad",[dx,dy]);else held.delete("gamepad");
+  if(edge(0)){unlockSound();if(view.status!=="active")showMissionResult();else act(tinyWoodsPrimaryAction(view,facing));}
+  if(edge(2))act({type:"move",slot:0,dx:facing[0],dy:facing[1]});
+  if(edge(1))act({type:"stairs"});
+ }
+ lastPadButtons=buttons;
+}
+function draw(now){
+ if(stopped)return;
+ pollPad(now);
+ for(const sound of soundQueue.filter(s=>s.at<=now))audio.cue(sound.cue);soundQueue=soundQueue.filter(s=>s.at>now);
+ if(now>=nextTurnAt&&view.status==="active"&&!networkPending&&!el("menu").open){
+  const pending=queued;queued=null;const [dx,dy]=held.size?stepInput(held):pending??[0,0];if(dx||dy)direction(dx,dy);
+ }
+ const primary=tinyWoodsPrimaryAction(view,facing);
+ const primaryText=primary.type==="stairs"?(tr("Hablar","Talk","Falar")):words.attack;
+ if(primaryShortcut.lastChild.textContent!==primaryText)primaryShortcut.lastChild.textContent=primaryText;
+ const visualHero=visual({...view.hero,kind:"hero"},now);
+ const surface=el("host");
+ const cam=fullscreenDungeonCamera(visualHero,view.floor.width,view.floor.height,dungeonZoom,surface.clientWidth,surface.clientHeight),rows=memory.rows,tile=24,quads=[];
+ // All tiles and actors share the same sub-tile camera transform, snapped once
+ // to native pixels. Neighboring tiles cover the fractional camera border.
+ const ox=Math.round(cam.x*tile),oy=Math.round(cam.y*tile);
+ const rect=(x,y,w,h,color)=>({x,y,w,h,color});
+ const ready=atlas.complete&&atlas.naturalWidth===432&&atlas.naturalHeight===192;
+ for(let y=Math.floor(cam.y);y<Math.ceil(cam.y+cam.height);y++)for(let x=Math.floor(cam.x);x<Math.ceil(cam.x+cam.width);x++){
+  const cell=rows[y]?.[x]??"?",left=x*tile-ox,top=y*tile-oy;
+  const fog=cell==="?"||cell==="#"&&dungeonWallProximity(rows,x,y)===0;
+  quads.push(rect(left,top,tile,tile,fog?(thunderwave?"#10121c":FOREST_BACKDROP_COLOR):cell==="#"?"#213b40":"#45503c"));
+  if(fog&&backdropCtx&&!thunderwave)quads.push({image:backdrop,...forestBackdropSource(x,y),x:left,y:top,w:tile,h:tile});
+  if(!fog&&ready){const rule=dtefRuleIndex(rows,x,y);quads.push({image:atlas,sx:((cell==="#"?0:12)+rule%6)*tile,sy:Math.floor(rule/6)*tile,sw:tile,sh:tile,x:left,y:top,w:tile,h:tile});}
+  if(cell===">"){
+   if(campaignReplay&&view.floorNumber===view.totalFloors){
+    // Pixel-aligned animated portal, drawn with the existing quad batch.
+    const pulse=Math.floor(now/160)%4,shine=pulse===0||pulse===3?"#e6fff8":"#8bfce1";
+    quads.push(rect(left+3,top+18,18,3,"#163d48"),rect(left+5,top+5,14,14,"#186f80"),rect(left+8,top+2,8,20,"#246f9f"),
+     rect(left+7,top+6,10,12,"#40d5d0"),rect(left+9,top+4,6,16,"#62e3db"),rect(left+10,top+8,4,8,shine),
+     rect(left+4,top+8+pulse,2,2,shine),rect(left+18,top+14-pulse,2,2,shine));
+   }else{const q=artQuad("stairs",0,left+tile/2,top+tile/2);if(q)quads.push(q);}
+  }
+  if(!fog&&view.floor.rows[y]?.[x]==="?")quads.push({...rect(left,top,tile,tile,"#142334"),alpha:.38});
+ }
+ const inCamera=p=>p&&p.x>=cam.x-1&&p.x<cam.x+cam.width+1&&p.y>=cam.y-1&&p.y<cam.y+cam.height+1;
+ const visible=p=>inCamera(p)&&[".",">"].includes(view.floor.rows[p.y]?.[p.x]);
+ for(const item of view.visibleItems)if(visible(item)){const q=artQuad(item.kind,0,item.x*tile-ox+12,item.y*tile-oy+12);if(q)quads.push(q);}
+ const baseActors=allActors();
+ // Keep only previously visible defeated actors until their local faint pose ends.
+ for(const pose of poses)if(pose.ghost&&now<pose.end&&!baseActors.some(a=>actorKey(a)===pose.key))baseActors.push(pose.ghost);
+ const actors=baseActors.filter(visible).map(a=>({a,p:visual(a,now)})).sort((a,b)=>a.p.y-b.p.y);
+ for(const {a,p} of actors){
+  const key=actorKey(a),leg=legs.get(key),moving=!!leg&&now-leg.startedAt<DUNGEON_WALK_MS;
+  const pose=poses.filter(p=>p.key===key&&now>=p.start&&now<p.end).at(-1);
+  const progress=pose?(now-pose.start)/(pose.end-pose.start):0;
+  const lunge=pose?.motion==="Attack"?Math.sin(progress*Math.PI)*5:0;
+  const shake=pose?.motion==="Hurt"?Math.sin(progress*Math.PI*6)*1.5:0;
+  const x=p.x*tile-ox+(pose?.dx??0)*lunge+shake,y=p.y*tile-oy+(pose?.dy??0)*lunge;
+  const motion=pose?.motion??(moving?"Walk":"Idle"),asset=readySprite(a.id,motion),img=asset?.img,m=asset?.meta;
+  const alpha=pose?.motion==="Faint"?1-progress:pose?.motion==="Hurt"&&Math.floor(progress*8)%2?.45:1;
+  if(img?.complete&&img.naturalWidth&&m){
+   const cycle=m.durations.reduce((a,b)=>a+b,0);let tick=pose&&asset.motion===pose.motion?Math.min(cycle-1,Math.floor(progress*cycle)):Math.floor(now*60/1000)%cycle,frame=0;
+   while(frame<m.durations.length-1&&tick>=m.durations[frame])tick-=m.durations[frame++];
+   const [dx,dy]=pose?.motion==="Attack"?[pose.dx,pose.dy]:directions.get(key)??[0,1],row=m.sheetHeight/m.height===8?(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8:0;
+   quads.push({image:img,...actorSpriteQuad(m,frame,row,x+12,y+18,asset.anchors),alpha});
+  }else quads.push({...rect(Math.round(x+6),Math.round(y+6),12,12,a.kind==="enemy"?"#b94a44":a.kind==="rescue"?"#8de38b":"#dfc97a"),alpha});
+ }
+ for(const impact of impacts)if(now>=impact.at&&now<impact.end&&visible(impact.target)){
+  const t=(now-impact.at)/(impact.end-impact.at),cx=impact.target.x*tile-ox+12,cy=impact.target.y*tile-oy+9;
+  const q=artQuad("impact",impactFrame(t),cx,cy);if(q)quads.push(q);
+  else for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){const distance=3+t*9;quads.push({...rect(Math.round(cx+dx*distance),Math.round(cy+dy*distance),2,2,t<.45?"#fff0aa":"#ff9a42"),alpha:1-t});}
+ }
+ renderer.draw(cam.pixelWidth,cam.pixelHeight,quads);
+ if(el("menu").open)el("backend").textContent=renderer.name+" · "+renderer.frames+" frames";
+ requestAnimationFrame(draw);
+}
+atlas.onload=update;atlas.onerror=update;update();showMissionResult();requestAnimationFrame(draw);
+window.addEventListener("pagehide",()=>{stopped=true;clearInput();renderer?.destroy();audio.stop();},{once:true});
+}catch(e){el("error").textContent=e.message;el("fatal").hidden=false;el("fatal").textContent=e.message;console.error(e);if(new URLSearchParams(location.search).get("campaign")==="1")parent.postMessage({kind:"mondria-tiny-woods-failed"},location.origin);}
+</script></html>

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "source": "Mondria approximate locations on supplied Pokémon Square sheet, not extracted ROM warps",
+  "spawn": [
+    515,
+    326
+  ],
+  "entrances": [
+    {
+      "id": "base",
+      "x": 28,
+      "y": 327,
+      "radius": 42
+    },
+    {
+      "id": "kecleon-shop",
+      "x": 296,
+      "y": 290,
+      "radius": 36
+    },
+    {
+      "id": "kecleon-wares",
+      "x": 403,
+      "y": 286,
+      "radius": 36
+    },
+    {
+      "id": "pelipper",
+      "x": 925,
+      "y": 326,
+      "radius": 42
+    },
+    {
+      "id": "dojo",
+      "x": 522,
+      "y": 687,
+      "radius": 46
+    },
+    {
+      "id": "expeditions",
+      "x": 505,
+      "y": 511,
+      "radius": 46
+    },
+    {
+      "id": "pond",
+      "x": 514,
+      "y": 33,
+      "radius": 42
+    },
+    {
+      "id": "mailbox",
+      "x": 80,
+      "y": 328,
+      "radius": 38
+    }
+  ]
+}

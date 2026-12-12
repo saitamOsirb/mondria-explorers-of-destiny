@@ -1,0 +1,167 @@
+import { gameVersion } from "../../../src/shared/browser/game-versions.js";
+import { openModeNews } from "../../../src/shared/browser/mode-news.js";
+/** Account-only lobby adapter over the original expedition skin and native destination art.
+ * Do not instantiate DungeonHub: its roster, admission and transport belong to Chronicles. */
+import { DUNGEON_LOBBY_STYLE } from "./lobby-style.js";
+import type { DungeonView } from "../expedition/dungeon-session-protocol.js";
+import { type AccountCampaignSave, CAMPAIGN_SPECIES } from "./account-save-selector.js";
+export function campaignLobbyAction(status:DungeonView["status"]):"resume"|"retry"|"complete"{
+ return status==="active"?"resume":status==="cleared"?"complete":"retry";
+}
+interface Options {
+ language:string;selected:AccountCampaignSave;view:DungeonView;
+ onExit:()=>void;onBack:()=>void;onPlay:()=>void;onRefuge?:()=>void;onSettings?:()=>void;
+ campaignReplay?:boolean;revisitStages?:readonly ("tiny-woods"|"thunderwave-cave")[];onRevisit?:(stage:"tiny-woods"|"thunderwave-cave")=>void;onLeaveRevisit?:()=>void;
+}
+// Original skin expects these base flex primitives from DungeonHub's stylesheet.
+// Scoped to the adapter, so the awakening and expedition iframe are untouched.
+const BASE=`
+[data-account-lobby]{position:relative;width:100%;height:100%;min-height:0;display:flex;overflow:hidden;font:600 14px system-ui;color:#fff5d8}
+[data-account-lobby] *{box-sizing:border-box}
+[data-account-lobby] .mondria-dungeon__shell{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden}
+[data-account-lobby] .mondria-dungeon__header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+[data-account-lobby] .mondria-dungeon__brand{display:flex;align-items:center;min-width:0}
+[data-account-lobby] .mondria-dungeon__body--lobby{flex:1;min-height:0}
+[data-account-lobby] .mondria-dungeon__play{display:flex;flex-direction:column}
+[data-account-lobby] button{cursor:pointer;font-family:inherit}
+[data-account-lobby] .account-team{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;grid-column:1/-1;min-width:0;width:100%;flex-shrink:0}
+[data-account-lobby] .account-team .mondria-dungeon__companion{margin:0;min-height:96px}
+[data-account-lobby] .account-team .mondria-dungeon__companion-art{image-rendering:pixelated;object-fit:contain;border:2px solid #cba95f;border-radius:8px;background:#173448;width:72px;height:72px;flex:0 0 72px}
+[data-account-lobby] .account-team small{color:#e5ddff;overflow-wrap:anywhere}
+[data-account-lobby] .account-team .account-reward{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin:0;padding:8px 10px;color:#392716;background:#f6e4b6;border:1px solid #b28b51;border-radius:6px;font-size:13px;font-weight:700;line-height:1.35;text-shadow:none;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+[data-account-lobby] .account-reward-title{display:block;min-width:0;font-weight:800}
+[data-account-lobby] .account-reward-items{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:0}
+[data-account-lobby] .account-reward-items span{max-width:100%;min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:650}
+[data-account-lobby] .account-lobby-status{padding:12px 15px;border:1px solid #cba66a;border-radius:9px;background:#102f3c;color:#fff0c3;margin:0}
+[data-account-lobby] .account-revisit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(156px,1fr));gap:9px;margin-top:12px}
+[data-account-lobby] .account-stage-card{display:flex;align-items:center;gap:9px;padding:7px;border:1px solid #789487;border-radius:8px;background:#102f38;color:#fff5d8;text-align:left;min-width:0;min-height:58px}
+[data-account-lobby] .account-stage-card img{width:58px;height:44px;flex:0 0 58px;object-fit:contain;image-rendering:pixelated;background:#102f29;border-radius:4px}
+[data-account-lobby] .account-stage-card span{display:grid;gap:3px;min-width:0}
+[data-account-lobby] .account-stage-card strong{font-size:12px;line-height:1.2}
+[data-account-lobby] .account-stage-card small{font-size:10px;color:#b2d7cd}
+[data-account-lobby] .account-stage-card[aria-pressed="true"]{border-color:#f1d28b;background:#264d4c;box-shadow:inset 0 0 0 1px #f1d28b}
+[data-account-lobby] .account-stage-card:focus-visible{outline:2px solid #ffe3a4;outline-offset:2px}
+[data-account-lobby] .account-stage-card:hover:not(:disabled){background:#254c52}
+[data-account-lobby] .account-stage-heading{font-size:13px;margin:12px 0 0;color:#f5dc9a}
+@media(max-width:540px){[data-account-lobby] .account-revisit-list{grid-template-columns:repeat(2,minmax(0,1fr))}[data-account-lobby] .account-stage-card{flex-direction:column;align-items:stretch}[data-account-lobby] .account-stage-card img{width:100%;height:40px;flex:auto}}
+[data-account-lobby] .account-roster-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;grid-column:1/-1;min-width:0;width:100%;flex-shrink:0}
+[data-account-lobby] .account-roster-actions button{min-height:42px}
+[data-account-lobby] .mondria-dungeon__feature-illustration{width:100%;display:block;object-fit:contain;object-position:center;image-rendering:pixelated;background:#102f29}
+[data-account-lobby] img[data-stage-art-missing]{visibility:hidden}
+@media(max-width:1020px){[data-account-lobby] .mondria-dungeon__layout--lobby>.mondria-dungeon__roster{display:flex;flex-direction:column}}
+@media(max-width:760px){[data-account-lobby] .mondria-dungeon__header-actions{gap:5px}}
+`;
+export function renderAccountLobby(host:HTMLElement,o:Options):void{
+ const doc=host.ownerDocument,es=o.language==="es",pt=o.language==="pt-BR";
+ const t=(a:string,b:string,c:string)=>es?a:pt?c:b;
+ const make=<K extends keyof HTMLElementTagNameMap>(tag:K,cls="",value?:string):HTMLElementTagNameMap[K]=>{
+  const n=doc.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n;
+ };
+ const button=(text:string,cls:string,action:()=>void)=>{
+  const n=make("button",cls,text);n.type="button";n.addEventListener("click",action);return n;
+ };
+ const portrait=(id:number,cls="")=>{
+  const img=make("img",cls);img.src="/dungeon/awakening/portrait/"+id+".webp";img.alt=CAMPAIGN_SPECIES[id]??"Pokémon";img.addEventListener("error",()=>{img.hidden=true;},{once:true});return img;
+ };
+ const style=make("style");style.textContent=DUNGEON_LOBBY_STYLE+"\n"+BASE;
+ // The original class selectors provide the skin while the adapter is mounted.
+ // Removing this view removes its stylesheet as well.
+ const scene=make("section","mondria-dungeon");scene.dataset.accountLobby="true";
+ const shell=make("section","mondria-dungeon__shell");
+ const header=make("header","mondria-dungeon__header"),brand=make("div","mondria-dungeon__brand"),emblem=make("img");
+ emblem.src="/ui/menu/mystery_dungeon_icon.svg";emblem.alt="";
+ const headings=make("div");headings.append(make("h1","","Explorers of Destiny"),make("div","mondria-dungeon__sub",t("Expediciones de Mondria","Mondria Expeditions","Expedições de Mondria")+" · v"+gameVersion("explorers")));brand.append(emblem,headings);
+ const actions=make("div","mondria-dungeon__header-actions");
+ if(o.onSettings)actions.append(button(t("Configuración","Settings","Configurações"),"mondria-dungeon__fullscreen",o.onSettings));
+ actions.append(button(t("Novedades","News","Novidades"),"mondria-dungeon__fullscreen",()=>openModeNews(host,"explorers",es?"es":pt?"pt-BR":"en")));
+ actions.append(button(t("Volver a partidas","Back to saves","Voltar às partidas"),"mondria-dungeon__fullscreen",o.onBack));
+ actions.append(button(t("Pantalla completa","Fullscreen","Tela cheia"),"mondria-dungeon__fullscreen",()=>{if(doc.fullscreenElement)void doc.exitFullscreen?.().catch(()=>{});else void host.requestFullscreen?.().catch(()=>{});}),button(t("Cerrar sesión","Sign out","Sair"),"mondria-dungeon__close",o.onExit));
+ header.append(brand,actions);
+ const body=make("div","mondria-dungeon__body--lobby"),layout=make("div","mondria-dungeon__layout--lobby"),play=make("section","mondria-dungeon__play"),roster=make("aside","mondria-dungeon__roster");
+ const board=make("section","mondria-dungeon__stage-select"),heading=make("div","mondria-dungeon__board-heading"),titles=make("div","mondria-dungeon__board-titles");
+ titles.append(make("span","mondria-dungeon__board-eyebrow",t("TABLÓN DE RESCATES","RESCUE BOARD","QUADRO DE RESGATES")),make("h2","",t("Tu próxima aventura","Your next adventure","Sua próxima aventura")),make("p","",t("Continúa la historia de tu equipo de rescate.","Continue your rescue team's story.","Continue a história da sua equipe.")));heading.append(titles);board.append(heading);
+ type Stage="tiny-woods"|"thunderwave-cave";
+ const v=o.view,completed=v.status==="cleared",mainStage:Stage=v.dungeonId==="thunderwave-cave"||completed&&!o.campaignReplay?"thunderwave-cave":"tiny-woods";
+ const stageName=(stage:Stage)=>stage==="thunderwave-cave"?t("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"):t("Bosque Menudo","Tiny Woods","Floresta Pequena");
+ // Reuse the original entrance scenes from the local Awakening pipeline.
+ // Both variants share one small lossless WebP per destination; no generic art fallback.
+ const stageArt:Record<Stage,string>={
+  "tiny-woods":"/dungeon/awakening/awakening-wide.webp",
+  "thunderwave-cave":"/dungeon/awakening/story-maps/thunderwave-entry.webp"
+ };
+ function setStageArt(img:HTMLImageElement,stage:Stage,thumbnail=false):void{
+  img.alt=thumbnail?"":stageName(stage);
+  img.decoding="async";
+  img.loading=thumbnail?"lazy":"eager";
+  img.addEventListener("error",()=>{img.dataset.stageArtMissing="true";},{once:true});
+  img.src=stageArt[stage];
+ }
+ const workbench=make("div","mondria-dungeon__stage-workbench");board.append(workbench);
+ let chosen:Stage|"story"=completed&&v.dungeonId==="thunderwave-cave"&&!o.campaignReplay&&o.revisitStages?.includes("thunderwave-cave")?"thunderwave-cave":"story";
+ const cards=new Map<Stage|"story",HTMLButtonElement>();
+ function renderFeature(){
+  const optional=chosen!=="story"||o.campaignReplay===true;
+  const stage=chosen==="story"?mainStage:chosen,cave=stage==="thunderwave-cave";
+  const feature=make("section","mondria-dungeon__feature"),art=make("div","mondria-dungeon__feature-scene"),landscape=make("div","mondria-dungeon__feature-landscape"),image=make("img","mondria-dungeon__feature-illustration");
+  setStageArt(image,stage);
+  landscape.append(image,make("span","mondria-dungeon__feature-landscape-caption",optional?t("Zona desbloqueada","Unlocked area","Área desbloqueada"):t("Misión de historia","Story mission","Missão da história")));art.append(landscape);
+  const content=make("div","mondria-dungeon__feature-content");
+  content.append(make("span","mondria-dungeon__feature-eyebrow",optional?t("EXPLORACIÓN LIBRE","FREE EXPLORATION","EXPLORAÇÃO LIVRE"):t("CAMPAÑA PRINCIPAL","MAIN CAMPAIGN","CAMPANHA PRINCIPAL")),make("h3","",stageName(stage)),make("p","mondria-dungeon__feature-objective",optional?t("Explora la mazmorra, recoge objetos y encuentra el portal de salida.","Explore, collect items and find the exit portal.","Explore, recolha itens e encontre o portal de saída."):cave?t("Rescata a los dos Magnemite atrapados.","Rescue the two trapped Magnemite.","Resgate os dois Magnemite presos."):t("Encuentra y rescata a Caterpie.","Find and rescue Caterpie.","Encontre e resgate Caterpie.")));
+  const badges=make("div","mondria-dungeon__feature-badges");badges.append(make("span","",cave?"5F + B6F":"3F + B4F"),make("span","",optional?t("Exploración libre","Free exploration","Exploração livre"):t("Misión de rescate","Rescue mission","Missão de resgate")));content.append(badges);
+  const status=make("p","account-lobby-status");status.dataset.accountLobbyStatus="true";status.setAttribute("role","status");
+  const action=campaignLobbyAction(v.status);
+  if(chosen!=="story"){
+   const target=chosen;
+   status.textContent=t("Rescate completado · disponible para explorar","Rescue completed · available to explore","Resgate concluído · disponível para explorar");
+   content.append(status,button(t("Iniciar exploración","Start exploration","Iniciar exploração"),"mondria-dungeon__start",()=>o.onRevisit?.(target)));
+  }else{
+   status.textContent=action==="resume"?t("Expedición guardada","Saved expedition","Expedição salva")+" · B"+v.floorNumber+"F · "+t("Turno","Turn","Turno")+" "+v.turn:action==="complete"?(v.dungeonId==="thunderwave-cave"?t("¡Magnemite rescatados!","Magnemite rescued!","Magnemite resgatados!"):t("¡Caterpie rescatado!","Caterpie rescued!","Caterpie resgatado!")):v.status==="fainted"?t("Tu equipo se ha debilitado. Puedes volver a intentarlo.","Your team fainted. You can try again.","Sua equipe desmaiou. Tente novamente."):t("Expedición abandonada.","Expedition abandoned.","Expedição abandonada.");
+   content.append(status);
+   if(action!=="complete")content.append(button(action==="resume"?t("Continuar expedición","Continue expedition","Continuar expedição"):t("Reintentar rescate","Retry rescue","Tentar resgate novamente"),"mondria-dungeon__start",o.onPlay));
+   else if(v.dungeonId==="tiny-woods")content.append(button(t("Iniciar rescate","Start rescue","Iniciar resgate"),"mondria-dungeon__start",o.onPlay));
+   else content.append(make("p","mondria-dungeon__feature-footnote",t("Los Magnemite están a salvo.","The Magnemite are safe.","Os Magnemite estão a salvo.")));
+   if(o.campaignReplay){
+    content.append(make("p","mondria-dungeon__feature-footnote",t("Tu misión principal está guardada.","Your main mission is saved.","Sua missão principal está salva.")));
+    if(o.onLeaveRevisit)content.append(button(t("Salir de exploración y volver a campaña","Leave exploration and return to story","Sair da exploração e voltar à campanha"),"mondria-dungeon__rescue-secondary",o.onLeaveRevisit));
+   }
+  }
+  feature.append(art,content);workbench.replaceChildren(feature);
+  for(const [key,card] of cards)card.setAttribute("aria-pressed",String(key===chosen));
+ }
+ if(!o.campaignReplay&&o.revisitStages?.length&&o.onRevisit){
+  const label=make("h3","account-stage-heading",t("Destinos desbloqueados","Unlocked destinations","Destinos desbloqueados")),sections=make("section","account-revisit-list");sections.dataset.accountRevisitList="true";
+  const addCard=(key:Stage|"story",stage:Stage,title:string,subtitle:string)=>{
+   const card=button("","account-stage-card",()=>{chosen=key;renderFeature();});
+   card.dataset.revisitStage=key;const preview=make("img");setStageArt(preview,stage,true);
+   const copy=make("span");copy.append(make("strong","",title),make("small","",subtitle));card.append(preview,copy);cards.set(key,card);sections.append(card);
+  };
+  if(!(completed&&v.dungeonId==="thunderwave-cave"))addCard("story",mainStage,t("Historia principal","Main story","História principal"),t("Continuar campaña","Continue campaign","Continuar campanha"));
+  for(const stage of o.revisitStages)addCard(stage,stage,stageName(stage),t("Exploración libre","Free exploration","Exploração livre"));
+  board.append(label,sections);
+ }
+ renderFeature();play.append(board);
+ roster.append(make("h2","mondria-dungeon__roster-kicker",t("Equipo de rescate","Rescue team","Equipe de resgate")));
+ {
+  const team=make("div","account-team");
+  for(const member of [{id:o.selected.hero,name:o.selected.heroName,role:t("PROTAGONISTA","HERO","PROTAGONISTA")},{id:o.selected.partner,name:o.selected.partnerName,role:t("COMPAÑERO","PARTNER","PARCEIRO")}]){
+   const card=make("div","mondria-dungeon__companion"),info=make("div","mondria-dungeon__companion-info");info.append(make("span","",member.role),make("strong","",member.name),make("small","",CAMPAIGN_SPECIES[member.id]??String(member.id)));card.append(portrait(member.id,"mondria-dungeon__companion-art"),info);team.append(card);
+  }
+  if(o.selected.thunderwaveReward){
+   const reward=o.selected.thunderwaveReward,summary=make("div","account-reward"),items=make("div","account-reward-items");
+   summary.append(make("strong","account-reward-title",t("Recompensa de Magnemite registrada:","Magnemite reward recorded:","Recompensa de Magnemite registrada:")));
+   items.append(make("span","",reward.poke+" Poké"));
+   for(const item of reward.items){
+    const name=item.kind==="reviver-seed"?t("Semilla Revivir","Reviver Seed","Semente Reviver"):
+      item.kind==="rawst-berry"?t("Baya Safre","Rawst Berry","Fruta Rawst"):
+      t("Objeto","Item","Item")+" ("+item.kind+")";
+    items.append(make("span","",name+" ×"+item.quantity));
+   }
+   summary.append(items);team.append(summary);
+  }
+  roster.append(team);
+ }
+ const rosterActions=make("div","account-roster-actions");
+ rosterActions.append(button(t("Cambiar partida","Change save","Trocar partida"),"mondria-dungeon__rescue-secondary",o.onBack));
+ if(o.onRefuge)rosterActions.append(button(t("Volver al refugio","Return to base","Voltar à base"),"mondria-dungeon__rescue-secondary",o.onRefuge));
+ roster.append(rosterActions);layout.append(play,roster);body.append(layout);shell.append(header,body);scene.append(shell);host.replaceChildren(style,scene);
+}

@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS mondria_explorers_campaigns (
+ id UUID PRIMARY KEY, account_id BIGINT NOT NULL CHECK(account_id>0),
+ hero_species INTEGER NOT NULL, partner_species INTEGER NOT NULL,
+ hero_name VARCHAR(64) NOT NULL, partner_name VARCHAR(64) NOT NULL,
+ checkpoint TEXT NOT NULL DEFAULT 'tiny-woods-entry' CHECK(checkpoint='tiny-woods-entry'),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ );
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS team_name VARCHAR(64);
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS thunderwave_step INTEGER NOT NULL DEFAULT 0 CHECK(thunderwave_step BETWEEN 0 AND 5);
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS thunderwave_reward JSONB;
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS post_rescue_step INTEGER NOT NULL DEFAULT 0 CHECK(post_rescue_step BETWEEN 0 AND 9);
+DO $migration$
+ BEGIN
+  LOCK TABLE mondria_explorers_campaigns IN ACCESS EXCLUSIVE MODE;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='mondria_explorers_campaigns'::regclass AND conname='explorers_post_rescue_step_v2') THEN
+   ALTER TABLE mondria_explorers_campaigns DROP CONSTRAINT IF EXISTS mondria_explorers_campaigns_post_rescue_step_check;
+   UPDATE mondria_explorers_campaigns SET post_rescue_step=post_rescue_step+2 WHERE post_rescue_step>6;
+   ALTER TABLE mondria_explorers_campaigns ADD CONSTRAINT explorers_post_rescue_step_v2 CHECK(post_rescue_step BETWEEN 0 AND 11);
+  END IF;
+ END;
+ $migration$;
+CREATE INDEX IF NOT EXISTS explorers_campaign_account_idx ON mondria_explorers_campaigns(account_id,created_at,id);
+CREATE TABLE IF NOT EXISTS mondria_explorers_campaign_expeditions (
+ campaign_id UUID PRIMARY KEY REFERENCES mondria_explorers_campaigns(id) ON DELETE CASCADE,
+ run_json JSONB NOT NULL CHECK(jsonb_typeof(run_json)='object'),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ );
+ALTER TABLE mondria_explorers_campaign_expeditions ADD COLUMN IF NOT EXISTS first_rescue_json JSONB;
+ALTER TABLE mondria_explorers_campaign_expeditions ADD COLUMN IF NOT EXISTS revisit_json JSONB;

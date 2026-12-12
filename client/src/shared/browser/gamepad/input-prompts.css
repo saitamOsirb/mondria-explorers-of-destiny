@@ -1,0 +1,30 @@
+.mondria-input-prompt > kbd {
+  display: none;
+  min-width: 1.55em;
+  padding: .06em .34em;
+  border: 1px solid currentColor;
+  border-radius: .35em;
+  background: #0a1525;
+  color: #f3f7fc;
+  font: 700 .86em/1.2 system-ui, sans-serif;
+  text-align: center;
+  vertical-align: .08em;
+  white-space: nowrap;
+}
+
+:root:not([data-input-glyphs]) .mondria-input-prompt > [data-input-glyph="keyboard"],
+[data-input-glyphs="keyboard"] .mondria-input-prompt > [data-input-glyph="keyboard"],
+[data-input-glyphs="xbox"] .mondria-input-prompt > [data-input-glyph="xbox"],
+[data-input-glyphs="nintendo"] .mondria-input-prompt > [data-input-glyph="nintendo"],
+[data-input-glyphs="playstation"] .mondria-input-prompt > [data-input-glyph="playstation"],
+[data-input-glyphs="steamdeck"] .mondria-input-prompt > [data-input-glyph="steamdeck"],
+[data-input-glyphs="generic"] .mondria-input-prompt > [data-input-glyph="generic"] {
+  display: inline-block;
+}
+
+.mondria-input-prompt > [data-input-glyph="playstation"] { border-radius: 1em; color: #c6d6ff; }
+.mondria-input-prompt > [data-input-glyph="xbox"] { border-radius: 1em; color: #bde88d; }
+.mondria-input-prompt > [data-input-glyph="nintendo"] { border-radius: 1em; color: #ffadb1; }
+
+.mondria-input-prompt:has(> kbd) { margin-inline-end: .25em; }
+[data-input-glyphs="keyboard"] .mondria-input-prompt:not(:has(> [data-input-glyph="keyboard"])) { margin: 0; }
