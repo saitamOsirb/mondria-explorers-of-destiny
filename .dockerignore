@@ -1,4 +1,5 @@
 .git
+tests/
 **/.env*
 **/dist
 **/node_modules

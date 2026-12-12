@@ -1,0 +1,13 @@
+{
+  "name": "explorers-compat-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test --test-concurrency=4 --test-timeout=60000 test/*.test.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "ws": "^8.18.0",
+    "pg": "^8.16.3"
+  }
+}
