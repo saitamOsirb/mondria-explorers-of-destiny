@@ -47,11 +47,44 @@ func TestExpedition(t *testing.T) {
 		t.Fatal("retry", err)
 	}
 }
+
+func TestExpeditionCommandValidation(t *testing.T) {
+	const prefix = `{"kind":"expedition","version":1,"requestId":"test","action":`
+	for _, tc := range []struct {
+		body  string
+		valid bool
+	}{
+		{`"state"}`, true},
+		{`"state","turn":null}`, false},
+		{`"abandon","expectedRevision":1999999998}`, true},
+		{`"abandon","expectedRevision":1999999999}`, false},
+		{`"turn","turn":{"type":"move","expectedRevision":1,"slot":3,"dx":1,"dy":-1}}`, true},
+		{`"turn","turn":{"type":"move","expectedRevision":1,"slot":3,"dx":0,"dy":0}}`, false},
+		{`"turn","turn":{"type":"scene-next","expectedRevision":1,"expectedStep":2}}`, true},
+		{`"turn","turn":{"type":"scene-next","expectedRevision":1,"expectedStep":3}}`, false},
+		{`"turn","turn":{"type":"use-item","expectedRevision":1,"kind":"pp-tonic"}}`, true},
+		{`"turn","turn":{"type":"use-item","expectedRevision":1,"kind":"unknown"}}`, false},
+	} {
+		if got := decodeExpeditionCommand(prefix + tc.body); (got != nil) != tc.valid {
+			t.Errorf("command %s: expected valid=%t, got %v", tc.body, tc.valid, got)
+		}
+	}
+}
+
 func TestPlaza(t *testing.T) {
 	var p plaza
 	p.init()
 	if len(p.Terrain) != 90 || len(p.Citizens) > 16 || p.Terrain[40][64] != '.' {
 		t.Fatal("invalid town", len(p.Citizens))
+	}
+	if got := p.nearestInteraction(37, 36); got["id"] != "kecleon" || got["kind"] != "npc" {
+		t.Fatal("expected nearby NPC to take priority over the portal", got)
+	}
+	if got := p.nearestInteraction(10, 41); got["id"] != "mailbox" || got["kind"] != "portal" {
+		t.Fatal("missing mailbox portal", got)
+	}
+	if got := p.nearestInteraction(-1, 40); got != nil {
+		t.Fatal("interaction outside town", got)
 	}
 }
 func TestCampaignSocket(t *testing.T) {

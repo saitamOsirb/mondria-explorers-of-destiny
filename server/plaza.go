@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"github.com/jackc/pgx/v5"
@@ -16,7 +17,6 @@ type plaza struct {
 	sync.Mutex
 	Terrain  []string
 	Citizens []object
-	runtime  *engine
 	visitors map[int64]*visitor
 }
 type visitor struct {
@@ -27,17 +27,87 @@ type visitor struct {
 	seen, moved, chat time.Time
 }
 
+//go:embed town-terrain.txt
+var townTerrain string
+
+type townPost struct {
+	id           int
+	name         string
+	species      int
+	x, y         int
+	place, actor string
+}
+
+var townPosts = []townPost{
+	{-1, "Kecleon", 352, 37, 35, "shops", "kecleon"},
+	{-7, "Kecleon (MT)", 352, 50, 34, "wares", "kecleon-wares"},
+	{-6, "Persian", 53, 80, 34, "bank", "persian"},
+	{-4, "Wigglytuff", 40, 97, 34, "friend-areas", "wigglytuff"},
+	{-3, "Kangaskhan", 115, 42, 65, "storage", "kangaskhan"},
+	{-5, "Gulpin", 316, 79, 63, "moves", "gulpin"},
+}
+
+var townPortals = []struct {
+	place string
+	x, y  int
+}{
+	{"base", 3, 41},
+	{"shops", 37, 36},
+	{"mailbox", 10, 41},
+	{"post", 115, 41},
+	{"dojo", 65, 86},
+	{"expeditions", 63, 64},
+}
+
+func (p *plaza) nearestInteraction(x, y int) object {
+	if y < 0 || y >= len(p.Terrain) || x < 0 || x >= len(p.Terrain[y]) {
+		return nil
+	}
+	abs := func(n int) int { return max(n, -n) }
+	distance := func(tx, ty int) int { return max(abs(tx-x), abs(ty-y)) }
+	bestDistance, bestID := 3, 0
+	var result object
+	for _, post := range townPosts {
+		switch p.Terrain[post.y][post.x] {
+		case '.', '=', 'E':
+			d := distance(post.x, post.y)
+			if d < bestDistance || (d == bestDistance && d <= 2 && post.id < bestID) {
+				bestDistance, bestID = d, post.id
+				result = object{"kind": "npc", "id": post.actor, "place": post.place}
+			}
+		}
+	}
+	if result != nil {
+		return result
+	}
+	bestPlace := ""
+	for _, portal := range townPortals {
+		d := distance(portal.x, portal.y)
+		if d < bestDistance || (d == bestDistance && portal.place < bestPlace) {
+			bestDistance, bestPlace = d, portal.place
+		}
+	}
+	if bestPlace == "" {
+		return nil
+	}
+	return object{"kind": "portal", "id": bestPlace, "place": bestPlace}
+}
+
 func (v *visitor) avatar() object {
 	return object{"id": v.person.owner, "name": v.name, "species": v.species, "x": v.x, "y": v.y, "facing": v.facing}
 }
 func (p *plaza) init() {
-	p.runtime = newEngine()
-	data, err := p.runtime.vm.RunString(`JSON.stringify({terrain:rules.TOWN_SQUARE_TERRAIN,citizens:rules.createTownAmbientNpcs(rules.TOWN_SQUARE_TERRAIN)})`)
-	if err != nil {
-		panic(err)
-	}
-	if err = json.Unmarshal([]byte(data.String()), p); err != nil {
-		panic(err)
+	p.Terrain = strings.Fields(townTerrain)
+	p.Citizens = make([]object, 0, len(townPosts))
+	for _, post := range townPosts {
+		switch p.Terrain[post.y][post.x] {
+		case '.', '=', 'E':
+			p.Citizens = append(p.Citizens, object{
+				"id": post.id, "name": post.name, "species": post.species,
+				"x": post.x, "y": post.y, "service": post.place,
+				"homeX": post.x, "homeY": post.y, "facing": "s", "npc": true,
+			})
+		}
 	}
 	p.visitors = make(map[int64]*visitor)
 }
@@ -142,11 +212,7 @@ func (p *plaza) accept(ctx context.Context, person *player, raw string) (object,
 			}
 			return ack, nil
 		case "interact":
-			interaction, err := p.runtime.call("nearestTownGroundInteraction", v.x, v.y, p.Citizens)
-			if err != nil {
-				return nil, err
-			}
-			if interaction != nil {
+			if interaction := p.nearestInteraction(v.x, v.y); interaction != nil {
 				event := town("interaction")
 				event["interaction"] = interaction
 				person.notify(event)

@@ -82,10 +82,7 @@ func (runtime *engine) expedition(save, cmd, main, first, revisit object) (objec
 	kind := str(cmd, "kind")
 	request := object{"kind": "expedition", "version": 1, "requestId": cmd["requestId"], "action": "state"}
 	if kind == "expedition" {
-		decoded, err := runtime.call("decodeExplorersExpeditionCommand", str(cmd, "command"))
-		if err != nil {
-			return failed(err)
-		}
+		decoded := decodeExpeditionCommand(str(cmd, "command"))
 		if decoded == nil {
 			return invalid("INVALID_COMMAND")
 		}

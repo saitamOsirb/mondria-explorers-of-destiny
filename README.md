@@ -1,6 +1,6 @@
 # Mondria: Explorers of Destiny
 
-Cliente web y servidor de Explorers extraídos de `mondria-chronicles` en `dde4d584`. El servidor Go sirve el cliente, valida sesiones propias y gestiona campañas, expediciones y la plaza por WebSocket. El binario incluye las reglas existentes de mazmorras y los datos de la plaza en `server/rules.js`, ejecutados con Goja. Node y pnpm se usan para compilar el cliente TypeScript.
+Cliente web y servidor de Explorers extraídos de `mondria-chronicles` en `dde4d584`. El servidor Go sirve el cliente, valida sesiones propias y gestiona campañas, expediciones y la plaza por WebSocket. La plaza y la validación de comandos de expedición son nativas en Go. El motor de mazmorras aún ejecuta las reglas de `server/rules.js` mediante Goja. Node y pnpm se usan para compilar el cliente TypeScript.
 
 ## Inicio local
 
