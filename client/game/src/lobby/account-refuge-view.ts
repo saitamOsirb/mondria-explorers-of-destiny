@@ -1,7 +1,5 @@
 import {loadAccountBasePackage,mailboxPages} from "./account-base-pages.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
-import { inputPrompt, syncInputGlyphSet } from "../../../src/shared/browser/gamepad/input-prompts.js";
-import "../../../src/shared/browser/gamepad/input-prompts.css";
 import {fitAccountGroundCamera} from "./account-ground-story.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import {createAccountStoryAudio,ACCOUNT_STORY_AUDIO} from "./account-story-audio.js";
@@ -18,38 +16,49 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  const doc=host.ownerDocument,win=doc.defaultView!,t=(es:string,en:string,pt:string)=>language==="es"?es:language==="pt-BR"?pt:en;
  ensureExplorersDialogStyle(doc);
  const section=doc.createElement("section");section.dataset.accountRefuge="true";section.tabIndex=0;
+ const style=doc.createElement("style");style.textContent=`
+ [data-account-refuge]{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#101c15;color:#f9e6b2;outline:none;font:600 14px "Lucida Console",Consolas,monospace}
+ [data-account-refuge] canvas{position:absolute;display:block;image-rendering:pixelated}
+ [data-account-refuge] .refuge-top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+ [data-account-refuge] .refuge-label{padding:10px 14px;background:#274734;border:3px double #d3ad62;box-shadow:0 2px #171c14;max-width:66%;overflow-wrap:anywhere}
+ [data-account-refuge] .refuge-top button{pointer-events:auto}
+ [data-account-refuge] .refuge-bottom{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:end;gap:10px}
+ [data-account-refuge] .refuge-pad{display:grid;grid-template-columns:repeat(3,42px);gap:4px;touch-action:none}
+ [data-account-refuge] .refuge-pad button{min-height:40px;font-size:18px;padding:4px;color:#ffedbd}
+ [data-account-refuge] .refuge-pad button:first-child{grid-column:2}[data-account-refuge] .refuge-pad button:nth-child(2){grid-column:1;grid-row:2}[data-account-refuge] .refuge-pad button:nth-child(3){grid-column:2;grid-row:2}[data-account-refuge] .refuge-pad button:nth-child(4){grid-column:3;grid-row:2}
+ [data-account-refuge] .refuge-hint{background:#1c362ce8;padding:9px 12px;border:1px solid #be9e61;max-width:340px;text-align:center;line-height:1.4}
+ [data-account-refuge] .refuge-dialog{position:absolute;z-index:3;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(690px,92%);box-sizing:border-box;color:#49331f}
+ [data-account-refuge] .refuge-dialog p{line-height:1.5;margin:12px 0}
+ [data-account-refuge] .refuge-dialog input{background:#fff1ce;border:2px solid #9c7945;color:#49331f;font:inherit;display:block;max-width:100%;padding:8px;margin:8px 0}
+ [data-account-refuge] .refuge-dialog-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+ [data-account-refuge] [hidden]{display:none!important}
+ [data-account-refuge] .refuge-night{position:absolute;inset:0;background:#0c1731;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s}
+ [data-account-refuge][data-resting="true"] .refuge-night{opacity:.8}
+ @media(max-width:650px){[data-account-refuge] .refuge-label{font-size:11px}[data-account-refuge] .refuge-hint{font-size:10px;max-width:38vw}[data-account-refuge] .refuge-pad{grid-template-columns:repeat(3,34px)}[data-account-refuge] .refuge-pad button{min-height:34px}}
+ `;
  const canvas=doc.createElement("canvas"),ctx=canvas.getContext("2d");
  const top=doc.createElement("div");top.className="refuge-top";
  const label=doc.createElement("div");label.className="refuge-label";
- const location=doc.createElement("span");location.className="refuge-location";
- const team=doc.createElement("strong");team.className="refuge-team";
- const money=doc.createElement("span");money.className="refuge-money";
- label.append(location,team,money);
- const toolbar=doc.createElement("nav");toolbar.className="refuge-toolbar";toolbar.setAttribute("aria-label",t("Opciones del refugio","Base options","Opções do refúgio"));
  const button=(label:string,action:()=>void)=>{const b=doc.createElement("button");b.type="button";b.className="rpg-advance";b.textContent=label;b.onclick=action;return b;};
- const control=(label:string,action:()=>void)=>{const b=button(label,action);b.className="refuge-control";return b;};
- const back=control(t("Volver a partidas","Back to saves","Voltar às partidas"),()=>options.onBack());const townLabel=t("Plaza Pokémon · Online","Pokémon Square · Online","Praça Pokémon · Online");const storage=control(t("Reserva de recompensas","Reward reserve","Reserva de recompensas"),()=>showStorage());if(!options.firstMailbox&&!options.firstDeparture)toolbar.append(storage,control(townLabel,options.onTown));toolbar.append(back);top.append(label,toolbar);
+ const back=button(t("Volver a partidas","Back to saves","Voltar às partidas"),()=>options.onBack());const townLabel=t("Plaza Pokémon · Online","Pokémon Square · Online","Praça Pokémon · Online");const storage=button(t("Reserva de recompensas","Reward reserve","Reserva de recompensas"),()=>showStorage());top.append(label);if(!options.firstMailbox&&!options.firstDeparture)top.append(storage,button(townLabel,options.onTown));top.append(back);
  const bottom=doc.createElement("div");bottom.className="refuge-bottom";
  const pad=doc.createElement("div");pad.className="refuge-pad";
  const hint=doc.createElement("div");hint.className="refuge-hint";hint.setAttribute("role","status");
- const interactLabel=t("Interactuar","Interact","Interagir");
- const interact=control(interactLabel,()=>{action();if(dialog.hidden)section.focus({preventScroll:true});});interact.classList.add("refuge-interact");interact.disabled=true;
- interact.replaceChildren(inputPrompt(doc,"Enter",0),doc.createTextNode(interactLabel));interact.setAttribute("aria-label",interactLabel);
- const context=doc.createElement("div");context.className="refuge-context";context.append(hint,interact);
- for(const [glyph,dx,dy,aria] of [["▲",0,-1,t("Arriba","Up","Cima")],["◀",-1,0,t("Izquierda","Left","Esquerda")],["▼",0,1,t("Abajo","Down","Baixo")],["▶",1,0,t("Derecha","Right","Direita")]] as const){const b=control(glyph,()=>{move(dx,dy);section.focus({preventScroll:true});});b.setAttribute("aria-label",aria);
+ const interact=button(t("Interactuar","Interact","Interagir"),()=>action());interact.disabled=true;
+ for(const [glyph,dx,dy,aria] of [["▲",0,-1,t("Arriba","Up","Cima")],["◀",-1,0,t("Izquierda","Left","Esquerda")],["▼",0,1,t("Abajo","Down","Baixo")],["▶",1,0,t("Derecha","Right","Direita")]] as const){const b=button(glyph,()=>{move(dx,dy);section.focus({preventScroll:true});});b.setAttribute("aria-label",aria);
   const heldKey=dx<0?"arrowleft":dx>0?"arrowright":dy<0?"arrowup":"arrowdown";
   b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);keys.add(heldKey);section.focus({preventScroll:true});};
   b.onlostpointercapture=()=>keys.delete(heldKey);
   b.onclick=e=>{if(e.detail===0)move(dx,dy);section.focus({preventScroll:true});};
   pad.append(b);}
- bottom.append(pad,context);
+ bottom.append(pad,hint,interact);
  const night=doc.createElement("div");night.className="refuge-night";
  const dialog=doc.createElement("div");dialog.className="refuge-dialog explorers-rpg-window";dialog.hidden=true;
  const title=doc.createElement("strong");title.className="rpg-title";const message=doc.createElement("p");const actions=doc.createElement("div");actions.className="refuge-dialog-actions";
  const name=doc.createElement("input");name.hidden=true;name.maxLength=16;name.autocomplete="off";name.setAttribute("aria-label",t("Nombre del equipo","Team name","Nome da equipe"));
  const close=button(t("Cerrar","Close","Fechar"),()=>hide());const confirm=button(t("Confirmar","Confirm","Confirmar"),()=>submitName());confirm.hidden=true;
  const claim=button(t("Recuperar objetos","Retrieve items","Recuperar itens"),()=>{if(options.onClaimStorage?.())claim.disabled=true;});claim.hidden=true;
- actions.append(close,confirm,claim);dialog.append(title,message,name,actions);section.append(canvas,night,top,bottom,dialog);host.replaceChildren(section);
+ actions.append(close,confirm,claim);dialog.append(title,message,name,actions);section.append(style,canvas,night,top,bottom,dialog);host.replaceChildren(section);
  let active=true,ready=false,place:RefugePlace="outside",position=options.firstMailbox?{x:276,y:292}:options.firstDeparture?{x:252,y:292}:{...REFUGE_SPAWN.outside},previous={...position},direction=0,moveTime=-Infinity,raf=0,restTimer=0,resting=false,loading=false;
  let map:HTMLImageElement|null=null,hero:ActorArt|null=null,partner:ActorArt|null=null;
  const partnerPosition=options.firstMailbox?{x:276,y:260}:options.firstDeparture?{x:276,y:276}:REFUGE_PARTNER;
@@ -69,15 +78,13 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
    case "exit":return t("Salir al exterior","Go outside","Sair");
    case "town":return townLabel;
    case "route":return t("Ruta de expediciones","Expedition path","Rota de expedições");
-   default:if(options.firstMailbox)return t("Acércate al buzón para interactuar.","Approach the mailbox to interact.","Aproxime-se da caixa de correio para interagir.");if(options.firstDeparture)return t("Sigue el camino hacia el sur.","Follow the path south.","Siga pelo caminho ao sul.");return t("Explora el refugio · Plaza al este","Explore the base · Square to the east","Explore o refúgio · Praça a leste");
+   default:if(options.firstMailbox)return t("Acércate al buzón y pulsa Enter.","Approach the mailbox and press Enter.","Aproxime-se da caixa de correio e pressione Enter.");if(options.firstDeparture)return t("Sigue el camino hacia el sur.","Follow the path south.","Siga pelo caminho ao sul.");return t("← ↑ ↓ → / WASD · Plaza al este · Enter para interactuar","Arrows / WASD · Square to the east · Enter to interact","Setas / WASD · Praça a leste · Enter para interagir");
   }
  }
  function availableAction(){const a=refugeAction(place,position,partnerPosition);if(options.firstMailbox)return a==="mail"||a==="partner"?a:null;if(options.firstDeparture)return a==="route"||a==="partner"||a==="mail"?a:null;return a;}
  function refresh(){
-  team.textContent=save.teamName?t("Equipo ","Team ","Equipe ")+save.teamName:t("Equipo de rescate","Rescue team","Equipe de resgate");
-  location.textContent=place==="inside"?t("Refugio · Interior","Base · Inside","Refúgio · Interior"):t("Refugio del equipo","Rescue team base","Refúgio da equipe");
-  money.textContent=(Number.isSafeInteger(save.teamMoney)&&save.teamMoney!>=0?save.teamMoney:0)+" Poké";
-  const a=availableAction();interact.disabled=!ready||loading||resting||!dialog.hidden||a===null;hint.textContent=loading?t("Cargando…","Loading…","Carregando…"):describe(a);top.inert=bottom.inert=!dialog.hidden;
+  label.textContent=(save.teamName?t("Equipo ","Team ","Equipe ")+save.teamName:t("Equipo de rescate","Rescue team","Equipe de resgate"))+" · "+(place==="inside"?t("Interior","Inside","Interior"):t("Refugio","Base","Base"))+" · "+(Number.isSafeInteger(save.teamMoney)&&save.teamMoney!>=0?save.teamMoney:0)+" Poké";
+  const a=availableAction();interact.disabled=!ready||loading||resting||!dialog.hidden||a===null;hint.textContent=loading?t("Cargando…","Loading…","Carregando…"):describe(a);
  }
  function hide(){claim.hidden=true;dialog.hidden=true;name.hidden=true;confirm.hidden=true;name.disabled=false;confirm.disabled=false;name.setCustomValidity("");keys.clear();refresh();section.focus({preventScroll:true});}
  function show(heading:string,text:string,ask=false){claim.hidden=true;keys.clear();title.textContent=heading;message.textContent=text;name.hidden=!ask;confirm.hidden=!ask;name.disabled=false;confirm.disabled=false;name.value="";dialog.hidden=false;refresh();(ask?name:close).focus({preventScroll:true});}
@@ -132,7 +139,6 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  function paint(now:number){
   if(!active)return;
   const gamepad=doc.hasFocus()?activeGamepad(win):null;
-  syncInputGlyphSet(doc,gamepad);
   const down=!!gamepad?.buttons[0]?.pressed, cancel=!!gamepad?.buttons[1]?.pressed;
   if(down&&!pressed){if(!dialog.hidden){if(!name.hidden&&doc.activeElement!==name)submitName();else if(name.hidden)hide();}else action();}
   if(cancel&&!backPressed&&!dialog.hidden)hide();

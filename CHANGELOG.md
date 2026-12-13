@@ -1,3 +1,7 @@
+## 2026-12-13 — Revertir rediseño del refugio por regresión visual
+
+- Se restaura byte por byte la vista del refugio y la hoja de estilos compartida anteriores al commit `b3d97c0`, tras reportarse zoom continuo en la pantalla de juego. Se conservan los cambios posteriores de otros módulos. La causa exacta y la comprobación visual local quedan pendientes.
+
 ## 2026-12-13 — Unificar la interfaz del refugio con el juego
 
 - El refugio utiliza el atlas WebP del gremio y la hoja de estilos compartida para sus controles, sin botones HTML grises ni estilos incrustados en la vista.
