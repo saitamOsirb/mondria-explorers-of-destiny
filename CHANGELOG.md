@@ -1,3 +1,9 @@
+## 2026-12-13 — Recuperación del motor GBA: progresión nativa Go
+
+- Catálogo de especies, cálculo de EXP, curvas por especie, crecimiento y umbrales pasan a Go; el reductor productivo los consume mediante el puente transitorio y comparte un catálogo inmutable por proceso.
+- Se valida el catálogo original en el arranque; el tablón distingue partidas con progresión GBA de partidas legacy. Sin conversión automática ni alteración de guardados.
+- Tres pruebas de dominio aprobadas en módulo Go aislado; añadidas pruebas de la API real para combate básico del compañero, reparto, idempotencia y reanudación (ejecución completa pendiente). Movimientos originales, reclutamiento y retiro de Goja pendientes.
+
 ## 2026-12-13 — Corregir mapa europeo de la primera mañana
 
 - La evidencia local sitúa formación, amanecer exterior, buzón y carta en mapa nativo 9, grupos 16–19, no mapa 10. Verifica punteros y techos de registros antes de recuperar mensajes alineados de cinco idiomas, aun cuando el decodificador de script completo no pueda certificar el tramo.
