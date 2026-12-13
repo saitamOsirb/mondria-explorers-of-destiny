@@ -12,6 +12,7 @@ import (
 	"github.com/dop251/goja"
 	"github.com/google/uuid"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combat"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combatdata"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/layout"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
@@ -115,6 +116,46 @@ func New() *Engine {
 		xp, err := progression.EnemyExperience(base, level, method)
 		if err != nil { panic(vm.NewGoError(err)) }
 		return xp
+	})
+	var moves *combatdata.Catalog
+	getMoves := func() *combatdata.Catalog {
+		if moves == nil {
+			c, err := combatdata.Shared(catalogs["MONDRIA_PMD_MOVES_JSON"], catalogs["MONDRIA_PMD_COMBAT_TYPES_JSON"], catalogs["MONDRIA_PMD_COMBAT_WEIGHTS_JSON"], getRed())
+			if err != nil { panic(vm.NewGoError(err)) }
+			moves = c
+		}
+		return moves
+	}
+	vm.Set("nativeRedCombatDigests", func() string { return encodeJSON(getMoves().Digests()) })
+	vm.Set("nativeRedMove", func(id int) string {
+		row, err := getMoves().Move(id)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return row
+	})
+	vm.Set("nativeRedLearnset", func(id int) string {
+		row, err := getMoves().Learnset(id)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return row
+	})
+	vm.Set("nativeRedTypes", func(id int) string {
+		pair, err := getMoves().Types(id)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(pair)
+	})
+	vm.Set("nativeRedWeight", func(id int) int {
+		weight, err := getMoves().Weight(id)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return weight
+	})
+	vm.Set("nativeRedLearnedBetween", func(id, from, to, iq int) string {
+		rows, err := getMoves().LearnedBetween(id, from, to, iq)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(rows)
+	})
+	vm.Set("nativeRedInitialMoves", func(id int) string {
+		rows, err := getMoves().Initial(id)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(rows)
 	})
 	vm.Set("process", object{"env": catalogs})
 	vm.Set("readCatalog", func(path string) string {
