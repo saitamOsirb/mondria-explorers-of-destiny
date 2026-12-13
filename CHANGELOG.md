@@ -1,3 +1,9 @@
+## 2026-12-13 — Escenas de rescate de Magnemite
+
+- Compila la conversación de GS181 g1 y cinco mensajes de GS180 g3 para las dos ramas del compañero; integra los checkpoints 11–12 y los identificadores de recompensas del script.
+- Sustituye posiciones relativas aproximadas por coordenadas de las seis entidades y cuatro entidades de los mapas originales, sin afirmar movimiento nativo exacto.
+- Oculta el diálogo durante carga, movimiento y espera; evita programar callbacks obsoletos al cambiar de escena.
+
 ## 2026-12-13 — Decisiones de formación y primera misión
 
 - Las dos decisiones GS9 g17/g20 presentan sus opciones extraídas, ramas negativas y repetición de pregunta, sin avanzar el checkpoint hasta aceptar y finalizar el diálogo.

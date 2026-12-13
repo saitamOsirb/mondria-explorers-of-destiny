@@ -93,3 +93,7 @@ Compilación local `npm run gba:base:install-local` sobre la referencia fijada. 
 ## Corte 13 — decisiones interactivas de primera base
 
 Se extraen las ramas de rechazo y sus etiquetas de GS9 g17/g20, con validación del parser sobre ambos encabezados fijados: {"1":{"4":{"at":0,"reject":3},"10":{"at":9,"reject":2}},"2":{"4":{"at":0,"reject":3},"10":{"at":9,"reject":2}},"3":{"4":{"at":0,"reject":3},"10":{"at":9,"reject":2}}}. El cliente permite aceptar/rechazar repetidamente sin adelantar el servidor; el nombre de equipo sigue siendo obligatorio. Se consumen esperas explícitas de la proyección (no equivalen al reloj nativo) y se corrigen NAME_2 y POKEMON_0. Solo paquete inglés de referencia v2, falta extraer B24P, ejecutar build y prueba audiovisual real. No se altera la base de datos.
+
+## Corte 14 — rescate de Magnemite
+
+`npm run gba:thunderwave:install-local` recupera seis mensajes por variante desde GS181 g1 y GS180 g3. El parser se comprobó contra los dos encabezados fijados, incluyendo slots 4/5/4/3/2 y servicios de recompensa 3/58/63. Integración de los checkpoints 11–12 en inglés; las escenas 13–15 conservan presentación provisional. Posiciones iniciales tomadas de los registros de actores, cámara y desplazamiento no certificados. El recibo de 500 Poké, Semilla Revivir y Baya Safre ya existe en Go; no se cambia aquí su semántica ni se otorga inventario nuevo. Build y ejecución B24P pendientes.

@@ -1,6 +1,6 @@
 import {CAMPAIGN_SPECIES} from "./account-save-selector.js";
 import {nativePartnerTalkKind} from "./account-partner-talk.js";
-export type BasePage={speaker:"hero"|"guide"|"narrator"|"magnemite"|"pelipper";text:string;take:number;waitFrames:number;expressionRaw?:number};
+export type BasePage={speaker:"hero"|"guide"|"narrator"|"magnemite"|"pelipper";text:string;take:number;waitFrames:number;expressionRaw?:number;speakerSlot?:number};
 export type BaseChoice={at:number;labels:{accept:string;reject:string};reject:BasePage[];repeatLabels:{accept:string;reject:string}};
 type Package={version:2;scene:"first-base-morning";timingVerified:false;choicePath:"interactive";variants:Record<string,Record<string,BasePage[]>>;choices:Record<string,Record<string,BaseChoice>>};
 export function validateBasePackage(raw:unknown):Package{

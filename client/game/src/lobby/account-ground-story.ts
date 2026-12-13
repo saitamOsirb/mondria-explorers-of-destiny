@@ -42,9 +42,14 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat",ta
   point(partner,37,38,take===0?4:6,true,take===0?46:undefined)]};
  if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[point(hero,30,29,0,false)]};
  if(beat==="magnemite-return"){
-  const actor=(id:number,x:number,y:number,row:number,hover=false,fromX?:number):Actor=>({id,x,y,row,hover,...(fromX===undefined?{}:{fromX})});
-  if(take===0)return {map:"thunderwave-end",cx:0,cy:0,centered:true,actors:[actor(hero,-16,32,4),actor(partner,16,32,4),actor(81,-16,-10,0,true,-6),actor(81,16,-10,0,true,6)]};
-  if(take===1||take===2)return {map:"thunderwave-entry",cx:0,cy:0,centered:true,actors:[actor(hero,-16,32,4),actor(partner,16,32,4),actor(81,-36,-8,0,true),actor(81,-12,-8,0,true),actor(81,12,-8,0,true),actor(81,36,-8,0,true)]};
+  const floating=(x:number,y:number,row:number,halfX:boolean)=>({...point(81,x,y,row,halfX),hover:true});
+  // GS181 g1 links: hero/partner walk north toward the two captive Magnemite.
+  if(take===0)return {map:"thunderwave-end",cx:180,cy:210,actors:[
+   point(hero,20,34,4,true),point(partner,24,34,4,true),floating(22,17,7,false),floating(23,17,1,false)]};
+  // GS180 g3 native actor placement, slots 2,3,4,5.
+  if(take===1||take===2)return {map:"thunderwave-entry",cx:200,cy:148,actors:[
+   point(hero,23,20,take===2?0:4,false),point(partner,27,20,take===2?0:4,false),
+   floating(26,15,0,true),floating(29,17,0,false),floating(23,15,0,true),floating(21,17,0,false)]};
  }
  if(beat==="magnemite-briefing")return {map:"outside",cx:276,cy:280,actors:[
   point(hero,34,36,2),point(partner,37,36,6),
@@ -139,7 +144,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-meta.width/2),Math.round(entry.y-top-meta.height/2-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)),meta.width,meta.height);
     }
     if(!ready&&(playback?phase>=playback.window.to:!moving||progress>=1)){ready=true;onStatus("ready");}
-    raf=win.requestAnimationFrame(paint);
+    if(active&&current===generation)raf=win.requestAnimationFrame(paint);
    }
    paint(started);
   })().catch(error=>{if(active&&current===generation){console.warn("Explorers story asset:",error);onStatus("missing",error instanceof Error?error.message:String(error));}});

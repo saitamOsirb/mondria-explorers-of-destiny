@@ -1,3 +1,4 @@
+import {validateThunderwavePackage,thunderwavePages} from "./account-thunderwave-pages.js";
 import {validateBasePackage,basePages,baseChoice,type BaseChoice,type BasePage} from "./account-base-pages.js";
 import {rescueDialogueVariant} from "./account-partner-talk.js";
 import {reunionMessageWindow,reunionClosingWindow} from "./account-reunion-timeline.js";
@@ -103,6 +104,8 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  let pageRequest=0,groundReady=false,closing=false,sending=false,closingDone=false;
  let decision:BaseChoice|null=null,refusal:BasePage[]|null=null,refusalIndex=0,decisionAccepted=false,choiceActive=false,choiceIndex=0;
  let waitTimer=0,waiting=false;
+ let pageVisible=true;
+ const reveal=()=>{pageVisible=true;row.hidden=false;speaker.hidden=false;};
  const shownPage=()=>refusal?refusal[refusalIndex]:pages[pageIndex];
  function clearWait(){win.clearTimeout(waitTimer);waiting=false;}
  function decisionAtPage(){return !!decision&&!decisionAccepted&&(refusal?refusalIndex===refusal.length-1:pageIndex===decision.at);}
@@ -120,7 +123,8 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  }
  yes.onclick=()=>choose(true);no.onclick=()=>choose(false);
  const sceneAudio=(id:number)=>audio.sceneCue(id);
- const refreshAdvance=()=>{refreshChoices();next.disabled=loadingPages||!groundReady||closing||sending||waiting||decisionAtPage();};
+ const refreshAdvance=()=>{if(!pageVisible&&groundReady&&!waiting&&!loadingPages&&!closing)reveal();refreshChoices();next.disabled=loadingPages||!groundReady||closing||sending||waiting||decisionAtPage();};
+ const loadThunderwave=()=>fetch("/dungeon/story-local/thunderwave.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Local Thunderwave package unavailable");return r.json();}).then(validateThunderwavePackage).catch(()=>null);
  const loadBase=()=>fetch("/dungeon/story-local/base.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Local base package unavailable");return r.json();}).then(validateBasePackage).catch(()=>null);
  const loadReunion=()=>fetch('/dungeon/reunion-local/pages.json',{cache:'no-cache',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('Local reunion package unavailable');return r.json();}).then(validateReunionPackage).catch(()=>null);
  const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
@@ -162,25 +166,31 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  raf=win.requestAnimationFrame(poll);
  const icons=(id:number)=>"/dungeon/awakening/portrait/"+id+".webp";
  function paintReunionPage(){
-  const page=shownPage();if(!page)return;clearWait();groundReady=false;waiting=true;refreshAdvance();
+  const page=shownPage();if(!page)return;clearWait();groundReady=false;waiting=true;pageVisible=false;row.hidden=true;speaker.hidden=true;refreshAdvance();
   const timeline=current<3?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline){const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
   if(current>=3){controller?.setShot(page.take);teamName.hidden=current!==4||Boolean(save.teamName)||!!refusal||pageIndex!==pages.length-1;}else if(!timeline){controller?.setShot(page.take);}
   const frames="waitFrames" in page?page.waitFrames:0;
   waitTimer=win.setTimeout(()=>{if(active){waiting=false;refreshAdvance();}},frames*1000/60);
-  const id=page.speaker==="hero"?save.hero:page.speaker==="guide"?save.partner:page.speaker==="butterfree"?12:page.speaker==="caterpie"?10:page.speaker==="pelipper"?279:null;
+  const id=page.speaker==="hero"?save.hero:page.speaker==="guide"?save.partner:page.speaker==="butterfree"?12:page.speaker==="caterpie"?10:page.speaker==="pelipper"?279:page.speaker==="magnemite"&&current>=ACCOUNT_STORY_TOTAL?81:null;
   speaker.textContent=page.speaker==="hero"?save.heroName:page.speaker==="guide"?save.partnerName:page.speaker==="butterfree"?"Butterfree":page.speaker==="caterpie"?"Caterpie":page.speaker==="pelipper"?"Pelipper":page.speaker==="magnemite"?"Magnemite":"";
   line.style.whiteSpace="pre-line";line.textContent=page.text;portraitFrame.hidden=id===null;
   const emotion=page.expressionRaw===0?"Normal":page.expressionRaw===1?"Happy":page.expressionRaw===4?"Worried":null;
   delete portrait.dataset.fallback;
   if(id===null)portrait.removeAttribute("src");else if(emotion){portrait.dataset.fallback=icons(id);portrait.src="/dungeon/reunion-portraits/"+id+"-"+emotion+".webp";}else portrait.src=icons(id);
-  counter.textContent=(current<3?t("Reunión","Reunion","Reunião"):t("Refugio","Base","Base"))+" · "+(pageIndex+1)+"/"+pages.length;
+  counter.textContent=(current<3?t("Reunión","Reunion","Reunião"):current>=ACCOUNT_STORY_TOTAL?t("Rescate de Magnemite","Magnemite rescue","Resgate de Magnemite"):t("Refugio","Base","Base"))+" · "+(pageIndex+1)+"/"+pages.length;
  }
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
-   const request=++pageRequest;clearWait();decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&language==="en";
-   if(loadingPages&&step>=3)void loadBase().then(pkg=>{
+   const request=++pageRequest;clearWait();pageVisible=true;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=12&&language==="en";
+   if(loadingPages&&step>=11)void loadThunderwave().then(pkg=>{
+    if(!active||request!==pageRequest)return;
+    loadingPages=false;pages=pkg?thunderwavePages(pkg,step,save.partner):[];
+    if(pages.length)paintReunionPage();else controller?.setShot(data.shot.take);
+    refreshAdvance();
+   });
+   else if(loadingPages&&step>=3)void loadBase().then(pkg=>{
     if(!active||request!==pageRequest)return;
     loadingPages=false;pages=pkg?basePages(pkg,step,save):[];decision=pkg?baseChoice(pkg,step,save):null;
     if(pages.length)paintReunionPage();else{teamName.hidden=step!==4||Boolean(save.teamName);controller?.setShot(data.shot.take);}
@@ -193,6 +203,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
     if(pages.length)paintReunionPage();else controller?.setShot(data.shot.take);
     refreshAdvance();
    });
+   if(loadingPages){row.hidden=true;speaker.hidden=true;pageVisible=false;}
    const changed=current!==step,musicChanged=accountStoryMusic(current)!==accountStoryMusic(step);current=step;next.disabled=true;retry.hidden=true;detail.hidden=true;
    teamName.hidden=loadingPages||step!==4||Boolean(save.teamName);teamName.disabled=false;teamName.setCustomValidity("");if(changed)teamName.value="";
    if(data.rest)section.dataset.rest=data.rest;else delete section.dataset.rest;
