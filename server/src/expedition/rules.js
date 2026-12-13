@@ -3023,10 +3023,20 @@ var rules = (() => {
     [23, [spawn(49, 49, 18, 2500), spawn(142, 142, 25, 2500), spawn(330, 355, 27, 1250), spawn(356, 384, 24, 2500), spawn(357, 385, 27, 1250)]],
     [25, [spawn(49, 49, 18, 3333), spawn(142, 142, 25, 3334), spawn(330, 355, 27, 1666), spawn(357, 385, 27, 1667)]]
   ];
+  // pret/pmd-red@69fd3c1 data/dungeon/MtSteel/{pokemon_found,floor_id}.json,
+  // include/constants/monster.h. Ordinary weighted rows exclude zero-rate guests.
+  const steelSpawns = [
+    [4,[spawn(21,21,4,2353),spawn(263,288,5,2353),spawn(304,329,6,2941),spawn(343,368,5,2353)]],
+    [5,[spawn(74,74,5,1905),spawn(236,261,6,1905),spawn(263,288,5,1904),spawn(304,329,6,2381),spawn(307,332,6,1905)]],
+    [6,[spawn(74,74,5,2051),spawn(236,261,6,2052),spawn(304,329,6,2564),spawn(307,332,6,2051),spawn(374,402,5,1282)]],
+    [8,[spawn(74,74,5,1633),spawn(127,127,6,2040),spawn(236,261,6,1633),spawn(304,329,6,2041),spawn(307,332,6,1633),spawn(374,402,5,1020)]],
+    [9,[spawn(304,329,6,6667),spawn(374,402,5,3333)]]
+  ];
   function redOriginalSpawns(stage, floor) {
     var _a, _b;
     if (!Number.isInteger(floor) || floor < 1)
       return [];
+    if (stage === "mt-steel") return steelSpawns.find(([last])=>floor<=last)?.[1] ?? [];
     if (stage === "tiny-woods")
       return floor <= 2 ? tinyEarly : floor === 3 ? tinyLate : [];
     if (stage === "sky-tower")
@@ -3327,11 +3337,12 @@ var rules = (() => {
       status: "active",
       floor
     });
+    let enemies;
     if (red) {
       const table = redOriginalSpawns(floor.dungeonId, floor.number);
       if (!table.length)
         throw Error("missing-original-red-spawn-table");
-      return initialDungeonEnemyPositions(floor).filter((point) => !mission || !samePoint(point, mission)).map((point, index) => {
+      enemies = initialDungeonEnemyPositions(floor).filter((point) => !mission || !samePoint(point, mission)).map((point, index) => {
         let hash = (seed ^ Math.imul(floor.number, 2654435761) ^ Math.imul(index + 1, 2246822507)) >>> 0;
         hash = Math.imul(hash ^ hash >>> 16, 2146121005) >>> 0;
         hash = Math.imul(hash ^ hash >>> 15, 2221713035) >>> 0;
@@ -3355,8 +3366,7 @@ var rules = (() => {
           defense: stats.defense
         };
       });
-    }
-    const enemies = initialDungeonEnemyPositions(floor).filter((point) => !mission || !samePoint(point, mission)).map((point, index) => ({
+    } else enemies = initialDungeonEnemyPositions(floor).filter((point) => !mission || !samePoint(point, mission)).map((point, index) => ({
       id: "enemy-" + floor.number + "-" + index,
       ...point,
       ...stage ? { speciesId: stage.enemies[(floor.number + index - 1) % stage.enemies.length] } : {},
@@ -3401,6 +3411,7 @@ var rules = (() => {
         if (!point)
           throw new Error("dungeon-boss-position-unavailable");
         used.add(positionKey2(point));
+        const bossProfile = red && floor.dungeonId==="mt-steel" && speciesId===227 ? redProgressAt(red.byPmd(252),10) : void 0;
         enemies.push({
           id: "guardian-" + floor.number + "-" + index,
           ...point,
@@ -3409,7 +3420,8 @@ var rules = (() => {
           hp: 14,
           maxHp: 14,
           attack: 3,
-          defense: 2
+          defense: 2,
+          ...bossProfile ? {redPmdId:252,redLevel:10,hp:bossProfile.hp,maxHp:bossProfile.maxHp,attack:bossProfile.attack,defense:bossProfile.defense} : {}
         });
       });
     }
