@@ -117,3 +117,7 @@ Admisión Go condicionada a story=11, cave=5 y Cueva Onda Trueno completada. El 
 ## Instalación conjunta de datos originales
 
 `npm run gba:catalogs:install -- --rom "D:\\pmd.gba"` genera los cinco catálogos mediante extractores existentes, comprobando revisión fijada, ROM y digest de especies en datos derivados. No regenera archivos existentes incompatibles. `npm start` autodetecta el conjunto completo si no hay configuración explícita. El log `configured` comprueba disponibilidad del archivo, no certificación mecánica. `beginCampaignExpedition` consume especies para partidas nuevas; partidas legadas mantienen su progresión y no se migran implícitamente. El motor de campaña todavía no conecta todos los pilotos de movimientos, terreno y pesos. Ejecución del instalador y arranque real pendientes en Windows.
+
+## Corte 19 — eliminar sustituciones silenciosas de la primera mañana
+
+La prueba del jugador detecta una adaptación a partir de la segunda misión. Se exige paquete local de origen para checkpoints 3–10 en lenguas B24P; faltantes no avanzan. Paquete v3 proyecta modos y tramos de mensaje, cambia toma al link 14 y usa posiciones GS9 g18/g20; recordatorio del buzón GS9 g19 extraído (todavía falta conectar su interacción). Se verificó el compilador contra los encabezados fijados; cobertura española y ejecución real dependen del cartucho local. No se certifica el reloj concurrente ni el recorrido a la entrada GS180 g1. No se cambia el esquema ni se retroceden partidas.

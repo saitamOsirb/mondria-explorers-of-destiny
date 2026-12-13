@@ -15,13 +15,13 @@ function split(source,marker){
  if(i<0)throw Error("Missing boundary "+marker);
  return [source.slice(0,i),source.slice(i)];
 }
-export function readBasePages(code,variant,take){
- const pages=[];let group=null,expression={},wait=0;
+export function readBasePages(code,variant,take,{mailboxTake}={}){
+ const pages=[];let group=null,expression={},wait=0,mode="dialogue",currentTake=take;
  const push=(speaker,raw)=>{
   const text=JSON.parse('"'+raw+'"').replaceAll("{WAIT_PRESS}","\n\n").replaceAll("{CENTER_ALIGN}","").trim();
   if(!text||text.length>4096)throw Error("Invalid base text");
   const slot=speaker==="hero"?0:speaker==="guide"?1:null;
-  pages.push({speaker,text,take,waitFrames:Math.min(wait,180),...(slot!==null&&expression[slot]!==undefined?{expressionRaw:expression[slot]}:{})});
+  pages.push({speaker,text,take:currentTake,mode,waitFrames:Math.min(wait,180),...(slot!==null&&expression[slot]!==undefined?{expressionRaw:expression[slot]}:{})});
   wait=0;
  };
  const flush=()=>{
@@ -40,14 +40,16 @@ export function readBasePages(code,variant,take){
    (group.rows[key]??=[]).push(alt?alt[2]:def[1]);continue;
   }
   flush();
+  mode="dialogue";
+  if(mailboxTake!==undefined&&/\bWALK_GRID\(256, 14\)/.test(line))currentTake=mailboxTake;
   if(/\b(?:MSG_VAR\(2, PARTNER_TALK_KIND, 1\)|ASK3_VAR\(.*PARTNER_TALK_KIND\))/.test(line)){group={rows:{}};continue;}
   const pose=line.match(/\bPORTRAIT(?:_REP)?\((?:[^,]+,\s*)?(0x[0-9a-f]+),\s*(0x[0-9a-f]+)\)/i);
   if(pose)expression[Number(pose[1])]=Number(pose[2]);
   const w=line.match(/\bWAIT\((\d+)\)/);if(w){wait+=Number(w[1]);continue;}
   const direct=line.match(/\b(MSG_NPC|MSG_QUIET|MSG_ON_BG_AUTO)\(([-\d]+),\s*_\("((?:\\.|[^"\\])*)"\)\)/);
   const plain=line.match(/\b(MSG_INSTANT|MSG_LETTER|MSG_OVERHEARD)\(_\("((?:\\.|[^"\\])*)"\)\)/);
-  if(direct){const speaker=direct[1]==="MSG_ON_BG_AUTO"?"narrator":direct[1]==="MSG_QUIET"?"hero":({"0":"hero","1":"guide"})[direct[2]]??"narrator";push(speaker,direct[3]);}
-  else if(plain)push(plain[1]==="MSG_LETTER"?"magnemite":plain[1]==="MSG_OVERHEARD"?"pelipper":"narrator",plain[2]);
+  if(direct){if(direct[1]==="MSG_ON_BG_AUTO")mode="dark";else if(direct[1]==="MSG_QUIET")mode="thought";const speaker=direct[1]==="MSG_ON_BG_AUTO"?"narrator":direct[1]==="MSG_QUIET"?"hero":({"0":"hero","1":"guide"})[direct[2]]??"narrator";push(speaker,direct[3]);}
+  else if(plain){mode=plain[1]==="MSG_LETTER"?"letter":plain[1]==="MSG_INSTANT"?"notice":"overheard";push(plain[1]==="MSG_LETTER"?"magnemite":plain[1]==="MSG_OVERHEARD"?"pelipper":"narrator",plain[2]);}
  }
  flush();return pages;
 }
@@ -74,7 +76,8 @@ export function compileBase(outside,inside){
  const [morningBefore,morningPelipper]=split(morning,"    MSG_OVERHEARD(");
  const [letterBefore,letterBranch]=split(letter,"  LABEL(4)");
  const [letterReject,letterAccept]=split(letterBranch,"  LABEL(3)");
- const variants={},choices={};
+ const reminder=block(outside,"s_gs9_g19_s0_lives0_dlg2");
+ const variants={},choices={},mailbox={};
  for(const v of [1,2,3]){
   const pages={
    3:readBasePages(arrivalBefore,v,0),
@@ -82,8 +85,8 @@ export function compileBase(outside,inside){
    5:readBasePages(afterName,v,2),
    6:readBasePages(night,v,0),
    7:readBasePages(dawn,v,1),
-   8:readBasePages(morningBefore,v,0),
-   9:readBasePages(morningPelipper,v,1),
+   8:readBasePages(morningBefore,v,0,{mailboxTake:1}),
+   9:readBasePages(morningPelipper,v,2),
    10:readBasePages(letterBefore+"\n"+letterAccept,v,2)
   };
   if(Object.values(pages).some(p=>!p.length||p.length>80))throw Error("Incomplete base checkpoint");
@@ -96,9 +99,12 @@ export function compileBase(outside,inside){
    10:{at:letterPrompt.length-1,labels:readChoiceLabels(letterBefore,3,4),reject:rejectedLetter,repeatLabels:readChoiceLabels(letterReject,3,4)}
   };
   if(Object.entries(choices[v]).some(([step,c])=>c.at<0||c.at>=pages[step].length-1||!c.reject.length))throw Error("Invalid choice boundaries");
+  const reminderPages=readBasePages(reminder,v,0);
+  if(reminderPages.length!==2)throw Error("Unexpected mailbox reminder");
+  mailbox[v]=reminderPages;
   variants[v]=pages;
  }
- return {version:2,scene:"first-base-morning",sourceCommit:REF,timingVerified:false,choicePath:"interactive",variants,choices};
+ return {version:3,scene:"first-base-morning",sourceCommit:REF,timingVerified:false,choicePath:"interactive",variants,choices,mailbox};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??fileURLToPath(new URL("./reference/pmd-red",import.meta.url)));

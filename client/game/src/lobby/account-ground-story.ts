@@ -31,7 +31,7 @@ export function fitAccountGroundCamera(viewWidth:number,viewHeight:number,dpr:nu
 const point=(id:number,x:number,y:number,row:number,halfX=true,fromY?:number):Actor=>({id,x:x*8+(halfX?4:0),y:y*8+4,row,...(fromY===undefined?{}:{fromY:fromY*8+4})});
 /** Source station coordinates: GS178 g3, GS9 g17/g18/g20, GS12 g2/g3.
  * These are representative poses, not an interpreter of the original scripts. */
-export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base",take:number,hero:number,partner:number):Shot|null{
+export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter",take:number,hero:number,partner:number):Shot|null{
  if(beat==="tiny-woods-defeat")return {map:"reunion",cx:216,cy:188,actors:[
   ...(take===2?[{...point(hero,6,24,6,true),fromX:200},{...point(partner,9,24,6,true),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
  if(beat==="rescue-celebration")return {map:"reunion",cx:216,cy:188,actors:[
@@ -52,9 +52,14 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
    point(hero,23,20,take===2?0:4,false),point(partner,27,20,take===2?0:4,false),
    floating(26,15,0,true),floating(29,17,0,false),floating(23,15,0,true),floating(21,17,0,false)]};
  }
- if(beat==="magnemite-briefing")return {map:"outside",cx:276,cy:280,actors:[
-  point(hero,34,36,2),point(partner,37,36,6),
-  ...(take===1?[point(279,38,32,0,true,13)]:take===2?[{...point(279,38,32,4),toY:13*8+4}]:[])]};
+ // GS9 g18 initial positions, links 13/14, and Pelipper link 3.
+ if(beat==="magnemite-briefing"){
+  if(take===0)return {map:"outside",cx:276,cy:252,actors:[point(hero,34,28,0),point(partner,34,31,4)]};
+  if(take===1)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4)]};
+  return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,0),y:280,fromX:432}]};
+ }
+ // GS9 g20 player and partner placements, partner at link 16.
+ if(beat==="magnemite-letter")return {map:"outside",cx:264,cy:280,actors:[point(hero,31,36,4),point(partner,34,34,0)]};
  return null;
 }
 interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:number;durations:number[]}
@@ -64,7 +69,7 @@ export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
 export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
-export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
+export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
  const ctx=canvas.getContext("2d"),win=doc.defaultView!;
  canvas.width=WIDTH;canvas.height=HEIGHT;
  let active=true,generation=0,raf=0;

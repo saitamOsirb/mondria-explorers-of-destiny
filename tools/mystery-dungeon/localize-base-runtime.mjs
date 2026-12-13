@@ -49,7 +49,7 @@ export function buildExactTextIndex(blocks,language){
  return index;
 }
 export function localizeCheckpoint(pkg,step,index){
- const variants={},choices={},missing=[],ambiguous=[];
+ const variants={},choices={},mailbox={},missing=[],ambiguous=[];
  let matched=0;
  function translate(text,where){
   const key=referenceTextKey(text),matches=key&&index.get(key);
@@ -62,14 +62,15 @@ export function localizeCheckpoint(pkg,step,index){
   variants[v]={[step]:pages.map((p,i)=>({...p,text:translate(p.text,v+":page:"+i)}))};
   const choice=pkg.choices?.[v]?.[String(step)];
   choices[v]={};
+  if(step===10&&pkg.mailbox){const reminder=pkg.mailbox[v];if(!Array.isArray(reminder)||reminder.length!==2)throw Error("Invalid mailbox reminder");mailbox[v]=reminder.map((p,i)=>({...p,text:translate(p.text,v+":mailbox:"+i)}));}
   if(choice){
    const labels=(l,kind)=>({accept:translate(l.accept,v+":"+kind+":accept"),reject:translate(l.reject,v+":"+kind+":reject")});
    choices[v][step]={...choice,labels:labels(choice.labels,"first"),repeatLabels:labels(choice.repeatLabels,"repeat"),reject:choice.reject.map((p,i)=>({...p,text:translate(p.text,v+":refusal:"+i)}))};
   }else if(step===4||step===10)throw Error("Missing English choice "+step);
  }
- return {matched,missing,ambiguous,package:missing.length||ambiguous.length?null:{...pkg,variants,choices,checkpoint:step}};
+ return {matched,missing,ambiguous,package:missing.length||ambiguous.length?null:{...pkg,variants,choices,mailbox,checkpoint:step}};
 }
-function sceneBlocks(rom,probe){
+export function sceneBlocks(rom,probe){
  const out={exterior:[],interior:[]};
  const seen=new Set();
  for(const scene of probe.scenes){
@@ -99,7 +100,7 @@ async function main(){
  if(rom.toString("ascii",0xac,0xb0)!=="B24P"||createHash("md5").update(rom).digest("hex")!==MD5)throw Error("Verified B24P01 ROM required");
  const folder=fileURLToPath(new URL("../../client/public/dungeon/story-local/",import.meta.url));
  const pkg=JSON.parse(await readFile(join(folder,"base.json"),"utf8"));
- if(pkg.version!==2||pkg.scene!=="first-base-morning"||pkg.choicePath!=="interactive"||pkg.timingVerified!==false)throw Error("Run gba:base:install-local first");
+ if(pkg.version!==3||pkg.scene!=="first-base-morning"||pkg.choicePath!=="interactive"||pkg.timingVerified!==false)throw Error("Run gba:base:install-local first");
  const targets=POST_RESCUE_TARGETS.filter(t=>t.label!=="reunion");
  const probe=postRescueProbe(rom,extractGroundNavigation(rom),{selectedTargets:targets,scanReunion:false});
  const blocks=sceneBlocks(rom,probe);

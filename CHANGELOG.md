@@ -1,3 +1,9 @@
+## 2026-12-13 — Secuencia original de la primera mañana
+
+- Los checkpoints 3–10 en idiomas originales no pueden progresar mediante resúmenes inventados cuando falta el paquete local; muestran diagnóstico y conservan el checkpoint.
+- Paquete v3 conserva modo de narración oscura, carta, pensamiento, aviso y conversación, separa los mensajes internos y evita reiniciar la misma toma al avanzar texto. Posiciones de primera mañana, buzón y carta derivadas de GS9 g18/g20.
+- Instalador conjunto `gba:story:install` y comprobación de cobertura española. Se extrae también el recordatorio GS9 g19 para conectar la interacción del buzón.
+
 ## 2026-12-13 — Corrección de referencia de catálogos GBA
 
 - El instalador valida la revisión `69fd3c11cb8d90fc727984344ef5f3e90226f2c8` utilizada por los extractores de mecánicas, en lugar de la revisión de referencia narrativa.
