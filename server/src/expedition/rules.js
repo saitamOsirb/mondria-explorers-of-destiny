@@ -2410,7 +2410,7 @@ var rules = (() => {
     const ids = new Set(visible.map((t) => t.id)), candidates = [];
     for (let slot = 0; slot < input.slots.length; slot++) {
       const moveSlot = input.slots[slot];
-      if (moveSlot.pp <= 0)
+      if (moveSlot.pp <= 0 || input.disabledMoveIds?.includes(moveSlot.moveId))
         continue;
       const charge = redChargeProfile(moveSlot.moveId);
       const terrain = charge ? (_a = input.chargeTerrainFor) == null ? void 0 : _a.call(input, moveSlot.moveId) : void 0;
@@ -2913,7 +2913,7 @@ var rules = (() => {
     const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId) };
     const targets = enemies.map((e) => targetFrom(e, red, context));
     const input = { actorId: "story-companion", catalog: context.moves, slots: learning.slots, floor: run.floor, actor, targets, wallAttacker: !!context.wallActorsEnabled && redWallCombatAllowed(run.floor, (_a = context.terrainMovement) == null ? void 0 : _a.byPmd(profile2.pmdId)), allies: [hero, ...allies], protectedIds, ...forcedDirection ? { forcedDirection } : {}, companion: { ...hero, ...run.redHeroOffense, id: hero.individualId }, hasSpeed: !!context.speedClockEnabled, speedAllies: [{ ...hero, ...run.redHeroConditions, id: hero.individualId }], waterSport };
-    const choice = chooseRedCompanionMove({ ...input, roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
+    const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
     if (!choice)
       return void 0;
     const execution = executeRedMove({ ...input, slot: choice.slot, dx: choice.dx, dy: choice.dy, roll: (kind, id, upper) => redPilotRoll(run, kind, JSON.stringify(["story-companion", id]), upper) });
@@ -2982,7 +2982,7 @@ var rules = (() => {
           hasWeights,
           hasSpeed: !!context.speedClockEnabled
         });
-        pilot = { ...pilot, companionLearning: { speciesId: companion.speciesId, ...learned.state } };
+        pilot = { ...pilot, companionLearning: { speciesId: companion.speciesId, ...learned.state, disabledMoveIds: old ? companionDisabledMoves(old).filter(id=>learned.state.slots.some(s=>s.moveId===id)) : [] } };
         events.push(...learned.changes.map((c) => learningEvent("companion", c)));
       }
     }
@@ -4483,6 +4483,11 @@ var rules = (() => {
   }
   // Learning is an authenticated revision-changing menu decision, not a
   // dungeon turn. The source queue policy is deterministic Mondria adaptation.
+  function companionDisabledMoves(learning) {
+    const disabled=learning.disabledMoveIds??[];
+    if(!Array.isArray(disabled)||disabled.length>4||new Set(disabled).size!==disabled.length||disabled.some(id=>!learning.slots.some(s=>s.moveId===id)))throw Error("invalid-red-ai-disabled");
+    return disabled;
+  }
   function campaignLearningState(run, role) {
     const pilot=run.redMovePilot;
     if(!pilot)return;
@@ -4500,7 +4505,8 @@ var rules = (() => {
       const {state}=entry;
       validateRedLearning(context.moves,state,true);
       const id=state.pending[0];
-      rows.push({role,slots:state.slots.map(s=>({...displayMove(context,s.moveId,s.pp,s.maxPp),moveId:s.moveId})),
+      const disabled=role==="companion"?companionDisabledMoves(run.redMovePilot.companionLearning):[];
+      rows.push({role,slots:state.slots.map(s=>({...displayMove(context,s.moveId,s.pp,s.maxPp),moveId:s.moveId,...role==="companion"?{enabled:!disabled.includes(s.moveId)}:{}})),
         pendingCount:state.pending.length,deferredCount:state.deferred.length,
         ...(id!==void 0&&redCanEquip(context.moves,id,true)?{offer:{moveId:id,...displayMove(context,id,context.moves.move(id).basePP,context.moves.move(id).basePP)}}:{})});
     }
@@ -4518,9 +4524,20 @@ var rules = (() => {
     if(!decision.accepted)return fail(run,"invalid");
     const state=decision.state,pilot=run.redMovePilot;
     const updated=action.role==="hero"?applyHeroLearning(run.hero,pilot,state,context):
-      {hero:run.hero,pilot:{...pilot,companionLearning:{speciesId:entry.actor.speciesId,...state}}};
+      {hero:run.hero,pilot:{...pilot,companionLearning:{speciesId:entry.actor.speciesId,...state,disabledMoveIds:companionDisabledMoves(pilot.companionLearning).filter(id=>state.slots.some(s=>s.moveId===id))}}};
     return {accepted:true,run:{...run,hero:updated.hero,redMovePilot:updated.pilot,revision:run.revision+1},
       events:[{type:"move-learning",role:action.role,moveId:action.moveId,outcome:action.replaceSlot<0?"declined":"replaced"}]};
+  }
+  function setCampaignCompanionMove(run,action,context) {
+    if(action.expectedRevision!==run.revision)return fail(run,"stale");
+    if(run.status!=="active"||pendingDungeonEncounter(run)||!context)return fail(run,"blocked");
+    const learning=run.redMovePilot?.companionLearning;
+    if(!learning||typeof action.enabled!=="boolean"||!Number.isInteger(action.moveId))return fail(run,"invalid");
+    validateRedLearning(context.moves,learning,true);
+    const result=JSON.parse(nativeRedSetAIEnabled(JSON.stringify(learning.slots),JSON.stringify(companionDisabledMoves(learning)),action.moveId,action.enabled));
+    if(!result.accepted)return fail(run,"invalid");
+    const next={...run,revision:run.revision+1,redMovePilot:{...run.redMovePilot,companionLearning:{...learning,disabledMoveIds:result.disabled}}};
+    return {accepted:true,run:next,events:[{type:"companion-move-enabled",moveId:action.moveId,enabled:action.enabled}]};
   }
   function campaignExpeditionView(run) {
     const view=projectDungeonClientView(run);
@@ -4539,7 +4556,7 @@ var rules = (() => {
       const next = { ...run, status: "abandoned", revision: run.revision + 1 };
       return { run: next, event: { version: 1, kind: "abandon", requestId, status: "abandoned", revision: next.revision } };
     }
-    const result = command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
+    const result = command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
     return { run: result.run, event: {
       version: 1,
       kind: "turn",
