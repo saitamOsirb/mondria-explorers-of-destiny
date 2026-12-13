@@ -40,6 +40,7 @@
     "gba:thunderwave:install-local": "node tools/mystery-dungeon/compile-thunderwave-runtime.mjs",
     "gba:base:localize": "node tools/mystery-dungeon/localize-base-runtime.mjs",
     "test:gba:base-localization": "node --test tools/mystery-dungeon/localize-base-runtime.test.mjs",
-    "gba:mt-steel:publish-audio": "node tools/mystery-dungeon/publish-mt-steel-audio.mjs"
+    "gba:mt-steel:publish-audio": "node tools/mystery-dungeon/publish-mt-steel-audio.mjs",
+    "gba:catalogs:install": "node tools/mystery-dungeon/install-red-catalogs.mjs"
   }
 }

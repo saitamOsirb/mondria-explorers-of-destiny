@@ -122,6 +122,33 @@ try {
             [Environment]::SetEnvironmentVariable($key, $serverValues[$key], 'Process')
         }
     }
+    # Auto-discover the complete local GBA catalog set only when no explicit
+    # catalog configuration was supplied. Preserve explicit paths and empty
+    # opt-outs; never silently combine catalogs from different ROMs.
+    $catalogFiles = @{
+        'MONDRIA_PMD_SPECIES_JSON' = 'species.json'
+        'MONDRIA_PMD_MOVES_JSON' = 'moves.json'
+        'MONDRIA_PMD_MOVEMENT_JSON' = 'movement.json'
+        'MONDRIA_PMD_COMBAT_TYPES_JSON' = 'combat-types.json'
+        'MONDRIA_PMD_COMBAT_WEIGHTS_JSON' = 'combat-weights.json'
+    }
+    $catalogDir = Join-Path $PSScriptRoot 'tools/mystery-dungeon/local-rom-assets/red-rescue-extraction/progression'
+    $explicitCatalog = $false
+    $completeCatalog = $true
+    foreach ($key in $catalogFiles.Keys) {
+        if ($null -ne $saved[$key] -or $serverValues.ContainsKey($key)) { $explicitCatalog = $true }
+        if (-not (Test-Path -LiteralPath (Join-Path $catalogDir $catalogFiles[$key]) -PathType Leaf)) { $completeCatalog = $false }
+    }
+    if (-not $explicitCatalog) {
+        if ($completeCatalog) {
+            foreach ($key in $catalogFiles.Keys) {
+                [Environment]::SetEnvironmentVariable($key, (Join-Path $catalogDir $catalogFiles[$key]), 'Process')
+            }
+            Write-Host 'Local GBA catalogs: complete set discovered.' -ForegroundColor Cyan
+        } else {
+            Write-Warning 'GBA catalogs incomplete. Run npm run gba:catalogs:install -- --rom <your local ROM>. Legacy progression remains available.'
+        }
+    }
     $env:GOOGLE_CLIENT_ID = $serverId
     if (-not $env:MONDRIA_EXPLORERS_DATABASE_URL) {
         if (-not (Test-NetConnection 127.0.0.1 -Port $PgPort -InformationLevel Quiet -WarningAction SilentlyContinue)) {

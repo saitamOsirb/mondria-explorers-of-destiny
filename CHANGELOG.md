@@ -1,3 +1,9 @@
+## 2026-12-13 — Instalación conjunta de catálogos GBA
+
+- `gba:catalogs:install` prepara especies, movimientos, desplazamiento, tipos y pesos desde la ROM local y referencia fijada, conserva catálogos existentes y comprueba hashes y procedencia.
+- El arranque Windows autodetecta el conjunto local completo cuando no hay variables explícitas. Los archivos privados no se publican.
+- La progresión nativa se admite para partidas nuevas; las existentes mantienen su modelo y digest. Configurar los cinco archivos no habilita por sí solo todos los pilotos de combate/movimiento.
+
 ## 2026-12-13 — Publicación selectiva del audio optimizado de Monte Acero
 
 - Instalación local confirmada (6/6 pruebas del índice); pista 120 disponible y verificada por manifiesto.
