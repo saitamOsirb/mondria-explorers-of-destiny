@@ -1,3 +1,9 @@
+## 2026-12-13 — Unificar la interfaz del refugio con el juego
+
+- El refugio utiliza el atlas WebP del gremio y la hoja de estilos compartida para sus controles, sin botones HTML grises ni estilos incrustados en la vista.
+- HUD con ubicación, equipo y saldo; accesos agrupados, interacción contextual y glifos de teclado/mando configurables. Diseño adaptable con zonas seguras y controles táctiles.
+- Los diálogos ocultan el HUD y conservan su ventana original. Sin cambios de mapa, cámara, reglas, guardados ni servidor Go. Build y validación visual local pendientes.
+
 ## 2026-12-13 — Recuperación del motor GBA: progresión nativa Go
 
 - Catálogo de especies, cálculo de EXP, curvas por especie, crecimiento y umbrales pasan a Go; el reductor productivo los consume mediante el puente transitorio y comparte un catálogo inmutable por proceso.

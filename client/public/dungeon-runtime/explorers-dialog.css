@@ -219,3 +219,86 @@ html.explorers-guild-controls #hud .partner{padding-top:5px;margin-top:2px}
  html.explorers-guild-controls #hud .partner .pmd-portrait{--portrait-size:26px}
  html.explorers-guild-controls #hud .meter{height:7px;margin:2px 0 3px}
 }
+
+
+/* Account refuge: same guild atlas and compact plaques as the dungeon runtime.
+ * Keep this HUD scoped to the ground view; the map and camera remain untouched. */
+[data-account-refuge]{
+ --refuge-atlas:url("/ui/mystery-dungeon/dialog/explorers-dialog-atlas.webp");
+ --refuge-edge:clamp(8px,1.3vw,20px);
+ position:absolute;inset:0;overflow:hidden;isolation:isolate;
+ background:#101c15;color:#fff0bb;outline:none;
+ font:700 clamp(12px,1.05vw,16px)/1.35 "Lucida Console",Consolas,monospace;
+}
+[data-account-refuge] canvas{position:absolute;display:block;image-rendering:pixelated}
+[data-account-refuge] .refuge-top,
+[data-account-refuge] .refuge-bottom{
+ position:absolute;z-index:1;
+ left:max(var(--refuge-edge),env(safe-area-inset-left));
+ right:max(var(--refuge-edge),env(safe-area-inset-right));
+ display:flex;justify-content:space-between;gap:12px;pointer-events:none;
+}
+[data-account-refuge] .refuge-top{top:max(var(--refuge-edge),env(safe-area-inset-top));align-items:flex-start}
+[data-account-refuge] .refuge-bottom{bottom:max(var(--refuge-edge),env(safe-area-inset-bottom));align-items:flex-end}
+[data-account-refuge] .refuge-toolbar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;min-width:0;max-width:70%}
+[data-account-refuge] .refuge-label,
+[data-account-refuge] .refuge-hint{
+ box-sizing:border-box;background:#294b38;border:3px double #d4ae61;
+ box-shadow:inset 0 0 0 1px #182e25,0 3px 0 #182e25b3;
+ color:#fff0bb;text-shadow:1px 2px #182e25;overflow-wrap:anywhere;
+}
+[data-account-refuge] .refuge-label{
+ display:grid;gap:5px;width:max-content;max-width:min(340px,42%);
+ min-width:0;padding:9px 15px 11px;
+}
+[data-account-refuge] .refuge-location{font-size:.83em;color:#e7ca87}
+[data-account-refuge] .refuge-team{font-size:1.08em;line-height:1.35}
+[data-account-refuge] .refuge-money{font-size:.9em;color:#ffe29a;border-top:1px solid #b99a5e80;padding-top:5px}
+[data-account-refuge] button.refuge-control{
+ box-sizing:border-box;pointer-events:auto;appearance:none;cursor:pointer;
+ min-height:42px;padding:8px 16px;max-width:100%;
+ color:#fff0bb;text-shadow:1px 2px #182e25;font:inherit;
+ border:0;border-radius:0;box-shadow:none;background-color:#315640;
+ background-image:var(--refuge-atlas);background-size:266.666667% 1163.636364%;
+ background-position:12.5% 39.316239%;background-repeat:no-repeat;
+ image-rendering:pixelated;overflow-wrap:anywhere;
+}
+[data-account-refuge] button.refuge-control:not(:disabled):hover,
+[data-account-refuge] button.refuge-control:not(:disabled):active{filter:brightness(1.18)}
+[data-account-refuge] button.refuge-control:focus-visible{outline:2px dashed #fff0bb;outline-offset:2px}
+[data-account-refuge] button.refuge-control:disabled{opacity:.65;cursor:default}
+[data-account-refuge] .refuge-pad{display:grid;flex:none;grid-template-columns:repeat(3,44px);gap:3px;touch-action:none}
+[data-account-refuge] .refuge-pad button{min-height:44px;padding:0;font-size:20px;touch-action:none}
+[data-account-refuge] .refuge-pad button:first-child{grid-column:2}
+[data-account-refuge] .refuge-pad button:nth-child(2){grid-column:1;grid-row:2}
+[data-account-refuge] .refuge-pad button:nth-child(3){grid-column:2;grid-row:2}
+[data-account-refuge] .refuge-pad button:nth-child(4){grid-column:3;grid-row:2}
+[data-account-refuge] .refuge-context{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;max-width:min(520px,calc(100% - 150px))}
+[data-account-refuge] .refuge-hint{padding:8px 12px;min-width:0;line-height:1.4;text-align:center}
+[data-account-refuge] .refuge-interact{flex:none;display:flex;align-items:center;justify-content:center;gap:5px}
+[data-account-refuge] .refuge-interact kbd{font-family:inherit;background:#f1dda9;color:#49331f;text-shadow:none;border-color:#a77a3e;border-radius:0}
+[data-account-refuge] .refuge-dialog{position:absolute;z-index:3;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(690px,92%);max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;color:#49331f}
+[data-account-refuge] .refuge-dialog p{line-height:1.5;margin:12px 0;white-space:pre-line}
+[data-account-refuge] .refuge-dialog input{background:#fff1ce;border:2px solid #9c7945;color:#49331f;font:inherit;display:block;box-sizing:border-box;max-width:100%;padding:8px;margin:8px 0}
+[data-account-refuge] .refuge-dialog-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+[data-account-refuge] [hidden]{display:none!important}
+[data-account-refuge] .refuge-top[inert],[data-account-refuge] .refuge-bottom[inert]{visibility:hidden}
+[data-account-refuge] .refuge-night{position:absolute;inset:0;background:#0c1731;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s}
+[data-account-refuge][data-resting="true"] .refuge-night{opacity:.8}
+@media(max-width:700px){
+ [data-account-refuge] .refuge-top{flex-wrap:wrap;gap:6px}
+ [data-account-refuge] .refuge-label{max-width:100%;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:6px 10px}
+ [data-account-refuge] .refuge-location{grid-column:1/-1}
+ [data-account-refuge] .refuge-money{border:0;padding:0;align-self:center}
+ [data-account-refuge] .refuge-toolbar{max-width:100%;justify-content:flex-start;gap:4px}
+ [data-account-refuge] button.refuge-control{min-height:44px;padding:5px 10px;font-size:12px}
+ [data-account-refuge] .refuge-pad button{padding:0;font-size:19px}
+ [data-account-refuge] .refuge-context{flex-direction:column;align-items:flex-end;gap:5px}
+ [data-account-refuge] .refuge-hint{padding:5px 8px;font-size:11px}
+}
+@media(max-height:420px) and (min-width:701px){
+ [data-account-refuge] .refuge-label{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:5px 10px}
+ [data-account-refuge] .refuge-location{grid-column:1/-1}
+ [data-account-refuge] .refuge-money{border:0;padding:0;align-self:center}
+}
+@media(prefers-reduced-motion:reduce){[data-account-refuge] .refuge-night{transition:none}}
