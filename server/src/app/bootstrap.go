@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/config"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combatdata"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/persistence"
 )
 
@@ -32,11 +33,18 @@ func Run() {
 				if err != nil { log.Fatalf("GBA catalog %s: validation failed: %v", key, err) }
 				log.Printf("GBA catalog %s: validated (native progression, digest %s); legacy saves unchanged", key, catalog.Digest()[:12])
 			} else {
-				log.Printf("GBA catalog %s: configured (gameplay integration pending)", key)
+				if key == "MONDRIA_PMD_MOVEMENT_JSON" { log.Printf("GBA catalog %s: configured (terrain integration pending)", key) } else { log.Printf("GBA catalog %s: configured (combat validation follows for complete set)", key) }
 			}
 		} else {
 			log.Printf("GBA catalog %s: not configured", key)
 		}
+	}
+	if speciesPath, movesPath, typesPath, weightsPath := os.Getenv("MONDRIA_PMD_SPECIES_JSON"), os.Getenv("MONDRIA_PMD_MOVES_JSON"), os.Getenv("MONDRIA_PMD_COMBAT_TYPES_JSON"), os.Getenv("MONDRIA_PMD_COMBAT_WEIGHTS_JSON"); speciesPath != "" && movesPath != "" && typesPath != "" && weightsPath != "" {
+		species, err := progression.Shared(speciesPath)
+		if err != nil { log.Fatal(err) }
+		combat, err := combatdata.Shared(movesPath, typesPath, weightsPath, species)
+		if err != nil { log.Fatalf("GBA combat catalogs: validation failed: %v", err) }
+		log.Printf("GBA combat catalogs: validated (moves %s); original move/AI profile available for new GBA expeditions", combat.Digests()["moves"][:12])
 	}
 	mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
 	ctx := context.Background()
