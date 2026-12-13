@@ -32,3 +32,12 @@ fiel. Falta implementar y verificar ese recorrido, los enemigos por piso,
 objetos, el jefe, el rescate con Magnemite y el regreso. El nuevo recurso local
 de sprites permite intentar extracción Walk directamente de la ROM cuando
 falta PMDO; Idle es una pose estática derivada, no animación certificada.
+
+## Segunda ejecución local
+- Extracción de Walk GBA completada para Dex 50, 74, 304, 95, 337 y 227.
+- Reparador de mapas y metadatos completado.
+- pnpm aislado 10.34.10 y Vite 6.4.6: build exitoso (72 módulos).
+- Audio 120 reportado como ausente. Causa comprobada en código: los dos índices
+  filtraban por una lista que omitía el ID 120, aunque el reparador lo pedía.
+  Se corrige el catálogo y se permite indexar exactamente los IDs solicitados.
+  La presencia del WAV original en el equipo todavía debe confirmarse.

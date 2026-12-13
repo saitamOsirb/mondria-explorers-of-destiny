@@ -1,3 +1,9 @@
+## 2026-12-13 — Corrige descubrimiento de audio 120
+
+- Ambos índices locales WAV/WebM aceptan Monte Acero (ID 120).
+- El exportador pasa sus IDs solicitados al índice, evitando descartar nuevas pistas o validar archivos ajenos a una reparación concreta.
+- Regresión para nombres numéricos, selección explícita y archivos no relacionados. Segunda ejecución local: sprites y build Vite aprobados; audio pendiente de revalidación.
+
 ## 2026-12-13 — Reparación del instalador de Monte Acero
 
 - Ante sprites PMDO ausentes, se intenta decodificación local de Walk GBA y se registra la procedencia, sin inventar animaciones de combate o retratos.

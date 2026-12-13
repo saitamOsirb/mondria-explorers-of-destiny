@@ -6,10 +6,11 @@ import {join} from "node:path";
 export const AWAKENING_AUDIO_IDS=[12,101,10,301,302,303,305,450,466,468,469,470,482];
 export const ACCOUNT_STORY_AUDIO_IDS=[103,1,302,303,305,52,14];
 export async function exportAwakeningAudio({audio,webmFolder,stage,put,ffmpeg="ffmpeg",legacy=false,includeDungeon=false,ids}){
- const wav=audio?await indexIntroAudio(audio,{requireIntro:false}):new Map();
- let webm=new Map();if(webmFolder)try{webm=await indexWebmAudio(webmFolder);}catch(e){if(e.code!=="ENOENT")throw e;}
+ const requested=new Set(ids??[...AWAKENING_AUDIO_IDS,...(includeDungeon?[...ACCOUNT_STORY_AUDIO_IDS,...Object.values(DUNGEON_CUES)]:[])]);
+ const wav=audio?await indexIntroAudio(audio,{requireIntro:false,ids:requested}):new Map();
+ let webm=new Map();if(webmFolder)try{webm=await indexWebmAudio(webmFolder,{ids:requested});}catch(e){if(e.code!=="ENOENT")throw e;}
  const formats={},missing=[];
- for(const id of new Set(ids??[...AWAKENING_AUDIO_IDS,...(includeDungeon?[...ACCOUNT_STORY_AUDIO_IDS,...Object.values(DUNGEON_CUES)]:[])])){
+ for(const id of requested){
   const source=wav.get(id)??webm.get(id);if(!source){missing.push(id);continue;}
   const kind=[1,11,12,101,103,10,14,120,125].includes(id)?"bgm":"sfx";
   for(const ext of legacy?["webm","mp3"]:["webm"]){

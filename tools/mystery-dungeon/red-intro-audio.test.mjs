@@ -44,3 +44,23 @@ test("WebM local index accepts only selected numbered EBML files",async()=>{
   await assert.rejects(indexWebmAudio(dir),/Invalid WebM/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test("Mt. Steel song 120 is discoverable as WAV and WebM; explicit requests are isolated",async()=>{
+ const {indexWebmAudio}=await import("./red-intro-audio.mjs");
+ const dir=await mkdtemp(join(tmpdir(),"mondria-mt-steel-audio-"));
+ try{
+  const wav=Buffer.alloc(44);wav.write("RIFF",0);wav.write("WAVE",8);
+  const webm=Buffer.alloc(64);webm.writeUInt32BE(0x1a45dfa3);
+  await writeFile(join(dir,"120 - 0120.wav"),wav);
+  await writeFile(join(dir,"120.webm"),webm);
+  assert.equal((await indexIntroAudio(dir,{requireIntro:false})).get(120).name,"120 - 0120.wav");
+  assert.equal((await indexWebmAudio(dir)).get(120).name,"120.webm");
+  await writeFile(join(dir,"999.wav"),wav);
+  await writeFile(join(dir,"999.webm"),webm);
+  await writeFile(join(dir,"12.wav"),"invalid unrelated file");
+  await writeFile(join(dir,"12.webm"),"invalid unrelated file");
+  const ids=new Set([120,999]);
+  assert.deepEqual([...((await indexIntroAudio(dir,{requireIntro:false,ids})).keys())].sort((a,b)=>a-b),[120,999]);
+  assert.deepEqual([...((await indexWebmAudio(dir,{ids})).keys())].sort((a,b)=>a-b),[120,999]);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

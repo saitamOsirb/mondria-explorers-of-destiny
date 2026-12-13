@@ -10,20 +10,20 @@ export const INTRO_AUDIO = Object.freeze({
 });
 const IDS=new Set(Object.values(INTRO_AUDIO));
 import {DUNGEON_CUES} from "./red-tiny-woods-combat.mjs";
-export const SCENE_AUDIO_IDS=new Set([...IDS,1,10,14,101,103,125,450,457,463,465,466,468,469,470,482,503,505,...Object.values(DUNGEON_CUES)]);
+export const SCENE_AUDIO_IDS=new Set([...IDS,1,10,14,101,103,120,125,450,457,463,465,466,468,469,470,482,503,505,...Object.values(DUNGEON_CUES)]);
 export function wavSongId(name){
   const match=/^(\d{1,4})(?:\s*-\s*(\d{1,4}))?\.wav$/i.exec(name);
   if(!match)return null;
   const id=Number(match[1]);
   return match[2]!==undefined&&Number(match[2])!==id?null:id;
 }
-export async function indexIntroAudio(folder,{requireIntro=true}={}){
+export async function indexIntroAudio(folder,{requireIntro=true,ids=SCENE_AUDIO_IDS}={}){
   const root=resolve(folder), entries=await readdir(root,{withFileTypes:true});
   const files=new Map();
   for(const entry of entries){
     if(!entry.isFile())continue;
     const id=wavSongId(entry.name);
-    if(!SCENE_AUDIO_IDS.has(id))continue;
+    if(!ids.has(id))continue;
     if(files.has(id))throw Error("Duplicate WAV for original song "+id);
     const path=join(root,entry.name),handle=await open(path,"r");
     try{
@@ -62,7 +62,7 @@ export function serveIntroWav(req,res,file){
   res.on("close",()=>stream.destroy());
 }
 
-export async function indexWebmAudio(folder){
+export async function indexWebmAudio(folder,{ids=SCENE_AUDIO_IDS}={}){
  const root=resolve(folder),files=new Map();
  for(const entry of await readdir(root,{withFileTypes:true})){
   if(!entry.isFile())continue;
