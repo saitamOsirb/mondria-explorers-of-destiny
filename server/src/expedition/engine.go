@@ -82,7 +82,7 @@ func New() *Engine {
 		if red == nil {
 			path := catalogs["MONDRIA_PMD_SPECIES_JSON"]
 			if path == "" { panic(vm.NewTypeError("missing-red-catalog")) }
-			loaded, err := progression.Load(path)
+			loaded, err := progression.Shared(path)
 			if err != nil { panic(vm.NewGoError(err)) }
 			red = loaded
 		}
@@ -90,7 +90,7 @@ func New() *Engine {
 	}
 	vm.Set("nativeRedCatalogDigest", func() string { return getRed().Digest() })
 	vm.Set("nativeRedSpecies", func(id int, byDex bool) string {
-		p, err := getRed().Species(id, byDex)
+		p, err := getRed().Metadata(id, byDex)
 		if err != nil { panic(vm.NewGoError(err)) }
 		return encodeJSON(p)
 	})
