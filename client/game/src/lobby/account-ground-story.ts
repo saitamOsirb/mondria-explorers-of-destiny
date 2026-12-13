@@ -1,4 +1,4 @@
-import {reunionPose,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
+import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
@@ -122,7 +122,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     ctx!.drawImage(bg,left,top,width,height,0,0,width,height);
     const progress=Math.min(1,elapsed/1300);
     const phase=playback?Math.min(playback.window.to,playback.window.from+(reduced?4096:elapsed*60/1000)):0;
-    if(playback)for(const [i,e] of playback.timeline.events.entries())if(e.kind==="sound"&&e.phase>=playback.window.from&&e.phase<=phase&&!emitted.has(i)){emitted.add(i);playback.cue(e.id!);}
+    if(playback)for(const e of reunionSoundEvents(playback.timeline,playback.window.from,phase,playback.window.from===0))if(!emitted.has(e.index)){emitted.add(e.index);playback.cue(e.id);}
     const roles:ReunionRole[]=["hero","guide","butterfree","caterpie"];
     const positions=actors.map((entry,i)=>{
      const position=playback?reunionPose(playback.timeline,roles[i]!,{...entry.actor,visible:true,walking:false},phase):{...accountActorPosition(entry.actor,progress),row:entry.actor.row};

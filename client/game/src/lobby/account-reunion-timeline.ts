@@ -1,7 +1,7 @@
 // Replay a bounded presentation projection, not native script execution.
 // Coordinates and phase-to-ms mapping remain explicitly provisional.
 export type ReunionRole="hero"|"guide"|"butterfree"|"caterpie";
-export type ReunionEvent={phase:number;kind:"hide"|"direction"|"move"|"relative"|"sound";role?:ReunionRole;row?:number;end?:number;x?:number;dx?:number;dy?:number;id?:number};
+export type ReunionEvent={phase:number;kind:"hide"|"direction"|"move"|"relative"|"sound"|"face-link";role?:ReunionRole;row?:number;end?:number;x?:number;dx?:number;dy?:number;id?:number};
 export type ReunionTimeline={phases:number;messages:number[];events:ReunionEvent[]};
 export type ReunionPose={x:number;y:number;row:number;visible:boolean;walking:boolean};
 const roles=["hero","guide","butterfree","caterpie"];
@@ -16,6 +16,7 @@ export function validateReunionTimeline(value:unknown):ReunionTimeline{
   if(!roles.includes(e.role!))throw Error("Invalid actor");
   if(e.kind==="hide")continue;
   if(e.kind==="direction"){if(!Number.isInteger(e.row)||e.row!<0||e.row!>7)throw Error("Invalid direction");continue;}
+  if(e.kind==="face-link"){if(!Number.isFinite(e.x)||Math.abs(e.x!)>4096)throw Error("Invalid facing link");continue;}
   if(e.kind!=="move"&&e.kind!=="relative")throw Error("Invalid operation");
   if(!Number.isInteger(e.end)||e.end!<e.phase||e.end!>=t.phases)throw Error("Invalid motion duration");
   if(e.kind==="move"? !Number.isFinite(e.x)||Math.abs(e.x!)>4096:![e.dx,e.dy].every(n=>Number.isFinite(n)&&Math.abs(n!)<=4096))throw Error("Invalid motion");
@@ -29,6 +30,7 @@ export function reunionPose(t:ReunionTimeline,role:ReunionRole,initial:ReunionPo
   if(e.role!==role)continue;
   if(e.kind==="hide"){p.visible=false;continue;}
   if(e.kind==="direction"){p.row=e.row!;continue;}
+  if(e.kind==="face-link"){if(e.x!==p.x)p.row=e.x!>p.x?2:6;continue;}
   if(e.kind==="move"||e.kind==="relative"){
    const dx=e.kind==="move"?e.x!-p.x:e.dx!,dy=e.kind==="move"?0:e.dy!;
    const progress=e.end===e.phase?1:Math.max(0,Math.min(1,(phase-e.phase)/(e.end!-e.phase)));
@@ -41,4 +43,12 @@ export function reunionPose(t:ReunionTimeline,role:ReunionRole,initial:ReunionPo
 export function reunionMessageWindow(t:ReunionTimeline,index:number){
  if(!Number.isInteger(index)||index<0||index>=19)throw Error("Invalid message index");
  return {from:index===0?0:t.messages[index-1]!,to:t.messages[index]!};
+}
+
+/** Final window must run after the last textbox is acknowledged. */
+export function reunionClosingWindow(t:ReunionTimeline){
+ return {from:t.messages[18]!,to:t.phases-1};
+}
+export function reunionSoundEvents(t:ReunionTimeline,from:number,to:number,includeStart:boolean){
+ return t.events.flatMap((e,index)=>e.kind==="sound"&&(includeStart?e.phase>=from:e.phase>from)&&e.phase<=to?[{index,id:e.id!}]:[]);
 }

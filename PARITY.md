@@ -61,3 +61,7 @@ El servidor impide saltar el checkpoint de nombramiento del equipo (commit 455f5
 ## Corte 5 — proyección concurrente parcial en runtime
 
 El paquete local añade timelines por variante, con fases de mensajes, movimientos relativos, enlaces X conservando Y, orientación absoluta, borrado de actores y cues 450/457/470. El renderer productivo consume las ventanas de mensajes y mantiene el contrato de checkpoints. Las fases se proyectan a 60/s como hipótesis; no es un intérprete nativo. Faltan rotaciones indirectas, retratos, efectos, cola de audio concurrente, recompensas autoritativas, tramo posterior al último mensaje, variante por especie y validación de anclajes. Los cinco idiomas se exportan. Pruebas y ejecución B24P pendientes para este corte.
+
+## Corte 6 — cierre de reunión y canales de audio
+
+El consumidor productivo ejecuta la ventana final tras confirmar el mensaje 19 y solo solicita el checkpoint al terminar. Se añaden rotaciones hacia enlaces X, canales de SFX independientes por ID y exclusión de duplicados en límites de fase. La selección de variante sigue en 0, no hay servicios de recompensas ni expresiones completas; los tiempos del replay son hipótesis. Pruebas y ejecución real B24P pendientes.

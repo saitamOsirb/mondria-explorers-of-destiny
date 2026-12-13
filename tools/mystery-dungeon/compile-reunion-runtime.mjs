@@ -45,6 +45,11 @@ export function compileReunionTimeline(plan){
   if(e.kind==="deleted"&&role)events.push({phase:e.phase,role,kind:"hide"});
   if(e.operation==="absolute-rotation-request"&&role&&Number.isInteger(e.targetDirectionRaw)&&e.targetDirectionRaw>=0&&e.targetDirectionRaw<8)
    events.push({phase:e.phase,role,kind:"direction",row:e.targetDirectionRaw});
+  if(e.operation==="ground-link-rotation-request"&&role){
+   const x=e.groundLink?.axes?.x?.pixel;
+   if(!Number.isInteger(x)||e.groundLink?.axes?.y?.mode!=="current-axis")throw Error("Invalid rotation link");
+   events.push({phase:e.phase,role,kind:"face-link",x});
+  }
   if(e.operation==="ground-link-walk-request"&&role){
    const x=e.groundLink?.axes?.x?.pixel;
    if(!Number.isInteger(x)||e.groundLink?.axes?.y?.mode!=="current-axis")throw Error("Invalid link");

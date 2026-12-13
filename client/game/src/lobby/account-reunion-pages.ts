@@ -7,7 +7,7 @@ export type ReunionPackage = {version:1;scene:"post-rescue-reunion";timingVerifi
 export function validateReunionPackage(value:unknown):ReunionPackage {
  const p=value as ReunionPackage;
  if(!p||p.version!==1||p.scene!=="post-rescue-reunion"||p.timingVerified!==false)throw Error("Invalid reunion package");
- for(const variant of ["0","1"])for(const language of ["es","en"]){
+ for(const variant of ["0","1"])for(const language of ["es","en",...(p.timelines?["de","fr","it"]:[])]){
   const pages=p.variants?.[variant]?.[language];
   if(!Array.isArray(pages)||pages.length!==19||pages.some((page,i)=>!page||!["hero","guide","butterfree","caterpie"].includes(page.speaker)||typeof page.text!=="string"||page.text.length>4096||page.take!==(i<14?i<7?0:1:2)))throw Error("Invalid reunion pages");
  }

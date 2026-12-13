@@ -8,3 +8,5 @@ const fixture=()=>({scene:"post-rescue-reunion",active:false,timingVerified:fals
  {phase:31,actionId:"actor:54",kind:"deleted"}]});
 test("projection retains native link and deletion",()=>{const t=compileReunionTimeline(fixture());assert.equal(t.messages.length,19);assert.deepEqual(t.events[0],{phase:20,end:30,role:"butterfree",kind:"move",x:416});assert.equal(t.events[2].role,"caterpie");});
 test("rejects incomplete trace",()=>{const f=fixture();f.events.pop();assert.throws(()=>compileReunionTimeline(f));});
+
+test("rotation links remain separate from walk requests",()=>{const f=fixture();f.events.splice(19,0,{phase:19,actionId:"actor:53",operation:"ground-link-rotation-request",groundLink:{axes:{x:{pixel:416},y:{mode:"current-axis"}}}});assert.deepEqual(compileReunionTimeline(f).events[0],{phase:19,role:"butterfree",kind:"face-link",x:416});});

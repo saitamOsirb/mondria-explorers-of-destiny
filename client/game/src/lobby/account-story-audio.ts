@@ -14,6 +14,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
  const bgm:Lane={audio:music,id:null,version:0,failed:false,pending:false,channel:"music",format:"webm"};
  const sfx:Lane={audio:effect,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};
  let active=true;
+ const sceneLanes=new Map<number,Lane>();
  function notify(lane:Lane,kind:AudioStatus["kind"]){if(active&&lane.id!==null)report({kind,id:lane.id,channel:lane.channel});}
  function source(lane:Lane,id:number,format:"webm"|"mp3"){
   ++lane.version;lane.pending=false;lane.failed=false;lane.format=format;lane.id=id;
@@ -56,7 +57,15 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
   ++lane.version;lane.pending=false;lane.failed=false;lane.id=null;
   const a=lane.audio;a.onerror=null;a.pause();a.removeAttribute("src");a.load();
  }
+ function stopSceneCues(){for(const lane of sceneLanes.values())stop(lane);sceneLanes.clear();}
  return {
+  stopSceneCues,
+  sceneCue(id:number){
+   if(!active||effect.volume===0||![450,457,470].includes(id))return;
+   let lane=sceneLanes.get(id);
+   if(!lane){const a=makeAudio();a.preload="auto";a.volume=effect.volume;lane={audio:a,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};sceneLanes.set(id,lane);}
+   source(lane,id,"webm");play(lane);
+  },
   setStep(step:number){
    const wanted=accountStoryMusic(step);
    if(bgm.id!==wanted){
@@ -72,6 +81,6 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
    try{effect.currentTime=0;}catch{/* Not yet seekable. */}
    play(sfx);
   },
-  dispose(){active=false;stop(bgm);stop(sfx);}
+  dispose(){active=false;stopSceneCues();stop(bgm);stop(sfx);}
  };
 }

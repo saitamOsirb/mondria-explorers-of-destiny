@@ -1,3 +1,9 @@
+## 2026-12-13 — Cierre cinematográfico y audio concurrente
+
+- La reunión reproduce la ventana posterior al último mensaje antes de avanzar el checkpoint, sin cambiar guardados.
+- Se proyectan rotaciones hacia enlaces y se separan canales de efectos de escena de los sonidos de interfaz. Se valida el paquete europeo completo y se evita repetir cues en límites de ventanas.
+- Se añade una regresión de rotaciones. La temporización nativa y recompensas siguen pendientes.
+
 ## 2026-12-13 — Proyección temporal de la reunión en campaña
 
 - El compilador incluye fases de mensajes, movimientos, eliminaciones y efectos seleccionados del replay concurrente. Exporta los cinco idiomas europeos.
