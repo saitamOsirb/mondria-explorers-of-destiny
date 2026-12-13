@@ -4,7 +4,7 @@ Cliente web y servidor de Explorers extraídos de `mondria-chronicles` en `dde4d
 
 ## Inicio local (Windows, sin Docker)
 
-Con PostgreSQL nativo, Go y Node instalados, crea una sola vez el rol `explorers` y la base `explorers` con ese propietario. Consulta la [guía y skill de instalación desde cero](.agents/skills/explorers-local-setup/SKILL.md) o el [agente de instalación](.github/agents/explorers-local-setup.agent.md) si aún no existen.
+Con PostgreSQL nativo, Go y Node instalados, reutiliza la base `mondria_explorers` si ya existe. Crea el rol dedicado `explorers` y la base con ese propietario solo si faltan. Si la base existente pertenece a `postgres`, revisa el procedimiento de respaldo y permisos de la guía antes del primer arranque; el servidor aplica migraciones de esquema. Consulta la [guía y skill de instalación desde cero](.agents/skills/explorers-local-setup/SKILL.md) o el [agente de instalación](.github/agents/explorers-local-setup.agent.md) si aún no existen.
 
 Desde la raíz:
 
@@ -20,7 +20,7 @@ Para arrancar con el cliente ya compilado:
 npm run start:fast
 ```
 
-Usa el arranque normal tras cambiar el cliente. El lanzador respeta una cadena de conexión explícita en `MONDRIA_EXPLORERS_DATABASE_URL`; por defecto usa PostgreSQL en 127.0.0.1:5432, base y usuario explorers. No almacena contraseñas ni cambia el PATH global. Para otro puerto local: `npm start -- -PgPort 5433`. Google es opcional: define GOOGLE_CLIENT_ID antes del arranque normal y registra el origen exacto en Google. Para hot reload, mantén el servidor activo y ejecuta en otra terminal:
+Usa el arranque normal tras cambiar el cliente. El lanzador respeta una cadena de conexión explícita en `MONDRIA_EXPLORERS_DATABASE_URL`; por defecto usa PostgreSQL en 127.0.0.1:5432, base `mondria_explorers` y usuario `explorers`. No crea bases ni cambia propietarios automáticamente. Para usar otra base, por ejemplo la base limpia `explorers`, ejecuta `npm start -- -PgDatabase explorers`. Para cambiar el rol, usa `-PgUser` (solo un rol con los permisos necesarios). No almacena contraseñas ni cambia el PATH global. Para otro puerto local: `npm start -- -PgPort 5433`. Google es opcional: define GOOGLE_CLIENT_ID antes del arranque normal y registra el origen exacto en Google. Para hot reload, mantén el servidor activo y ejecuta en otra terminal:
 
 ```powershell
 $pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
