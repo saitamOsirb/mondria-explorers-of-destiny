@@ -3292,7 +3292,7 @@ var rules = (() => {
   var BAG_CAPACITY = 8;
   var dungeonBagCount = (bag) => bag.reduce((total, entry) => total + entry.quantity, 0);
   function isDungeonSupply(value) {
-    return ["ration", "healing-herb", "pp-tonic", "oran-berry", "pecha-berry", "rawst-berry"].includes(value);
+    return ["ration", "healing-herb", "pp-tonic", "oran-berry", "pecha-berry", "rawst-berry", "reviver-seed", "plain-seed"].includes(value);
   }
   function stepOnDungeonTile(point, hero, belly, bag, groundItems, traps) {
     const events = [];
@@ -3325,7 +3325,16 @@ var rules = (() => {
       events
     };
   }
+  // End-of-turn revival projection: native seed replacement, HP and leader
+  // belly restoration. Held/sticky items and IQ toggles are not modeled here.
+  function spendReviverSeed(bag) {
+    const seed = bag.find(entry => entry.kind === "reviver-seed" && entry.quantity > 0);
+    if (!seed) return null;
+    const remaining = seed.quantity === 1 ? bag.filter(entry => entry.kind !== "reviver-seed") : bag.map(entry => entry.kind === "reviver-seed" ? { ...entry, quantity: entry.quantity - 1 } : entry);
+    return remaining.some(entry => entry.kind === "plain-seed") ? remaining.map(entry => entry.kind === "plain-seed" ? { ...entry, quantity: entry.quantity + 1 } : entry) : [...remaining, { kind: "plain-seed", quantity: 1 }];
+  }
   function consumeDungeonSupply(kind, hero, belly, bag, conditions) {
+    if (kind === "reviver-seed" || kind === "plain-seed") return null;
     let nextConditions = conditions;
     let nextHero = hero;
     let nextBelly = belly;
@@ -4329,7 +4338,7 @@ var rules = (() => {
           survivors[i] = { ...enemy, hp: updated.hp, ...redFrozenFields(updated.state), ...updated.state.leechSeed !== void 0 ? { leechSeed: updated.state.leechSeed } : {} };
       }
     }
-    const remainingTenths = rescueRules ? Math.max(0, Math.round(belly * 10) - (heroActs ? 1 : 0)) : 0;
+    let remainingTenths = rescueRules ? Math.max(0, Math.round(belly * 10) - (heroActs ? 1 : 0)) : 0;
     belly = rescueRules ? Math.ceil(remainingTenths / 10) : Math.max(0, belly - (heroActs ? 1 : 0));
     let recoveryCarry = heroActs ? 0 : (_K = run.recoveryCarry) != null ? _K : 0;
     if (heroActs && rescueRules && remainingTenths > 0 && hero.hp > 0 && hero.hp < hero.maxHp && !redIsPoisoned(heroConditions)) {
@@ -4344,6 +4353,29 @@ var rules = (() => {
     }
     if (partnerActs && companionVitals && rescueRules && hero.hp > 0 && !redIsPoisoned(companionConditions))
       companionVitals = healCompanionTurn(companionVitals);
+    if (rescueRules && hero.hp === 0) {
+      const revivedBag = spendReviverSeed(bag);
+      if (revivedBag) {
+        bag = revivedBag;
+        hero = { ...hero, hp: hero.maxHp };
+        heroConditions = {};
+        heroCharge = null;
+        belly = 100;
+        remainingTenths = 1000;
+        recoveryCarry = 0;
+        events.push({ type: "item-used", entityId: hero.individualId, kind: "reviver-seed", amount: hero.maxHp });
+      }
+    }
+    if (rescueRules && companionVitals && companionVitals.hp === 0) {
+      const revivedBag = spendReviverSeed(bag);
+      if (revivedBag) {
+        bag = revivedBag;
+        companionVitals = { ...companionVitals, hp: companionVitals.maxHp, recoveryCarry: 0 };
+        companionConditions = {};
+        for (let i = events.length - 1; i >= 0; i--) if (events[i].type === "companion-fainted") events.splice(i, 1);
+        events.push({ type: "item-used", entityId: "story-companion", kind: "reviver-seed", amount: companionVitals.maxHp });
+      }
+    }
     const status = hero.hp === 0 || (companionVitals == null ? void 0 : companionVitals.hp) === 0 ? "fainted" : "active";
     if (status === "fainted")
       events.push({ type: "fainted", value: run.turn + (heroActs ? 1 : 0) });

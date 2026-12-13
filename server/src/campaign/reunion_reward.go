@@ -4,6 +4,25 @@ package campaign
 // remains in the persistent receipt, explicitly not an accessible storage yet.
 // A delivered receipt makes this operation idempotent even across reconnects.
 func GrantReunionReward(run, existing object) (object, object, bool) {
+	return grantStoryItems(run, existing, []object{
+		{"nativeId": 55, "kind": "oran-berry", "quantity": 1},
+		{"nativeId": 66, "kind": "pecha-berry", "quantity": 1},
+		{"nativeId": 63, "kind": "rawst-berry", "quantity": 1},
+	})
+}
+
+// GrantThunderwaveReward preserves the existing monetary receipt; item delivery
+// is separate from a future spendable currency ledger.
+func GrantThunderwaveReward(run, existing object) (object, object, bool) {
+	next, receipt, changed := grantStoryItems(run, existing, []object{
+		{"nativeId": 58, "kind": "reviver-seed", "quantity": 1},
+		{"nativeId": 63, "kind": "rawst-berry", "quantity": 1},
+	})
+	if changed { receipt["poke"] = 500 }
+	return next, receipt, changed
+}
+
+func grantStoryItems(run, existing object, items []object) (object, object, bool) {
 	if existing != nil && existing["delivered"] == true {
 		return run, existing, false
 	}
@@ -22,11 +41,6 @@ func GrantReunionReward(run, existing object) (object, object, bool) {
 		copy := object{}
 		for k, v := range item { copy[k] = v }
 		nextBag = append(nextBag, copy)
-	}
-	items := []object{
-		{"nativeId": 55, "kind": "oran-berry", "quantity": 1},
-		{"nativeId": 66, "kind": "pecha-berry", "quantity": 1},
-		{"nativeId": 63, "kind": "rawst-berry", "quantity": 1},
 	}
 	for _, item := range items {
 		if count >= 8 {

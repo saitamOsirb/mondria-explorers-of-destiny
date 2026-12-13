@@ -145,16 +145,29 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 		}
 	}
 	if kind == "claim-reunion-storage" {
-		if main["status"] != "cleared" || revisit["status"] == "active" || protocol.Str(save,"teamName") == "" || save["story"] != float64(11) {
+		if main["status"] != "cleared" || revisit["status"] == "active" || protocol.Str(save,"teamName") == "" || save["story"] != float64(11) || main["dungeonId"] == "thunderwave-cave" && save["cave"] != float64(5) {
 			return protocol.Failure("STORAGE_LOCKED"), nil
 		}
 		receipt,_ := save["reunionReward"].(object)
 		next,result,claimed := ClaimReservedReunionItems(main,receipt)
-		if claimed > 0 {
-			if _,err = tx.Exec(ctx,"UPDATE mondria_explorers_campaign_expeditions SET run_json=$2,updated_at=now() WHERE campaign_id=$1",id,next);err!=nil{return nil,err}
-			if _,err = tx.Exec(ctx,"UPDATE"+persistence.CampaignTable+"SET reunion_reward=$2 WHERE id=$1",id,result);err!=nil{return nil,err}
+		caveReceipt,_ := save["thunderwaveReward"].(object)
+		caveResult := caveReceipt
+		changed := claimed > 0
+		if main["dungeonId"] == "thunderwave-cave" && save["cave"] == float64(5) {
+			if granted, updated, delivered := GrantThunderwaveReward(next,caveReceipt); delivered {
+				next,caveResult,changed = granted,updated,true
+			} else {
+				var n int
+				next,caveResult,n = ClaimReservedThunderwaveItems(next,caveReceipt)
+				claimed += n
+				changed = changed || n > 0
+			}
 		}
-		return object{"kind":"reunion-storage","claimed":claimed,"reunionReward":result},tx.Commit(ctx)
+		if changed {
+			if _,err = tx.Exec(ctx,"UPDATE mondria_explorers_campaign_expeditions SET run_json=$2,updated_at=now() WHERE campaign_id=$1",id,next);err!=nil{return nil,err}
+			if _,err = tx.Exec(ctx,"UPDATE"+persistence.CampaignTable+"SET reunion_reward=$2,thunderwave_reward=$3 WHERE id=$1",id,result,caveResult);err!=nil{return nil,err}
+		}
+		return object{"kind":"reunion-storage","claimed":claimed,"reunionReward":result,"thunderwaveReward":caveResult},tx.Commit(ctx)
 	}
 	if person.engine == nil {
 		person.engine = expedition.New()

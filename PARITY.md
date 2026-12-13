@@ -101,3 +101,7 @@ Se extraen las ramas de rechazo y sus etiquetas de GS9 g17/g20, con validación 
 ## Corte 15 — localización europea de la primera base
 
 `npm run gba:base:install-local` seguido de `npm run gba:base:localize -- "D:\\pmd.gba"` genera paquetes por checkpoint y lengua bajo story-local. La coincidencia compara texto inglés normalizado y conjunto de argumentos, rechaza ambigüedad o controles no proyectables, y limita búsqueda a spans de encabezados verificados. No equivale a demostrar el orden ni las instrucciones alcanzables. El informe local registra coincidencias y huecos sin texto original. Se añade regresión sintética; la cobertura real de B24P todavía no se ha medido. Los checkpoints sin paquete completo conservan fallback.
+
+## Corte 16 — recompensa de Cueva Onda Trueno
+
+IDs 58 y 63 corroborados con include/constants/item.h. dungeon_damage.c confirma la sustitución por ITEM_PLAIN_SEED y restauración de HP/hambre. La proyección actual actúa al cierre de turno, prioriza líder y usa bolsa compartida; no reproduce el momento exacto de impacto, IQ Item Master, held/sticky items ni reset completo de campos nativos. El recibo y la bolsa se actualizan bajo la transacción existente. Los 500 Poké siguen sin billetera utilizable. Pruebas Go añadidas, build no ejecutado.

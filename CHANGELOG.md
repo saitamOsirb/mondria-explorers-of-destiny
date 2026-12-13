@@ -1,3 +1,9 @@
+## 2026-12-13 — Recompensas utilizables de Cueva Onda Trueno
+
+- Entrega de Semilla Revivir y Baya Safre en transacción con el checkpoint; recuperación del excedente y migración de recibos antiguos desde la reserva.
+- La Semilla Revivir se activa automáticamente al final del turno de derrota del líder o compañero, restaura PS y se transforma en Semilla Normal. El líder recupera hambre; no se implementan aún IQ, objetos equipados o pegajosos, ni consumo manual de Semilla Normal.
+- Se amplía el protocolo, el inventario y la interfaz de reserva. Los 500 Poké continúan registrados como recibo, no como saldo gastable.
+
 ## 2026-12-13 — Localización B24P de los primeros checkpoints
 
 - Instalador de traducciones ES/DE/FR/IT por coincidencia exacta de mensajes ingleses y argumentos dentro de los encabezados verificados de la base.

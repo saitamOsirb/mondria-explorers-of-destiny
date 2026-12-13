@@ -85,10 +85,11 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  function hide(){claim.hidden=true;dialog.hidden=true;name.hidden=true;confirm.hidden=true;name.disabled=false;confirm.disabled=false;name.setCustomValidity("");keys.clear();refresh();section.focus({preventScroll:true});}
  function show(heading:string,text:string,ask=false){claim.hidden=true;keys.clear();title.textContent=heading;message.textContent=text;name.hidden=!ask;confirm.hidden=!ask;name.disabled=false;confirm.disabled=false;name.value="";dialog.hidden=false;refresh();(ask?name:close).focus({preventScroll:true});}
  function showStorage(){
-  const items=save.reunionReward?.items.filter(item=>item.destination==="reserved")??[];
-  const names:Record<string,string>={"oran-berry":t("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":t("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":t("Baya Safre","Rawst Berry","Fruta Rawst")};
-  show(t("Reserva de recompensas","Reward reserve","Reserva de recompensas"),items.length?items.map(item=>(names[item.kind]??item.kind)+" ×"+item.quantity).join(" · "):t("No hay recompensas pendientes.","No rewards are waiting.","Não há recompensas pendentes."));
-  claim.hidden=!items.length;claim.disabled=!options.onClaimStorage;
+  const items=[...(save.reunionReward?.items??[]),...(save.thunderwaveReward?.items??[])].filter(item=>item.destination==="reserved");
+  const legacy=save.thunderwaveReward&&!save.thunderwaveReward.delivered;
+  const names:Record<string,string>={"oran-berry":t("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":t("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":t("Baya Safre","Rawst Berry","Fruta Rawst"),"reviver-seed":t("Semilla Revivir","Reviver Seed","Semente Reviver")};
+  show(t("Reserva de recompensas","Reward reserve","Reserva de recompensas"),items.length?items.map(item=>(names[item.kind]??item.kind)+" ×"+item.quantity).join(" · "):legacy?t("Recompensa antigua pendiente de entrega.","Previous reward awaiting delivery.","Recompensa anterior pendente."):t("No hay recompensas pendientes.","No rewards are waiting.","Não há recompensas pendentes."));
+  claim.hidden=!items.length&&!legacy;claim.disabled=!options.onClaimStorage;
  }
  function submitName(){const v=name.value.trim();if(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(v)||[...v].length>16){name.setCustomValidity(t("Usa de 1 a 16 caracteres válidos.","Use 1–16 valid characters.","Use de 1 a 16 caracteres válidos."));name.reportValidity();return;}if(options.onName(v)){name.disabled=true;confirm.disabled=true;close.disabled=true;}}
  name.oninput=()=>name.setCustomValidity("");

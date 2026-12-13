@@ -131,7 +131,7 @@ for(const key of ["stairs","ration","healing-herb","pp-tonic"])if(!worldImages.h
 function artQuad(key,frame,cx,cy){
  const img=worldImages.get(key),spec=WORLD_ART[key];return img&&spec?{image:img,...worldArtQuad(spec,frame,cx,cy)}:null;
 }
-const supplyName=kind=>({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP"),"oran-berry":tr("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":tr("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":tr("Baya Safre","Rawst Berry","Fruta Rawst")})[kind]??kind;
+const supplyName=kind=>({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP"),"oran-berry":tr("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":tr("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":tr("Baya Safre","Rawst Berry","Fruta Rawst"),"reviver-seed":tr("Semilla Revivir","Reviver Seed","Semente Reviver"),"plain-seed":tr("Semilla Normal","Plain Seed","Semente Comum")})[kind]??kind;
 function getSprite(id,motion="Idle"){
  const meta=motion==="Walk"?quiz.walkSprites?.[id]:motion==="Idle"?quiz.wakeSprites[id]:quiz.combatSprites?.[motion]?.[id];
  if(!meta)return motion==="Idle"?null:getSprite(id,"Idle");
@@ -372,7 +372,7 @@ function update(){
  const focused=document.activeElement,focusedKey=focused?.dataset.commandKey;
  itemHost.replaceChildren();moveHost.replaceChildren();
  for(const item of view.bag){
-  const b=button("",()=>menuAct({type:"use-item",kind:item.kind}),itemHost);b.dataset.commandKey="item:"+item.kind;b.disabled=!active;
+  const b=button("",()=>menuAct({type:"use-item",kind:item.kind}),itemHost);b.dataset.commandKey="item:"+item.kind;b.disabled=!active||item.kind==="reviver-seed"||item.kind==="plain-seed";
   const art=worldImages.get(item.kind);if(art instanceof HTMLImageElement){const icon=art.cloneNode();icon.alt="";b.append(icon);}
   const name=document.createElement("span");name.textContent=supplyName(item.kind);const count=document.createElement("span");count.className="value";count.textContent="×"+item.quantity;b.append(name,count);
  }

@@ -337,7 +337,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    }
    else if(d.kind==="team-named"&&requested==="name-team"&&selected&&typeof d.teamName==="string"){selected.teamName=d.teamName;showStory(d.step);}
    else if(d.kind==="rescue-story"&&requested==="rescue-story"){if(selected)selected.reunionReward=d.reunionReward;showStory(d.step);}
-   else if(d.kind==="reunion-storage"&&requested==="claim-reunion-storage"&&selected){selected.reunionReward=d.reunionReward;showExpeditionResult(true);const status=root.querySelector<HTMLElement>(".refuge-hint");if(status)status.textContent=d.claimed>0?tr("Objetos recuperados: ","Items retrieved: ","Itens recuperados: ")+d.claimed:tr("No hay espacio o recompensas pendientes.","No space or pending rewards.","Sem espaço ou recompensas pendentes.");}
+   else if(d.kind==="reunion-storage"&&requested==="claim-reunion-storage"&&selected){selected.reunionReward=d.reunionReward;selected.thunderwaveReward=d.thunderwaveReward;showExpeditionResult(true);const status=root.querySelector<HTMLElement>(".refuge-hint");if(status)status.textContent=d.claimed>0?tr("Objetos recuperados: ","Items retrieved: ","Itens recuperados: ")+d.claimed:tr("No hay espacio o recompensas pendientes.","No space or pending rewards.","Sem espaço ou recompensas pendentes.");}
    else if(d.kind==="thunderwave-story"&&requested==="thunderwave-story"&&selected){selected.thunderwaveReward=d.reward;showStory(d.step,true);}
    else if(d.kind==="expedition"&&(requested==="expedition"||requested==="retry-expedition"||requested==="next-expedition"||requested==="revisit-expedition")){
     const event=parseDungeonGameEvent(d.event);

@@ -3,6 +3,14 @@ package campaign
 // Transfer only undelivered reunion items, not arbitrary client-provided
 // inventory. The caller must persist both records in the same transaction.
 func ClaimReservedReunionItems(run, receipt object) (object, object, int) {
+	return claimStoryItems(run, receipt, map[float64]string{55:"oran-berry",66:"pecha-berry",63:"rawst-berry"})
+}
+
+func ClaimReservedThunderwaveItems(run, receipt object) (object, object, int) {
+	return claimStoryItems(run, receipt, map[float64]string{58:"reviver-seed",63:"rawst-berry"})
+}
+
+func claimStoryItems(run, receipt object, allowed map[float64]string) (object, object, int) {
 	if receipt == nil || receipt["delivered"] != true { return run, receipt, 0 }
 	bag, ok := run["bag"].([]any)
 	if !ok { return run, receipt, 0 }
@@ -22,7 +30,6 @@ func ClaimReservedReunionItems(run, receipt object) (object, object, int) {
 	}
 	nextItems:=make([]any,0,len(items))
 	claimed:=0
-	allowed:=map[float64]string{55:"oran-berry",66:"pecha-berry",63:"rawst-berry"}
 	for _,raw:=range items {
 		item,ok:=raw.(object)
 		if !ok { return run,receipt,0 }

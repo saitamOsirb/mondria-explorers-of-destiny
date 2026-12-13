@@ -60,8 +60,15 @@ func story(ctx context.Context, tx pgx.Tx, save, run, cmd object) (object, error
 			return response, tx.Commit(ctx)
 		}
 		if cave {
-			if reward == nil && step >= 2 {
-				reward = object{"poke": 500, "items": []object{{"kind": "reviver-seed", "quantity": 1}, {"kind": "rawst-berry", "quantity": 1}}}
+			if step >= 2 {
+				existing, _ := reward.(object)
+				next, granted, changed := GrantThunderwaveReward(run, existing)
+				if changed {
+					if _, err = tx.Exec(ctx, "UPDATE mondria_explorers_campaign_expeditions SET run_json=$2,updated_at=now() WHERE campaign_id=$1", save["id"], next); err != nil {
+						return nil, err
+					}
+					reward = granted
+				}
 			}
 			response["reward"] = reward
 		}
