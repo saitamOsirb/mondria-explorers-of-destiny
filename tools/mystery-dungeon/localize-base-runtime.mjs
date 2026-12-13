@@ -1,0 +1,124 @@
+// Match owner-local B24P messages against the pinned first-base reference.
+// No translated text or ROM data is written to tracked files. No fuzzy match.
+import {readFile,writeFile,mkdir,rename,rm} from "node:fs/promises";
+import {resolve,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+import {extractGroundNavigation} from "./ground-navigation-reader.mjs";
+import {postRescueProbe,POST_RESCUE_TARGETS} from "./probe-post-rescue-scenes.mjs";
+import {readEuropeanMessageBlock} from "./ground-localized-text-reader.mjs";
+const MD5="9837da1fdfe900c52f2109d9718d4e85";
+const LANGS=["es","de","fr","it"];
+const TAGS={"$n0":"{NAME_0}","$n1":"{NAME_1}","$n2":"{NAME_2}","$m0":"{POKEMON_0}","$t":"{TEAM_NAME}"};
+export function referenceTextKey(text){
+ if(typeof text!=="string")return null;
+ const plain=text.replace(/\{(?:COLOR [A-Z_]+|RESET|CENTER_ALIGN)\}/g,"").replace(/\{WAIT_PRESS\}/g," ");
+ if(/\{(?!NAME_[012]\}|POKEMON_0\}|TEAM_NAME\})/.test(plain))return null;
+ return plain.normalize("NFC").replace(/\s+/gu," ").trim()||null;
+}
+export function projectNativeText(tokens){
+ let result="";
+ for(const t of tokens){
+  switch(t.kind){
+   case "text":result+=t.value;break;
+   case "newline":result+="\n";break;
+   case "wait-press":case "extra-message":result+="\n\n";break;
+   case "placeholder":if(!Object.hasOwn(TAGS,t.raw))return null;result+=TAGS[t.raw];break;
+   case "color":case "reset-color":case "center-align":case "wait-frames":case "move-x-position":break;
+   default:return null;
+  }
+ }
+ return result.trim()||null;
+}
+export function buildExactTextIndex(blocks,language){
+ const index=new Map();
+ for(const b of blocks){
+  const en=b.translations?.find(t=>t.language==="en"),target=b.translations?.find(t=>t.language===language);
+  if(!en||!target||en.unknownTokenCount!==0||target.unknownTokenCount!==0)continue;
+  const english=projectNativeText(en.tokens),value=projectNativeText(target.tokens);
+  const key=referenceTextKey(english);
+  if(!key||!value)continue;
+  // Runtime argument identities must agree across languages; order may differ.
+  const placeholders=text=>[...(text.match(/\{(?:NAME_[012]|POKEMON_0|TEAM_NAME)\}/g)??[])].sort().join("|");
+  if(placeholders(english)!==placeholders(value))continue;
+  let matches=index.get(key);
+  if(!matches){matches=new Map();index.set(key,matches);}
+  const offsets=matches.get(value)??[];
+  offsets.push(b.offset);matches.set(value,offsets);
+ }
+ return index;
+}
+export function localizeCheckpoint(pkg,step,index){
+ const variants={},choices={},missing=[],ambiguous=[];
+ let matched=0;
+ function translate(text,where){
+  const key=referenceTextKey(text),matches=key&&index.get(key);
+  if(!matches||matches.size!==1){(matches?.size>1?ambiguous:missing).push(where);return text;}
+  matched++;return matches.keys().next().value;
+ }
+ for(const v of ["1","2","3"]){
+  const pages=pkg.variants?.[v]?.[String(step)];
+  if(!Array.isArray(pages)||!pages.length)throw Error("Missing English checkpoint "+step);
+  variants[v]={[step]:pages.map((p,i)=>({...p,text:translate(p.text,v+":page:"+i)}))};
+  const choice=pkg.choices?.[v]?.[String(step)];
+  choices[v]={};
+  if(choice){
+   const labels=(l,kind)=>({accept:translate(l.accept,v+":"+kind+":accept"),reject:translate(l.reject,v+":"+kind+":reject")});
+   choices[v][step]={...choice,labels:labels(choice.labels,"first"),repeatLabels:labels(choice.repeatLabels,"repeat"),reject:choice.reject.map((p,i)=>({...p,text:translate(p.text,v+":refusal:"+i)}))};
+  }else if(step===4||step===10)throw Error("Missing English choice "+step);
+ }
+ return {matched,missing,ambiguous,package:missing.length||ambiguous.length?null:{...pkg,variants,choices,checkpoint:step}};
+}
+function sceneBlocks(rom,probe){
+ const out={exterior:[],interior:[]};
+ const seen=new Set();
+ for(const scene of probe.scenes){
+  if(scene.status!=="verified-header-reference")continue;
+  const key=scene.label==="base-exterior"?"exterior":scene.label==="base-interior"?"interior":null;
+  if(!key)continue;
+  for(const group of scene.groups)for(const sector of group.sectors){
+   const scripts=[...sector.stations,...["actors","objects","effects"].flatMap(kind=>sector[kind].flatMap(a=>a.slots))];
+   for(const script of scripts){
+    if(!["bounded","structural-span-candidate"].includes(script.status))continue;
+    for(const c of script.commands){
+     if(!c.message||seen.has(c.offset))continue;
+     seen.add(c.offset);
+     const b=readEuropeanMessageBlock(rom,c.offset,rom.length,{conditionalMessage:[0xd0,0xd1].includes(c.opcode),allowControlOnly:true});
+     if(!["validated-five-language-block","validated-five-language-structural-block"].includes(b.status))continue;
+     if(b.translations.some(t=>!Number.isInteger(t.offset)))continue;
+     out[key].push({...b,offset:c.offset});
+    }
+   }
+  }
+ }
+ return out;
+}
+async function main(){
+ if(process.argv.length!==3)throw Error('Usage: node localize-base-runtime.mjs "D:\\pmd.gba"');
+ const rom=await readFile(resolve(process.argv[2]));
+ if(rom.toString("ascii",0xac,0xb0)!=="B24P"||createHash("md5").update(rom).digest("hex")!==MD5)throw Error("Verified B24P01 ROM required");
+ const folder=fileURLToPath(new URL("../../client/public/dungeon/story-local/",import.meta.url));
+ const pkg=JSON.parse(await readFile(join(folder,"base.json"),"utf8"));
+ if(pkg.version!==2||pkg.scene!=="first-base-morning"||pkg.choicePath!=="interactive"||pkg.timingVerified!==false)throw Error("Run gba:base:install-local first");
+ const targets=POST_RESCUE_TARGETS.filter(t=>t.label!=="reunion");
+ const probe=postRescueProbe(rom,extractGroundNavigation(rom),{selectedTargets:targets,scanReunion:false});
+ const blocks=sceneBlocks(rom,probe);
+ const audit={version:1,romMd5:MD5,method:"exact-text-and-placeholder-match",timingVerified:false,blocks:{exterior:blocks.exterior.length,interior:blocks.interior.length},languages:{}};
+ await mkdir(folder,{recursive:true});
+ for(const language of LANGS){
+  const indexes={exterior:buildExactTextIndex(blocks.exterior,language),interior:buildExactTextIndex(blocks.interior,language)};
+  audit.languages[language]={};
+  for(let step=3;step<=10;step++){
+   const result=localizeCheckpoint(pkg,step,indexes[step===7?"interior":"exterior"]);
+   const path=join(folder,"base-"+language+"-"+step+".json");
+   if(result.package){
+    const tmp=path+".tmp";
+    try{await writeFile(tmp,JSON.stringify({...result.package,language,romMd5:MD5}));await rename(tmp,path);}finally{await rm(tmp,{force:true});}
+   }else await rm(path,{force:true});
+   audit.languages[language][step]={installed:!!result.package,matched:result.matched,missing:result.missing,ambiguous:result.ambiguous};
+  }
+ }
+ await writeFile(join(folder,"base-localization-audit.json"),JSON.stringify(audit,null,2)+"\n");
+ console.log(JSON.stringify(audit,null,2));
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await main();

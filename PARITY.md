@@ -97,3 +97,7 @@ Se extraen las ramas de rechazo y sus etiquetas de GS9 g17/g20, con validación 
 ## Corte 14 — rescate de Magnemite
 
 `npm run gba:thunderwave:install-local` recupera seis mensajes por variante desde GS181 g1 y GS180 g3. El parser se comprobó contra los dos encabezados fijados, incluyendo slots 4/5/4/3/2 y servicios de recompensa 3/58/63. Integración de los checkpoints 11–12 en inglés; las escenas 13–15 conservan presentación provisional. Posiciones iniciales tomadas de los registros de actores, cámara y desplazamiento no certificados. El recibo de 500 Poké, Semilla Revivir y Baya Safre ya existe en Go; no se cambia aquí su semántica ni se otorga inventario nuevo. Build y ejecución B24P pendientes.
+
+## Corte 15 — localización europea de la primera base
+
+`npm run gba:base:install-local` seguido de `npm run gba:base:localize -- "D:\\pmd.gba"` genera paquetes por checkpoint y lengua bajo story-local. La coincidencia compara texto inglés normalizado y conjunto de argumentos, rechaza ambigüedad o controles no proyectables, y limita búsqueda a spans de encabezados verificados. No equivale a demostrar el orden ni las instrucciones alcanzables. El informe local registra coincidencias y huecos sin texto original. Se añade regresión sintética; la cobertura real de B24P todavía no se ha medido. Los checkpoints sin paquete completo conservan fallback.

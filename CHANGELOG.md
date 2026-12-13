@@ -1,3 +1,9 @@
+## 2026-12-13 — Localización B24P de los primeros checkpoints
+
+- Instalador de traducciones ES/DE/FR/IT por coincidencia exacta de mensajes ingleses y argumentos dentro de los encabezados verificados de la base.
+- Se instala un checkpoint solamente si todas sus páginas, variantes y elecciones tienen traducción única; los ambiguos quedan en el informe y conservan la presentación provisional.
+- Cliente consume paquetes localizados por checkpoint. Pruebas de coincidencia y rechazo añadidas; extracción real requiere ROM local.
+
 ## 2026-12-13 — Escenas de rescate de Magnemite
 
 - Compila la conversación de GS181 g1 y cinco mensajes de GS180 g3 para las dos ramas del compañero; integra los checkpoints 11–12 y los identificadores de recompensas del script.

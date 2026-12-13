@@ -125,7 +125,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const sceneAudio=(id:number)=>audio.sceneCue(id);
  const refreshAdvance=()=>{if(!pageVisible&&groundReady&&!waiting&&!loadingPages&&!closing)reveal();refreshChoices();next.disabled=loadingPages||!groundReady||closing||sending||waiting||decisionAtPage();};
  const loadThunderwave=()=>fetch("/dungeon/story-local/thunderwave.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Local Thunderwave package unavailable");return r.json();}).then(validateThunderwavePackage).catch(()=>null);
- const loadBase=()=>fetch("/dungeon/story-local/base.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Local base package unavailable");return r.json();}).then(validateBasePackage).catch(()=>null);
+ const loadBase=(step:number)=>fetch("/dungeon/story-local/"+(language==="en"?"base.json":"base-"+language+"-"+step+".json"),{cache:"no-cache",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Local base package unavailable");return r.json();}).then(raw=>language==="en"?validateBasePackage(raw):validateBasePackage(raw,step,language)).catch(()=>null);
  const loadReunion=()=>fetch('/dungeon/reunion-local/pages.json',{cache:'no-cache',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('Local reunion package unavailable');return r.json();}).then(validateReunionPackage).catch(()=>null);
  const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
   if(!active)return;
@@ -183,14 +183,14 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
-   const request=++pageRequest;clearWait();pageVisible=true;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=12&&language==="en";
+   const request=++pageRequest;clearWait();pageVisible=true;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||step>=11&&step<=12&&language==="en";
    if(loadingPages&&step>=11)void loadThunderwave().then(pkg=>{
     if(!active||request!==pageRequest)return;
     loadingPages=false;pages=pkg?thunderwavePages(pkg,step,save.partner):[];
     if(pages.length)paintReunionPage();else controller?.setShot(data.shot.take);
     refreshAdvance();
    });
-   else if(loadingPages&&step>=3)void loadBase().then(pkg=>{
+   else if(loadingPages&&step>=3)void loadBase(step).then(pkg=>{
     if(!active||request!==pageRequest)return;
     loadingPages=false;pages=pkg?basePages(pkg,step,save):[];decision=pkg?baseChoice(pkg,step,save):null;
     if(pages.length)paintReunionPage();else{teamName.hidden=step!==4||Boolean(save.teamName);controller?.setShot(data.shot.take);}
