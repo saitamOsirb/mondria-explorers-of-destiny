@@ -13,7 +13,7 @@ export function accountActorPosition(actor:Actor,progress:number){
     actor.toY!==undefined?actor.y+(actor.toY-actor.y)*p:actor.y,
   walking:accountActorHasMotion(actor)&&p<1,visible:actor.toY===undefined||p<1};
 }
-type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end";cx:number;cy:number;actors:Actor[];centered?:boolean};
+type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream";cx:number;cy:number;actors:Actor[];centered?:boolean};
 const ROOT="/dungeon/awakening/";
 const WIDTH=240,HEIGHT=160;
 /** Wide camera uses the full source map, like the awakening viewer.
@@ -31,7 +31,7 @@ export function fitAccountGroundCamera(viewWidth:number,viewHeight:number,dpr:nu
 const point=(id:number,x:number,y:number,row:number,halfX=true,fromY?:number):Actor=>({id,x:x*8+(halfX?4:0),y:y*8+4,row,...(fromY===undefined?{}:{fromY:fromY*8+4})});
 /** Source station coordinates: GS178 g3, GS9 g17/g18/g20, GS12 g2/g3.
  * These are representative poses, not an interpreter of the original scripts. */
-export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry",take:number,hero:number,partner:number):Shot|null{
+export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream",take:number,hero:number,partner:number):Shot|null{
  if(beat==="tiny-woods-defeat")return {map:"reunion",cx:216,cy:188,actors:[
   ...(take===2?[{...point(hero,6,24,6,true),fromX:200},{...point(partner,9,24,6,true),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
  if(beat==="rescue-celebration")return {map:"reunion",cx:216,cy:188,actors:[
@@ -41,6 +41,7 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   point(hero,34,38,take===0?4:2,true,take===0?46:undefined),
   point(partner,37,38,take===0?4:6,true,take===0?46:undefined)]};
  if(beat==="post-thunderwave-base")return take===0?{map:"outside",cx:276,cy:340,actors:[point(hero,32,44,2,true),point(partner,37,44,6,true)]}:{map:"outside",cx:264,cy:344,actors:[point(hero,31,36,2,true),point(partner,34,50,6,true)]};
+ if(beat==="thunderwave-dream")return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
  if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[point(hero,30,29,0,false)]};
  // GS180 g1: reference placement and final link 0. Approach and cue timing
  // remain a projection; do not mark this as native script playback.
@@ -75,10 +76,10 @@ interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:numbe
 interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>}
 interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
- return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
+ return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
 export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
-export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
+export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
  const ctx=canvas.getContext("2d"),win=doc.defaultView!;
  canvas.width=WIDTH;canvas.height=HEIGHT;
  let active=true,generation=0,raf=0;

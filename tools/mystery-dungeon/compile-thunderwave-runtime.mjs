@@ -9,7 +9,7 @@ function block(source,name){
  if(!value)throw Error("Missing "+name);
  return value;
 }
-export function compileThunderwave(entry,end,outside,inside){
+export function compileThunderwave(entry,end,outside,inside,dreamSource){
  const arrival=block(entry,"s_gs180_g1_s0_lives0_dlg0");
  const station=block(entry,"s_gs180_g1_s0_station_sref_script");
  if(!station.includes("NEXT_DUNGEON(0, SCRIPT_DUNGEON_THUNDERWAVE_CAVE)")||!arrival.includes("WALK_GRID(153, 0)")||!arrival.includes("ALERT_CUE(3)"))throw Error("Unexpected first Thunderwave arrival");
@@ -27,6 +27,9 @@ export function compileThunderwave(entry,end,outside,inside){
  const retryStation=block(entry,"s_gs180_g2_s0_station_sref_script");
  const defeat=readBasePages(block(inside,"s_gs12_g18_s0_station_sref_script"),1,0);
  if(!retryStation.includes("NEXT_DUNGEON(0, SCRIPT_DUNGEON_THUNDERWAVE_CAVE)")||!retry.includes("WALK_GRID(153, 1)")||defeat.length!==1||defeat[0].mode!=="dark")throw Error("Unexpected retry/defeat source");
+ const dreamScript=block(dreamSource,"s_gs162_g1_s0_lives0_dlg0"),dreamStation=block(dreamSource,"s_gs162_g1_s0_station_sref_script");
+ const dream=readBasePages(dreamScript,1,0);
+ if(dream.length!==10||dream.some(p=>p.mode!=="thought")||!dreamStation.includes("BGM_SWITCH(MUS_DREAM)"))throw Error("Unexpected dream source");
  const retries={},variants={};
  for(const variant of [1,2,3]){
   let wait=0;
@@ -54,13 +57,13 @@ export function compileThunderwave(entry,end,outside,inside){
   };
  }
  if(Object.values(variants).some(v=>v[13].length!==5||v[14].length!==4||v[15].length!==9))throw Error("Unexpected post-rescue checkpoint count");
- return {version:3,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,defeat,retries,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
+ return {version:3,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,defeat,retries,dream,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??storyReferencePath());
  assertStoryReference(checkout);
  const src=resolve(checkout,"src/data/ground");
- const data=compileThunderwave(...await Promise.all(["ground_data_d02p01_station.h","ground_data_d02p02_station.h","ground_data_b01p01a_station.h","ground_data_b01p02a_station.h"].map(name=>readFile(resolve(src,name),"utf8"))));
+ const data=compileThunderwave(...await Promise.all(["ground_data_d02p01_station.h","ground_data_d02p02_station.h","ground_data_b01p01a_station.h","ground_data_b01p02a_station.h","ground_data_a01p01_station.h"].map(name=>readFile(resolve(src,name),"utf8"))));
  const out=fileURLToPath(new URL("../../client/public/dungeon/story-local/thunderwave.json",import.meta.url));
  await mkdir(dirname(out),{recursive:true});
  try{await writeFile(out+".tmp",JSON.stringify(data));await rename(out+".tmp",out);}finally{await rm(out+".tmp",{force:true});}

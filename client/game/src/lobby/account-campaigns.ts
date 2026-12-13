@@ -6,7 +6,7 @@ import { DISCONNECTED_GAMEPAD_POLL_MS, GamepadPollingScheduler } from "../../../
 import type { AppLanguage } from "../../../src/shared/i18n.js";
 import { localizeMoveName } from "../../../src/shared/move-localization.js";
 import {ensureExplorersDialogStyle,bindExplorersChoices} from "./explorers-dialog-ui.js";
-import {THUNDERWAVE_ENTRY_STEP,THUNDERWAVE_RETRY_STEP,THUNDERWAVE_DEFEAT_STEP} from "./account-thunderwave-pages.js";
+import {THUNDERWAVE_ENTRY_STEP,THUNDERWAVE_RETRY_STEP,THUNDERWAVE_DEFEAT_STEP,THUNDERWAVE_DREAM_STEP} from "./account-thunderwave-pages.js";
 /** Entry using an Explorers account session. */
 import { parseDungeonGameEvent, type DungeonView } from "../expedition/dungeon-session-protocol.js";
 import { renderAccountLobby } from "./account-lobby-view.js";
@@ -261,6 +261,16 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    }
   }});
  }
+ function showThunderwaveInterlude(presentation:number,onFinish:()=>void,onBack:()=>void){
+  if(!selected||lastView?.status!=="cleared"||lastView.dungeonId!=="thunderwave-cave")return;
+  const runId=lastView.runId,save=selected;
+  clear();root.style.padding="0";setMenuMusic(false);
+  storyView=mountAccountStory(root,save,language,step=>{
+   if(step!==presentation||lastView?.runId!==runId)return false;
+   queueMicrotask(()=>{if(!disposed&&lastView?.runId===runId){clear();onFinish();}});return true;
+  },settings?.().musicVolume??.7,onBack,settings?.().effectsVolume??.85);
+  storyView.update(presentation);
+ }
  function showStory(step:number,thunderwave=false,mailboxRead=false){
   if(thunderwave!== (lastView?.dungeonId==="thunderwave-cave")){fail(tr("Respuesta de historia inválida.","Invalid story response.","Resposta de história inválida."));return;}
   if(!selected||lastView?.status!=="cleared"||!Number.isInteger(step)||step<0||step>(thunderwave?ACCOUNT_THUNDERWAVE_TOTAL:ACCOUNT_STORY_TOTAL)){
@@ -268,6 +278,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   }
   if(thunderwave&&step===ACCOUNT_THUNDERWAVE_TOTAL){revisitStages=["tiny-woods","thunderwave-cave"];showExpeditionResult(true);return;}
   if(!thunderwave&&step===ACCOUNT_STORY_TOTAL){revisitStages=["tiny-woods"];showExpeditionResult(true);return;}
+  if(thunderwave&&step===3&&!mailboxRead){showThunderwaveInterlude(THUNDERWAVE_DREAM_STEP,()=>showStory(3,true,true),()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));});return;}
   if(!thunderwave&&step===10&&!mailboxRead&&["en","es","de","fr","it"].includes(language)){
    const save=selected;clear();root.style.padding="0";setMenuMusic(false);
    refugeView=mountAccountRefuge(root,save,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:()=>false,onExpeditions:()=>{},onTown:()=>{},firstMailbox:()=>showStory(10,false,true)});return;

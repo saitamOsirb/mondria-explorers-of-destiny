@@ -1,3 +1,8 @@
+## Cueva Onda Trueno — primer sueño
+
+- Extraer el diálogo del primer sueño y conectarlo antes del despertar, con mapa y música originales locales.
+- Conservar checkpoints y partidas; informar localización del sueño por separado.
+
 ## 2026-12-13 — Catálogo local completo de retratos WebP
 
 - Instalador independiente de todos los retratos PMDO de 40×40, especies, variantes y expresiones, con WebP lossless y auditoría de tamaño/hash. Conserva originales y paquete de despertar; los recursos importados permanecen fuera de Git.

@@ -105,10 +105,11 @@ export function matchesWakeSector(s){
  const a=s?.lives;
  return a?.length===1&&a[0].kind===0&&a[0].position?.xTiles===30&&a[0].position?.yTiles===29&&s.stations?.length===1;
 }
+export function matchesDreamSector(s){const a=s?.lives;return a?.length===1&&a[0].kind===0&&a[0].position?.xTiles===30&&a[0].position?.yTiles===19&&s.effects?.length===1&&s.stations?.length===1&&s.effects[0].position?.xTiles===30&&s.effects[0].position?.yTiles===19;}
 export function discoverThunderwaveScopes(rom,nav){
  const table=nav.scriptMapTable;
  if(table?.profile!=="B24P-split-town-and-base"||table.commandStride!==24||!Number.isInteger(table.offset))throw Error("B24P navigation table not verified");
- const scopes={entry:[],retry:[],defeat:[],rescue:[],end:[],exterior:[],wake:[],morning:[]};
+ const scopes={entry:[],retry:[],defeat:[],rescue:[],end:[],exterior:[],wake:[],morning:[],dream:[]};
  const diagnostics=[];
  // Same bounded table window used by ground-post-rescue-discovery.mjs.
  const headers=new Set();
@@ -118,6 +119,12 @@ export function discoverThunderwaveScopes(rom,nav){
   if(offset<0||offset%4||offset+12>rom.length||headers.has(offset))continue;
   headers.add(offset);let h;
   try{h=decodeGroundScriptHeader(rom,offset,24);}catch{continue;}
+  for(const g of h.groups)for(const s of g.sectors){
+   if(g.group===1&&s.sector===0&&matchesDreamSector(s)){
+    const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
+    scopes.dream.push(...records);diagnostics.push({kind:"dream",nativeMapId:id,headerOffset:offset,group:g.group,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
+   }
+  }
   for(const g of h.groups)for(const s of g.sectors)for(const kind of ["entry","retry","rescue","end"]){
    if(!matchingSector(s,kind))continue;
    const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
@@ -170,12 +177,14 @@ async function main(){
   report.defeat={installed:!!defeat.pages,candidates:defeat.candidates,distinct:defeat.distinct};
   report.retries={};
   for(const v of ["1","2","3"]){const result=localizePages(pkg.retries[v],scopes.retry,language,{partnerVariant:Number(v)});if(result.pages)retries[v]=result.pages;report.retries[v]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct,...(result.candidateOffsets?{candidateOffsets:result.candidateOffsets}:{})};}
+  const dream=localizePages(pkg.dream,scopes.dream,language,{heroDefaults:true});
+  report.dream={installed:!!dream.pages,candidates:dream.candidates,distinct:dream.distinct,...(dream.candidateOffsets?{candidateOffsets:dream.candidateOffsets}:{})};
   report.retryComplete=report.defeat.installed&&Object.values(report.retries).every(x=>x.installed);
   const complete=Object.values(report.checkpoints).every(v=>Object.values(v).every(r=>r.installed));
   report.complete=complete;
   audit.languages[language]=report;
   // Publish independent entry and return checkpoints, never partial pages.
-  const output={...pkg,language,romMd5:MD5,entry:entry.pages??[],defeat:defeat.pages??[],retries,variants};
+  const output={...pkg,language,romMd5:MD5,entry:entry.pages??[],defeat:defeat.pages??[],retries,dream:dream.pages??[],variants};
   const path=join(folder,"thunderwave-"+language+".json"),tmp=path+".tmp";
   try{await writeFile(tmp,JSON.stringify(output));await rename(tmp,path);}finally{await rm(tmp,{force:true});}
  }
