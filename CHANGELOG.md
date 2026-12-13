@@ -1,3 +1,9 @@
+## 2026-12-13 — Admisión de Monte Acero en campaña
+
+- Habilita la siguiente expedición tras completar los cinco checkpoints de Cueva Onda Trueno, conservando estadísticas, movimientos e inventario; reintento de Monte Acero separado del primer rescate.
+- Tablón y cliente de expedición admiten Monte Acero de nueve pisos, terrenos 39/40/64 y música 120. Se conecta la confirmación de encuentros de Skarmory y Magnemite al motor autoritativo.
+- Reparador de recursos `--mt-steel --rom` instala los tres atlas locales y sprites. Los diálogos de jefe y transición de campaña son provisionales; el regreso de Diglett no avanza automáticamente a otra mazmorra.
+
 ## 2026-12-13 — Monedero de equipo y regreso de Cueva Onda Trueno
 
 - Los 500 Poké de la segunda misión se acreditan al saldo persistente de equipo exactamente una vez; migración aditiva de recibos antiguos y límite original de 99.999 Poké.

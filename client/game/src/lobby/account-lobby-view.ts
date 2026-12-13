@@ -80,14 +80,15 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
  const body=make("div","mondria-dungeon__body--lobby"),layout=make("div","mondria-dungeon__layout--lobby"),play=make("section","mondria-dungeon__play"),roster=make("aside","mondria-dungeon__roster");
  const board=make("section","mondria-dungeon__stage-select"),heading=make("div","mondria-dungeon__board-heading"),titles=make("div","mondria-dungeon__board-titles");
  titles.append(make("span","mondria-dungeon__board-eyebrow",t("TABLÓN DE RESCATES","RESCUE BOARD","QUADRO DE RESGATES")),make("h2","",t("Tu próxima aventura","Your next adventure","Sua próxima aventura")),make("p","",t("Continúa la historia de tu equipo de rescate.","Continue your rescue team's story.","Continue a história da sua equipe.")));heading.append(titles);board.append(heading);
- type Stage="tiny-woods"|"thunderwave-cave";
- const v=o.view,completed=v.status==="cleared",mainStage:Stage=v.dungeonId==="thunderwave-cave"||completed&&!o.campaignReplay?"thunderwave-cave":"tiny-woods";
- const stageName=(stage:Stage)=>stage==="thunderwave-cave"?t("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"):t("Bosque Menudo","Tiny Woods","Floresta Pequena");
+ type Stage="tiny-woods"|"thunderwave-cave"|"mt-steel";
+ const v=o.view,completed=v.status==="cleared",mainStage:Stage=v.dungeonId==="mt-steel"||v.dungeonId==="thunderwave-cave"&&completed&&!o.campaignReplay?"mt-steel":v.dungeonId==="thunderwave-cave"||completed&&!o.campaignReplay?"thunderwave-cave":"tiny-woods";
+ const stageName=(stage:Stage)=>stage==="mt-steel"?t("Monte Acero","Mt. Steel","Monte Aço"):stage==="thunderwave-cave"?t("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"):t("Bosque Menudo","Tiny Woods","Floresta Pequena");
  // Reuse the original entrance scenes from the local Awakening pipeline.
  // Both variants share one small lossless WebP per destination; no generic art fallback.
  const stageArt:Record<Stage,string>={
   "tiny-woods":"/dungeon/awakening/awakening-wide.webp",
-  "thunderwave-cave":"/dungeon/awakening/story-maps/thunderwave-entry.webp"
+  "thunderwave-cave":"/dungeon/awakening/story-maps/thunderwave-entry.webp",
+  "mt-steel":"/dungeon/awakening/mt-steel-39-atlas.webp"
  };
  function setStageArt(img:HTMLImageElement,stage:Stage,thumbnail=false):void{
   img.alt=thumbnail?"":stageName(stage);
@@ -97,17 +98,17 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   img.src=stageArt[stage];
  }
  const workbench=make("div","mondria-dungeon__stage-workbench");board.append(workbench);
- let chosen:Stage|"story"=completed&&v.dungeonId==="thunderwave-cave"&&!o.campaignReplay&&o.revisitStages?.includes("thunderwave-cave")?"thunderwave-cave":"story";
+ let chosen:"tiny-woods"|"thunderwave-cave"|"story"="story";
  const cards=new Map<Stage|"story",HTMLButtonElement>();
  function renderFeature(){
   const optional=chosen!=="story"||o.campaignReplay===true;
-  const stage=chosen==="story"?mainStage:chosen,cave=stage==="thunderwave-cave";
+  const stage=chosen==="story"?mainStage:chosen,cave=stage==="thunderwave-cave",steel=stage==="mt-steel";
   const feature=make("section","mondria-dungeon__feature"),art=make("div","mondria-dungeon__feature-scene"),landscape=make("div","mondria-dungeon__feature-landscape"),image=make("img","mondria-dungeon__feature-illustration");
   setStageArt(image,stage);
   landscape.append(image,make("span","mondria-dungeon__feature-landscape-caption",optional?t("Zona desbloqueada","Unlocked area","Área desbloqueada"):t("Misión de historia","Story mission","Missão da história")));art.append(landscape);
   const content=make("div","mondria-dungeon__feature-content");
-  content.append(make("span","mondria-dungeon__feature-eyebrow",optional?t("EXPLORACIÓN LIBRE","FREE EXPLORATION","EXPLORAÇÃO LIVRE"):t("CAMPAÑA PRINCIPAL","MAIN CAMPAIGN","CAMPANHA PRINCIPAL")),make("h3","",stageName(stage)),make("p","mondria-dungeon__feature-objective",optional?t("Explora la mazmorra, recoge objetos y encuentra el portal de salida.","Explore, collect items and find the exit portal.","Explore, recolha itens e encontre o portal de saída."):cave?t("Rescata a los dos Magnemite atrapados.","Rescue the two trapped Magnemite.","Resgate os dois Magnemite presos."):t("Encuentra y rescata a Caterpie.","Find and rescue Caterpie.","Encontre e resgate Caterpie.")));
-  const badges=make("div","mondria-dungeon__feature-badges");badges.append(make("span","",cave?"5F + B6F":"3F + B4F"),make("span","",optional?t("Exploración libre","Free exploration","Exploração livre"):t("Misión de rescate","Rescue mission","Missão de resgate")));content.append(badges);
+  content.append(make("span","mondria-dungeon__feature-eyebrow",optional?t("EXPLORACIÓN LIBRE","FREE EXPLORATION","EXPLORAÇÃO LIVRE"):t("CAMPAÑA PRINCIPAL","MAIN CAMPAIGN","CAMPANHA PRINCIPAL")),make("h3","",stageName(stage)),make("p","mondria-dungeon__feature-objective",optional?t("Explora la mazmorra, recoge objetos y encuentra el portal de salida.","Explore, collect items and find the exit portal.","Explore, recolha itens e encontre o portal de saída."):steel?t("Rescata a Diglett y derrota a Skarmory.","Rescue Diglett and defeat Skarmory.","Resgate Diglett e derrote Skarmory."):cave?t("Rescata a los dos Magnemite atrapados.","Rescue the two trapped Magnemite.","Resgate os dois Magnemite presos."):t("Encuentra y rescata a Caterpie.","Find and rescue Caterpie.","Encontre e resgate Caterpie.")));
+  const badges=make("div","mondria-dungeon__feature-badges");badges.append(make("span","",steel?"9F":cave?"5F + B6F":"3F + B4F"),make("span","",optional?t("Exploración libre","Free exploration","Exploração livre"):t("Misión de rescate","Rescue mission","Missão de resgate")));content.append(badges);
   const status=make("p","account-lobby-status");status.dataset.accountLobbyStatus="true";status.setAttribute("role","status");
   const action=campaignLobbyAction(v.status);
   if(chosen!=="story"){
@@ -115,11 +116,11 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    status.textContent=t("Rescate completado · disponible para explorar","Rescue completed · available to explore","Resgate concluído · disponível para explorar");
    content.append(status,button(t("Iniciar exploración","Start exploration","Iniciar exploração"),"mondria-dungeon__start",()=>o.onRevisit?.(target)));
   }else{
-   status.textContent=action==="resume"?t("Expedición guardada","Saved expedition","Expedição salva")+" · B"+v.floorNumber+"F · "+t("Turno","Turn","Turno")+" "+v.turn:action==="complete"?(v.dungeonId==="thunderwave-cave"?t("¡Magnemite rescatados!","Magnemite rescued!","Magnemite resgatados!"):t("¡Caterpie rescatado!","Caterpie rescued!","Caterpie resgatado!")):v.status==="fainted"?t("Tu equipo se ha debilitado. Puedes volver a intentarlo.","Your team fainted. You can try again.","Sua equipe desmaiou. Tente novamente."):t("Expedición abandonada.","Expedition abandoned.","Expedição abandonada.");
+   status.textContent=action==="resume"?t("Expedición guardada","Saved expedition","Expedição salva")+" · B"+v.floorNumber+"F · "+t("Turno","Turn","Turno")+" "+v.turn:action==="complete"?(v.dungeonId==="mt-steel"?t("¡Diglett rescatado!","Diglett rescued!","Diglett resgatado!"):v.dungeonId==="thunderwave-cave"?t("¡Magnemite rescatados!","Magnemite rescued!","Magnemite resgatados!"):t("¡Caterpie rescatado!","Caterpie rescued!","Caterpie resgatado!")):v.status==="fainted"?t("Tu equipo se ha debilitado. Puedes volver a intentarlo.","Your team fainted. You can try again.","Sua equipe desmaiou. Tente novamente."):t("Expedición abandonada.","Expedition abandoned.","Expedição abandonada.");
    content.append(status);
    if(action!=="complete")content.append(button(action==="resume"?t("Continuar expedición","Continue expedition","Continuar expedição"):t("Reintentar rescate","Retry rescue","Tentar resgate novamente"),"mondria-dungeon__start",o.onPlay));
-   else if(v.dungeonId==="tiny-woods")content.append(button(t("Iniciar rescate","Start rescue","Iniciar resgate"),"mondria-dungeon__start",o.onPlay));
-   else content.append(make("p","mondria-dungeon__feature-footnote",t("Los Magnemite están a salvo.","The Magnemite are safe.","Os Magnemite estão a salvo.")));
+   else if(v.dungeonId==="tiny-woods"||v.dungeonId==="thunderwave-cave")content.append(button(t("Iniciar rescate","Start rescue","Iniciar resgate"),"mondria-dungeon__start",o.onPlay));
+   else content.append(make("p","mondria-dungeon__feature-footnote",t("Diglett está a salvo. La siguiente escena todavía no está integrada.","Diglett is safe. The next scene is not yet integrated.","Diglett está a salvo. A próxima cena ainda não está integrada.")));
    if(o.campaignReplay){
     content.append(make("p","mondria-dungeon__feature-footnote",t("Tu misión principal está guardada.","Your main mission is saved.","Sua missão principal está salva.")));
     if(o.onLeaveRevisit)content.append(button(t("Salir de exploración y volver a campaña","Leave exploration and return to story","Sair da exploração e voltar à campanha"),"mondria-dungeon__rescue-secondary",o.onLeaveRevisit));
@@ -130,12 +131,12 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
  }
  if(!o.campaignReplay&&o.revisitStages?.length&&o.onRevisit){
   const label=make("h3","account-stage-heading",t("Destinos desbloqueados","Unlocked destinations","Destinos desbloqueados")),sections=make("section","account-revisit-list");sections.dataset.accountRevisitList="true";
-  const addCard=(key:Stage|"story",stage:Stage,title:string,subtitle:string)=>{
+  const addCard=(key:"tiny-woods"|"thunderwave-cave"|"story",stage:Stage,title:string,subtitle:string)=>{
    const card=button("","account-stage-card",()=>{chosen=key;renderFeature();});
    card.dataset.revisitStage=key;const preview=make("img");setStageArt(preview,stage,true);
    const copy=make("span");copy.append(make("strong","",title),make("small","",subtitle));card.append(preview,copy);cards.set(key,card);sections.append(card);
   };
-  if(!(completed&&v.dungeonId==="thunderwave-cave"))addCard("story",mainStage,t("Historia principal","Main story","História principal"),t("Continuar campaña","Continue campaign","Continuar campanha"));
+  addCard("story",mainStage,t("Historia principal","Main story","História principal"),t("Continuar campaña","Continue campaign","Continuar campanha"));
   for(const stage of o.revisitStages)addCard(stage,stage,stageName(stage),t("Exploración libre","Free exploration","Exploração livre"));
   board.append(label,sections);
  }

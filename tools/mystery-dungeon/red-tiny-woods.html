@@ -87,18 +87,22 @@ if(!selection||!Number.isInteger(selection.hero)||!Number.isInteger(selection.pa
 const quiz=await fetch("./quiz.json").then(r=>{if(!r.ok)throw Error("Quiz "+r.status);return r.json();});
 const locale=selection.locale==="es"?"es":selection.locale==="pt-BR"?"pt-BR":"en";const es=locale==="es",pt=locale==="pt-BR";document.documentElement.lang=locale;const tr=(a,b,p)=>es?a:pt?p:b;const words=pt?{"floor":"Andar","hp":"PS","belly":"Saciedade","turn":"Turno","walk":"Andar","attack":"Atacar","move":"Golpe","wait":"Esperar","stairs":"Escadas / resgatar","music":"Música","win":"Caterpie resgatado! Fim deste teste local.","lose":"Você desmaiou. Reinicie a introdução para tentar novamente.","goal":"Encontre Caterpie.","blocked":"Ação rejeitada","item":"Usar"}:es?{floor:"Piso",hp:"Vida",belly:"Saciedad",turn:"Turno",walk:"Caminar",attack:"Atacar",move:"Movimiento",wait:"Esperar",stairs:"Escaleras / rescatar",music:"Música",win:"¡Caterpie rescatado! Fin de esta prueba local.",lose:"Te has debilitado. Reinicia la introducción para volver a probar.",goal:"Encuentra a Caterpie.",blocked:"Acción rechazada",item:"Usar"}:{floor:"Floor",hp:"HP",belly:"Belly",turn:"Turn",walk:"Walk",attack:"Attack",move:"Move",wait:"Wait",stairs:"Stairs / rescue",music:"Music",win:"Caterpie rescued! End of this local test.",lose:"You fainted. Restart the intro to try again.",goal:"Find Caterpie.",blocked:"Action rejected",item:"Use"};
 let run=campaign?null:engine.startTinyWoods(selection.hero,crypto.getRandomValues(new Uint32Array(1))[0],selection.partner),view=campaign?initial.view:engine.projectTinyWoods(run),facing=[0,1],partner=null,mode="walk",music=null,renderer=null;
-if(campaign&&(!["tiny-woods","thunderwave-cave"].includes(view?.dungeonId)||view.hero.speciesId!==selection.hero||view.status!=="active"))throw Error("Invalid campaign projection");
+if(campaign&&(!["tiny-woods","thunderwave-cave","mt-steel"].includes(view?.dungeonId)||view.hero.speciesId!==selection.hero||view.status!=="active"))throw Error("Invalid campaign projection");
 const thunderwave=view.dungeonId==="thunderwave-cave";
-const targetName=thunderwave?"Magnemite":"Caterpie";
+const steel=view.dungeonId==="mt-steel";
+const targetName=steel?"Diglett":thunderwave?"Magnemite":"Caterpie";
 const campaignReplay=campaign&&selection.campaignReplay===true;
 const ext=campaign?"webp":"png";
 let networkPending=null,requestSequence=0;
 let memory=rememberTerrain(null,view),legs=new Map(),directions=new Map(),nextTurnAt=0,held=new Map(),queued=null,stopped=false;
 let poses=[],impacts=[],soundQueue=[];
-const audio=createDungeonAudio({formats:quiz.audioFormats??{},musicId:thunderwave?14:125,locale,musicLabel:thunderwave?tr("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"):tr("Bosque Menudo","Tiny Woods","Floresta Pequena"),audioBase:campaign?"./audio/":"/audio/",muted:selection.muted,musicVolume:selection.musicVolume??.7,effectsVolume:selection.effectsVolume??.85,report:message=>{el("sound-status").textContent=message;}});
+const audio=createDungeonAudio({formats:quiz.audioFormats??{},musicId:steel?120:thunderwave?14:125,locale,musicLabel:steel?tr("Monte Acero","Mt. Steel","Monte Aço"):thunderwave?tr("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"):tr("Bosque Menudo","Tiny Woods","Floresta Pequena"),audioBase:campaign?"./audio/":"/audio/",muted:selection.muted,musicVolume:selection.musicVolume??.7,effectsVolume:selection.effectsVolume??.85,report:message=>{el("sound-status").textContent=message;}});
 const sprites=new Map();
 function image(url){const img=new Image();img.src=url;return img;}
-const atlas=image("./"+(thunderwave?"thunderwave-cave-atlas":"tiny-woods-atlas")+"."+ext);
+const steelAtlases=steel?[39,40,64].map(id=>image("./mt-steel-"+id+"-atlas."+ext)):[];
+const steelAtlas=floor=>steelAtlases[floor<=5?0:floor<=8?1:2];
+if(steel){if(!quiz.audioFormats?.[120]?.length)throw Error("Original Mt. Steel music 120 missing");await Promise.all(steelAtlases.map(async a=>{await a.decode();if(a.naturalWidth!==432||a.naturalHeight!==192)throw Error("Invalid Mt. Steel atlas");}));}
+let atlas=steel?steelAtlas(view.floorNumber):image("./"+(thunderwave?"thunderwave-cave-atlas":"tiny-woods-atlas")+"."+ext);
 if(thunderwave){if(!quiz.audioFormats?.[14]?.length)throw Error("Original Thunderwave music 14 missing");await atlas.decode();if(atlas.naturalWidth!==432||atlas.naturalHeight!==192)throw Error("Invalid original Thunderwave atlas 50");}
 // Build a single reusable native-pixel texture for all three renderer backends.
 const backdrop=document.createElement("canvas");
@@ -155,7 +159,7 @@ function getSprite(id,motion="Idle"){
  }
  return sprites.get(key);
 }
-const preloadIds=new Set([selection.hero,selection.partner,...(thunderwave?[19,100,125,29,32,81]:[16,10,43,69])]);
+const preloadIds=new Set([selection.hero,selection.partner,...(steel?[50,81,74,304,66,95,337,227]:thunderwave?[19,100,125,29,32,81]:[16,10,43,69])]);
 for(const id of preloadIds)for(const motion of ["Idle","Walk","Attack","Hurt","Faint"])getSprite(id,motion);
 await Promise.all([...sprites.values()].map(a=>a.loaded));
 function readySprite(id,motion){const asset=getSprite(id,motion);return asset?.ready?asset:motion==="Idle"?null:getSprite(id,"Idle")?.ready?getSprite(id,"Idle"):null;}
@@ -166,7 +170,7 @@ el("hero-portrait").replaceChildren(portraitFrame({id:selection.hero,name:select
 el("partner-portrait").replaceChildren(portraitFrame({id:selection.partner,name:selection.partnerName||tr("Compañero","Partner","Parceiro"),idle:quiz.wakeSprites[selection.partner]}));
 el("partner-tag").textContent=tr("Sig. nivel","Next level","Próx. nível");
 el("next-label").textContent=tr("Sig. nivel","Next level","Próx. nível");
-document.querySelector(".location").firstChild.textContent=thunderwave?(tr("Cueva Onda Trueno ","Thunderwave Cave ","Caverna Onda Trovoada ")):(tr("Bosque Menudo ","Tiny Woods ","Floresta Pequena "));
+document.querySelector(".location").firstChild.textContent=steel?tr("Monte Acero ","Mt. Steel ","Monte Aço "):thunderwave?(tr("Cueva Onda Trueno ","Thunderwave Cave ","Caverna Onda Trovoada ")):(tr("Bosque Menudo ","Tiny Woods ","Floresta Pequena "));
 if(campaign){
  document.title="Mondria · Explorers of Destiny";
  el("diagnostics").hidden=true;
@@ -209,9 +213,9 @@ function showMissionResult(){
  clearInput();closeMenu();
  const success=view.status==="cleared",portrait=el("mission-portrait"),portraitFrame=el("mission-portrait-frame");mission.dataset.success=String(success);
  el("mission-title").textContent=success?missionText("¡Misión completada!","Mission complete!","Missão concluída!"):missionText("Expedición finalizada","Expedition ended","Expedição encerrada");
- el("mission-text").textContent=success&&campaignReplay?missionText("Exploración completada. Tu equipo conserva la experiencia y los objetos.","Exploration complete. Your team keeps its experience and items.","Exploração concluída. Sua equipe mantém experiência e itens."):success?(thunderwave?missionText("¡Los Magnemite están a salvo!","The Magnemite are safe!","Os Magnemite estão a salvo!"):missionText("¡Caterpie está a salvo! Es hora de regresar con Butterfree.","Caterpie is safe! It's time to return to Butterfree.","Caterpie está a salvo! É hora de voltar para Butterfree.")):missionText("Tu equipo no puede continuar. Regresa para preparar otra expedición.","Your team cannot continue. Return to prepare another expedition.","Sua equipe não pode continuar. Volte para preparar outra expedição.");
- portraitFrame.hidden=!success||campaignReplay;if(success&&!campaignReplay){portrait.onerror=()=>{portraitFrame.hidden=true;};portrait.src="./portrait/"+(thunderwave?81:10)+".webp";}
- missionReturn.textContent=campaignReplay?missionText("Volver al tablón","Return to rescue board","Voltar ao quadro"):success?(thunderwave?missionText("Regresar","Return","Voltar"):missionText("Regresar con Butterfree","Return to Butterfree","Voltar para Butterfree")):missionText("Regresar","Return","Voltar");
+ el("mission-text").textContent=success&&campaignReplay?missionText("Exploración completada. Tu equipo conserva la experiencia y los objetos.","Exploration complete. Your team keeps its experience and items.","Exploração concluída. Sua equipe mantém experiência e itens."):success?(steel?missionText("¡Diglett está a salvo!","Diglett is safe!","Diglett está a salvo!"):thunderwave?missionText("¡Los Magnemite están a salvo!","The Magnemite are safe!","Os Magnemite estão a salvo!"):missionText("¡Caterpie está a salvo! Es hora de regresar con Butterfree.","Caterpie is safe! It's time to return to Butterfree.","Caterpie está a salvo! É hora de voltar para Butterfree.")):missionText("Tu equipo no puede continuar. Regresa para preparar otra expedición.","Your team cannot continue. Return to prepare another expedition.","Sua equipe não pode continuar. Volte para preparar outra expedição.");
+ portraitFrame.hidden=!success||campaignReplay;if(success&&!campaignReplay){portrait.onerror=()=>{portraitFrame.hidden=true;};portrait.src="./portrait/"+(steel?50:thunderwave?81:10)+".webp";}
+ missionReturn.textContent=campaignReplay?missionText("Volver al tablón","Return to rescue board","Voltar ao quadro"):success?(steel||thunderwave?missionText("Regresar","Return","Voltar"):missionText("Regresar con Butterfree","Return to Butterfree","Voltar para Butterfree")):missionText("Regresar","Return","Voltar");
  mission.showModal();missionReturn.focus({preventScroll:true});
 }
 const label={commands:tr("COMANDOS","COMMANDS","COMANDOS"),moves:tr("MOVIMIENTOS","MOVES","GOLPES"),items:tr("MOCHILA","BAG","MOCHILA"),settings:tr("OPCIONES","OPTIONS","OPÇÕES"),stats:tr("ESTADO POKÉMON","POKÉMON STATUS","STATUS DO POKÉMON"),back:tr("Volver","Back","Voltar"),empty:tr("No hay objetos.","No items.","Não há itens."),touch:tr("Controles táctiles","Touch controls","Controles por toque")};
@@ -265,10 +269,11 @@ function touchLabel(){const enabled=document.body.dataset.pad==="on"||document.b
 el("touch-toggle").onclick=()=>{document.body.dataset.pad=touchLabel()?"off":"on";touchLabel();};touchLabel();
 function unlockSound(){if(view.status==="active"&&audio.enabled)audio.playMusic();}
 document.addEventListener("pointerdown",unlockSound,{capture:true});document.addEventListener("keydown",unlockSound,{capture:true});unlockSound();
-function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...view.visibleEnemies.map(e=>({...e,entityId:e.id,id:e.speciesId,kind:"enemy"})),...(partner?[{...partner,id:selection.partner,kind:"partner"}]:[]),...(view.rescueTarget?[{...view.rescueTarget,id:view.rescueTarget.speciesId,kind:"rescue"}]:[])];}
+function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...view.visibleEnemies.map(e=>({...e,entityId:e.id,id:e.speciesId,kind:"enemy"})),...(partner?[{...partner,id:selection.partner,kind:"partner"}]:[]),...(view.rescueTarget?[{...view.rescueTarget,id:view.rescueTarget.speciesId,kind:"rescue"}]:[]),...(view.rescueAssistant?[{...view.rescueAssistant,id:view.rescueAssistant.speciesId,kind:"rescue"}]:[])];}
 function direction(dx,dy){facing=[dx,dy];directions.set("hero",facing);return act({type:"walk",dx,dy});}
 function queueDirection(dx,dy){if(performance.now()>=nextTurnAt){direction(dx,dy);queued=null;}else queued=[dx,dy];}
 function act(action){
+ if(view.encounter){if(action.type!=="scene-next"&&action.type!=="attack"&&action.type!=="stairs")return false;action={type:"scene-next",expectedStep:view.encounter.step};}
  const now=performance.now();if(view.status!=="active"||now<nextTurnAt||networkPending)return false;
  if(campaign){
   const requestId="tw_"+(++requestSequence);
@@ -287,7 +292,7 @@ function applyResult(action,result){
  if(!result.accepted){nextTurnAt=now+110;if(action.type==="attack"||action.type==="move"){audio.cue("blocked");}if(action.type!=="walk")el("message").textContent=dungeonActionMessage(result.reason,locale);return false;}
  view=result.view;memory=rememberTerrain(memory,view);
  nextTurnAt=now+DUNGEON_WALK_MS;
- if(view.floorNumber!==oldFloor){partner=positionPartner();legs.clear();directions.clear();}
+ if(view.floorNumber!==oldFloor){if(steel)atlas=steelAtlas(view.floorNumber);partner=positionPartner();legs.clear();directions.clear();}
  else {
   if(view.companionPosition!==undefined)partner=positionPartner();
   else if(prev.x!==view.hero.x||prev.y!==view.hero.y)partner={x:prev.x,y:prev.y};
@@ -362,13 +367,14 @@ function update(){
  const active=view.status==="active";attackButton.disabled=waitButton.disabled=!active;
  const onStairs=view.floor.rows[view.hero.y]?.[view.hero.x]===">";
  const canTalk=canTalkToCaterpie(view);
- stairs.disabled=!(onStairs||canTalk)||view.status!=="active";
+ stairs.disabled=!(onStairs||canTalk||view.encounter)||view.status!=="active";
  stairs.textContent=view.floorNumber===view.totalFloors?(campaignReplay?(tr("Salir por el portal","Use exit portal","Sair pelo portal")):(tr("Rescatar a ","Rescue ","Resgatar ")+targetName)):(tr("Bajar al siguiente piso","Descend to next floor","Descer ao próximo andar"));
  stairsShortcut.hidden=stairs.disabled;stairsShortcut.lastChild.textContent=view.floorNumber===view.totalFloors?(campaignReplay?(tr("Salir por el portal","Use exit portal","Sair pelo portal")):(tr("Rescatar a ","Rescue ","Resgatar ")+targetName)):(tr("Bajar","Descend","Descer"));
  if(canTalk){el("goal").textContent=campaignReplay?(tr("Pulsa Enter para finalizar la exploración.","Press Enter to finish exploring.","Pressione Enter para concluir a exploração.")):(tr("¡"+targetName+" encontrado! Pulsa Enter para rescatar.",targetName+" found! Press Enter to rescue.",targetName+" encontrado! Pressione Enter para resgatar."));}
  else if(view.status==="active")el("goal").textContent=rescueGoal();
  if(onStairs&&view.status==="active"&&campaignReplay&&view.floorNumber===view.totalFloors)el("message").textContent=tr("Portal de salida. Pulsa Enter para regresar.","Exit portal. Press Enter to return.","Portal de saída. Pressione Enter para voltar.");
  if(onStairs&&view.status==="active"&&view.floorNumber<view.totalFloors)el("message").textContent=tr("Escaleras encontradas. Pulsa Enter para bajar.","Stairs found. Press Enter to descend.","Escadas encontradas. Pressione Enter para descer.");
+ if(view.encounter){const captions=view.encounter.id==="skarmory-intro"?[tr("Skarmory bloquea el paso.","Skarmory blocks the way.","Skarmory bloqueia o caminho."),tr("Debemos rescatar a Diglett.","We must rescue Diglett.","Precisamos resgatar Diglett."),tr("¡Prepárate para combatir!","Prepare for battle!","Prepare-se para lutar!")]:[tr("Magnemite llega para ayudar.","Magnemite arrives to help.","Magnemite chega para ajudar."),tr("Diglett está a salvo.","Diglett is safe.","Diglett está a salvo."),tr("Regresemos juntos.","Let’s return together.","Vamos voltar juntos.")];el("goal").textContent=captions[view.encounter.step]??"";el("message").textContent=tr("Z / Enter para continuar","Z / Enter to continue","Z / Enter para continuar");stairs.textContent=tr("Continuar escena","Continue scene","Continuar cena");stairsShortcut.lastChild.textContent=stairs.textContent;}
  const focused=document.activeElement,focusedKey=focused?.dataset.commandKey;
  itemHost.replaceChildren();moveHost.replaceChildren();
  for(const item of view.bag){
@@ -489,8 +495,8 @@ function draw(now){
  for(let y=Math.floor(cam.y);y<Math.ceil(cam.y+cam.height);y++)for(let x=Math.floor(cam.x);x<Math.ceil(cam.x+cam.width);x++){
   const cell=rows[y]?.[x]??"?",left=x*tile-ox,top=y*tile-oy;
   const fog=cell==="?"||cell==="#"&&dungeonWallProximity(rows,x,y)===0;
-  quads.push(rect(left,top,tile,tile,fog?(thunderwave?"#10121c":FOREST_BACKDROP_COLOR):cell==="#"?"#213b40":"#45503c"));
-  if(fog&&backdropCtx&&!thunderwave)quads.push({image:backdrop,...forestBackdropSource(x,y),x:left,y:top,w:tile,h:tile});
+  quads.push(rect(left,top,tile,tile,fog?(thunderwave||steel?"#10121c":FOREST_BACKDROP_COLOR):cell==="#"?"#213b40":"#45503c"));
+  if(fog&&backdropCtx&&!thunderwave&&!steel)quads.push({image:backdrop,...forestBackdropSource(x,y),x:left,y:top,w:tile,h:tile});
   if(!fog&&ready){const rule=dtefRuleIndex(rows,x,y);quads.push({image:atlas,sx:((cell==="#"?0:12)+rule%6)*tile,sy:Math.floor(rule/6)*tile,sw:tile,sh:tile,x:left,y:top,w:tile,h:tile});}
   if(cell===">"){
    if(campaignReplay&&view.floorNumber===view.totalFloors){

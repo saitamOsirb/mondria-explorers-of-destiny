@@ -24,6 +24,7 @@ var rules = (() => {
     beginCampaignExpedition: () => beginCampaignExpedition,
     beginCampaignRevisit: () => beginCampaignRevisit,
     beginThunderwaveExpedition: () => beginThunderwaveExpedition,
+    beginMtSteelExpedition: () => beginMtSteelExpedition,
     campaignExpeditionView: () => campaignExpeditionView,
     campaignRevisitStages: () => campaignRevisitStages,
     finishCampaignRevisit: () => finishCampaignRevisit,
@@ -4485,6 +4486,16 @@ var rules = (() => {
     const prior = withStoryCompanion(previous, save.partner);
     const next = beginSkyDungeon({ runId, seed, stageId: "thunderwave-cave", pokemon: { individualId: save.id, speciesId: save.hero } }, prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0);
     return ensureStoryCompanionCombat({ ...next, totalFloors: 6, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
+  }
+  function beginMtSteelExpedition(save, previous, seed = randomInt2(0, 2147483647), runId = randomUUID2()) {
+    if (!previous || previous.hero.individualId !== save.id || previous.hero.speciesId !== save.hero ||
+        !(previous.dungeonId === "thunderwave-cave" && previous.status === "cleared" ||
+          previous.dungeonId === "mt-steel" && ["fainted","abandoned"].includes(previous.status)))
+      throw Error("invalid-mt-steel-predecessor");
+    const prior = withStoryCompanion(previous, save.partner);
+    const red = prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0;
+    const next = beginSkyDungeon({runId,seed,stageId:"mt-steel",pokemon:{individualId:save.id,speciesId:save.hero}},red);
+    return ensureStoryCompanionCombat({...next,hero:{...prior.hero,x:next.hero.x,y:next.hero.y,hp:prior.hero.maxHp,moves:prior.hero.moves.map(move=>({...move,pp:move.maxPp}))},bag:prior.bag,...prior.companionProgress?{companionProgress:prior.companionProgress}:{}},red);
   }
   function campaignExpeditionView(run) {
     return projectDungeonClientView(run);

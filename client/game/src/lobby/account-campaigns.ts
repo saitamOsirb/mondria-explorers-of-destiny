@@ -185,6 +185,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    const runId=lastView.runId;
    defeatView=mountAccountDefeat(root,selected,language,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>{if(!send("retry-expedition",{runId}))return false;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));return true;},()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));});return;
   }
+  if(lastView.status==="cleared"&&lastView.dungeonId==="mt-steel")storyComplete=true;
   if(lastView.status==="cleared"&&!storyComplete){
    setMenuMusic(false);
    root.append(note(tr("Regresando del rescate…","Returning from the rescue…","Voltando do resgate…")));
@@ -211,7 +212,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   ...(view.status==="cleared"?{onRefuge:()=>showExpeditionResult(true)}:{}),
   onPlay:()=>{
    if(pending)return;
-   if(view.status==="cleared"&&view.dungeonId==="tiny-woods"){
+   if(view.status==="cleared"&&(view.dungeonId==="tiny-woods"||view.dungeonId==="thunderwave-cave")){
     if(send("next-expedition",{runId:view.runId})){autoEnter=true;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));}return;
    }
    if(view.status==="active"){
@@ -240,24 +241,25 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   lastView=view;
   if(view.status!=="active"){showExpeditionResult();return;}
   const thunderwave=view.dungeonId==="thunderwave-cave";
-  if(!thunderwave&&view.dungeonId!=="tiny-woods"){fail(tr("Expedición no disponible.","Expedition unavailable.","Expedição indisponível."));return;}
-  const atlas=thunderwave?"thunderwave-cave-atlas.webp":"tiny-woods-atlas.webp";
-  const music=thunderwave?14:125;
+  const steel=view.dungeonId==="mt-steel";
+  if(!thunderwave&&!steel&&view.dungeonId!=="tiny-woods"){fail(tr("Expedición no disponible.","Expedition unavailable.","Expedição indisponível."));return;}
+  const atlases=steel?[39,40,64].map(id=>"mt-steel-"+id+"-atlas.webp"):[thunderwave?"thunderwave-cave-atlas.webp":"tiny-woods-atlas.webp"];
+  const music=steel?120:thunderwave?14:125;
   clear();const generation=renderGeneration;
-  root.append(note(thunderwave?tr("Cargando Cueva Onda Trueno…","Loading Thunderwave Cave…","Carregando Caverna Onda Trovoada…"):tr("Cargando Bosque Menudo…","Loading Tiny Woods…","Carregando Floresta Pequena…")));
+  root.append(note(steel?tr("Cargando Monte Acero…","Loading Mt. Steel…","Carregando Monte Aço…"):thunderwave?tr("Cargando Cueva Onda Trueno…","Loading Thunderwave Cave…","Carregando Caverna Onda Trovoada…"):tr("Cargando Bosque Menudo…","Loading Tiny Woods…","Carregando Floresta Pequena…")));
   void fetch("/dungeon/awakening/manifest.json",{cache:"no-cache"}).then(async response=>{
    if(!response.ok)throw Error("missing manifest");
    const m=await response.json();
-   if(!["tiny-woods.html","tiny-woods-engine.mjs",atlas,"audio/"+music+".webm"].every(name=>m.files?.[name]))throw Error("missing Tiny Woods assets");
+   if(!["tiny-woods.html","tiny-woods-engine.mjs",...atlases,"audio/"+music+".webm"].every(name=>m.files?.[name]))throw Error("missing Tiny Woods assets");
    if(disposed||generation!==renderGeneration||!selected)return;
    root.replaceChildren();root.style.padding="0";
    setMenuMusic(false); // Stop menu BGM before Tiny Woods (track 125).
    expeditionFrame=true;
-   frame=document.createElement("iframe");frame.title=thunderwave?"Mondria — Thunderwave Cave":"Mondria — Tiny Woods";frame.allow="autoplay; fullscreen; gamepad";
+   frame=document.createElement("iframe");frame.title=steel?"Mondria — Mt. Steel":thunderwave?"Mondria — Thunderwave Cave":"Mondria — Tiny Woods";frame.allow="autoplay; fullscreen; gamepad";
    frame.style.cssText="display:block;width:100%;height:100%;min-height:0;min-width:0;flex:1;border:0";
    frame.src="/dungeon/awakening/tiny-woods.html?"+new URLSearchParams({campaign:"1",lang:language});
    frame.onload=()=>frame?.focus();root.append(frame);
-  }).catch(()=>{if(!disposed&&generation===renderGeneration)fail(thunderwave?tr("Faltan el atlas original 50 de Cueva Onda Trueno o la música 14. Ejecuta los reparadores de recursos y audio.","Thunderwave Cave atlas 50 or music 14 is missing. Run the asset and audio repair tools.","Faltam o atlas original 50 da Caverna Onda Trovoada ou a música 14. Execute as ferramentas de reparo de recursos e áudio."):tr("Faltan los recursos de Bosque Menudo o la música 125. Ejecuta el importador actualizado.","Tiny Woods assets or music 125 are missing. Run the updated importer.","Faltam os recursos da Floresta Pequena ou a música 125. Execute o importador atualizado."));});
+  }).catch(()=>{if(!disposed&&generation===renderGeneration)fail(steel?tr("Faltan los atlas 39/40/64 o la música 120 de Monte Acero.","Mt. Steel atlases 39/40/64 or music 120 are missing.","Faltam os atlas 39/40/64 ou a música 120 do Monte Aço."):thunderwave?tr("Faltan el atlas original 50 de Cueva Onda Trueno o la música 14. Ejecuta los reparadores de recursos y audio.","Thunderwave Cave atlas 50 or music 14 is missing. Run the asset and audio repair tools.","Faltam o atlas original 50 da Caverna Onda Trovoada ou a música 14. Execute as ferramentas de reparo de recursos e áudio."):tr("Faltan los recursos de Bosque Menudo o la música 125. Ejecuta el importador actualizado.","Tiny Woods assets or music 125 are missing. Run the updated importer.","Faltam os recursos da Floresta Pequena ou a música 125. Execute o importador atualizado."));});
  }
  function postExpedition(kind:string,extra:Record<string,unknown>={}){
   // Labels are presentation-only; the authoritative view and move slots stay untouched.

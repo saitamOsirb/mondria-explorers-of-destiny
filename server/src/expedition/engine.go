@@ -141,7 +141,7 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 		if done && ((main["dungeonId"] == "tiny-woods" && main["status"] == "cleared") || first["status"] == "cleared") {
 			stages = append(stages, "tiny-woods")
 		}
-		if caveDone && main["dungeonId"] == "thunderwave-cave" && main["status"] == "cleared" {
+		if caveDone && (main["dungeonId"] == "thunderwave-cave" || main["dungeonId"] == "mt-steel") && main["status"] == "cleared" {
 			stages = append(stages, "thunderwave-cave")
 		}
 	}
@@ -160,16 +160,27 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 		run, err = runtime.call("beginCampaignRevisit", save, main, cmd["stage"])
 		replay = true
 	case "next-expedition":
-		if !done || main["status"] != "cleared" || main["dungeonId"] != "tiny-woods" {
+		if !done || main["status"] != "cleared" {
 			return invalid("NEXT_RESCUE_LOCKED")
 		}
-		first = main
-		run, err = runtime.call("beginThunderwaveExpedition", save, first)
+		switch main["dungeonId"] {
+		case "tiny-woods":
+			first = main
+			run, err = runtime.call("beginThunderwaveExpedition", save, first)
+		case "thunderwave-cave":
+			if !caveDone { return invalid("NEXT_RESCUE_LOCKED") }
+			run, err = runtime.call("beginMtSteelExpedition", save, main)
+		default:
+			return invalid("NEXT_RESCUE_LOCKED")
+		}
 	case "retry-expedition":
 		if main["status"] != "fainted" && main["status"] != "abandoned" {
 			return invalid("RETRY_REJECTED")
 		}
-		if main["dungeonId"] == "thunderwave-cave" {
+		if main["dungeonId"] == "mt-steel" {
+			if !done || !caveDone { return invalid("RETRY_REJECTED") }
+			run, err = runtime.call("beginMtSteelExpedition", save, main)
+		} else if main["dungeonId"] == "thunderwave-cave" {
 			run, err = runtime.call("beginThunderwaveExpedition", save, first)
 		} else {
 			run, err = runtime.call("beginCampaignExpedition", save, randomInt(), uuid.NewString(), main)

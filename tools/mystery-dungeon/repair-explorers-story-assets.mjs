@@ -24,21 +24,28 @@ async function image(name,png){
 try{
  const missing=await exportAccountStoryMaps(reference,image);
  if(missing.length){for(const item of missing)console.error(item.id+": "+item.message);throw Error("Original base maps unavailable. Check --reference: "+reference);}
- const thunderwave=args.includes("--thunderwave");
+ const thunderwave=args.includes("--thunderwave"),steel=args.includes("--mt-steel");
+ if(steel){
+  const {compileGbaStageAtlas,validateStageAtlas}=await import("./compile-explorers-stage-atlas.mjs");
+  const rom=arg("--rom",process.env.MONDRIA_PMD_ROM);if(!rom)throw Error("--mt-steel requires --rom");
+  const raw=await readFile(resolve(rom));
+  for(const id of [39,40,64])await image("mt-steel-"+id+"-atlas.webp",validateStageAtlas(compileGbaStageAtlas(raw,id),"Mt. Steel "+id));
+  const html=join(stage,"tiny-woods.html");await copyFile(join(here,"red-tiny-woods.html"),html);pending.set("tiny-woods.html",html);
+ }
  if(thunderwave&&!await hasVerifiedAsset("thunderwave-cave-atlas.webp")){
   const {resolveStageAtlas}=await import("./compile-explorers-stage-atlas.mjs");
   const {png,id,mode,source}=await resolveStageAtlas({repo,stage:"thunderwave-cave",atlas:arg("--atlas",undefined),rom:arg("--rom",process.env.MONDRIA_PMD_ROM)});
   console.log("Thunderwave terrain "+id+" ("+mode+"): "+source);
   await image("thunderwave-cave-atlas.webp",png);
  }
- for(const id of (thunderwave?[279,81,19,100,125,29,32]:[279,81]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")){
+ for(const id of new Set([...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,74,304,66,95,337,227]:[])]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")){
   const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
   console.log("Original PMD actor "+id+": "+assets);
   const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id);
   await image("awakening-sprite/"+id+".webp",png);quiz.wakeSprites??={};quiz.wakeSprites[id]=meta;
   if(shadowPng)await image("tiny-woods-shadow/Idle/"+id+".webp",shadowPng);
   try{const {png:walk,shadowPng:shadow,...walkMeta}=await loadAwakeningSprite(assets,id,"Walk");await image("tiny-woods-walk/"+id+".webp",walk);quiz.walkSprites??={};quiz.walkSprites[id]=walkMeta;if(shadow)await image("tiny-woods-shadow/Walk/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional Walk animation unavailable for "+id);}
-  if(thunderwave)for(const motion of ["Attack","Hurt","Faint"]){try{const {png:sheet,shadowPng:shadow,...motionMeta}=await loadAwakeningSprite(assets,id,motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet);quiz.combatSprites??={};quiz.combatSprites[motion]??={};quiz.combatSprites[motion][id]=motionMeta;if(shadow)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional "+motion+" animation unavailable for "+id);}}
+  if(thunderwave||steel)for(const motion of ["Attack","Hurt","Faint"]){try{const {png:sheet,shadowPng:shadow,...motionMeta}=await loadAwakeningSprite(assets,id,motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet);quiz.combatSprites??={};quiz.combatSprites[motion]??={};quiz.combatSprites[motion][id]=motionMeta;if(shadow)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional "+motion+" animation unavailable for "+id);}}
   for(const face of ["Normal.png","Happy.png"])try{await image("portrait/"+id+".webp",await readFile(join(assets,"Portrait",String(id).padStart(4,"0"),face)));break;}catch(error){if(error.code!=="ENOENT")throw error;}
  }
  quiz.storyMapMissing=[];
