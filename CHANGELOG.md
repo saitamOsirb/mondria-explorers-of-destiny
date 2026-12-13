@@ -1,3 +1,9 @@
+## 2026-12-13 — Corrección de referencia de catálogos GBA
+
+- El instalador valida la revisión `69fd3c11cb8d90fc727984344ef5f3e90226f2c8` utilizada por los extractores de mecánicas, en lugar de la revisión de referencia narrativa.
+- La importación de movimientos usa los archivos de la revisión fijada y comprueba sus hashes Git; no altera el checkout local de historia ni sobrescribe catálogos o partidas existentes.
+- Los errores de procedencia indican esquema y commit detectados y esperados. Pendiente de revalidación con la ROM local del propietario.
+
 ## 2026-12-13 — Escala y desplazamiento en refugio y plaza
 
 - Refugio: cámara más alejada (256 píxeles de altura de referencia frente a 160), paso interpolado de 145 ms con ciclo de caminata continuo, sin reinicios por repetición del teclado.
