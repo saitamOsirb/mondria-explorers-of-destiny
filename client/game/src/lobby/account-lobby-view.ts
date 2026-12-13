@@ -153,10 +153,11 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   // The server projects species thresholds only for the original progression
   // profile. Do not imply that loading catalogs migrated an existing save.
   const originalProgress=v.hero.expLevelStart!==undefined;
-  const profile=make("p","account-mechanics-profile",originalProgress?
+  const profile=make("p","account-mechanics-profile",v.originalMovesEnabled?
+   t("Progresión y movimientos GBA activos · IA en piloto","GBA progression and moves active · AI pilot","Progressão e movimentos GBA ativos · IA piloto"):originalProgress?
    t("Progresión GBA activa · combate aún en migración","GBA progression active · combat still migrating","Progressão GBA ativa · combate em migração"):
    t("Partida con reglas anteriores · progresión GBA y combate del compañero no activados","Legacy save · GBA progression and partner combat are not active","Partida legada · progressão GBA e combate do parceiro não ativos"));
-  profile.dataset.mechanicsProfile=originalProgress?"gba-progression":"legacy";
+  profile.dataset.mechanicsProfile=v.originalMovesEnabled?"gba-combat":originalProgress?"gba-progression":"legacy";
   team.append(profile);
   if(o.selected.thunderwaveReward){
    const reward=o.selected.thunderwaveReward,summary=make("div","account-reward"),items=make("div","account-reward-items");
