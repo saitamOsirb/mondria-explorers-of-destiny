@@ -82,13 +82,14 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const controls=doc.createElement("div");controls.className="story-controls";
  const counter=doc.createElement("span"),next=doc.createElement("button");next.type="button";next.className="rpg-advance";next.append(inputPrompt(doc, "Enter", 0), " ", t("Continuar","Continue","Continuar"));
  const back=doc.createElement("button");back.type="button";back.className="story-back";back.textContent=t("Volver a partidas","Back to saves","Voltar às partidas");back.onclick=onBack;
- counter.className="rpg-hint";const retry=doc.createElement("button");retry.type="button";retry.className="rpg-advance";retry.hidden=true;retry.textContent=t("Reintentar escena","Retry scene","Tentar cena novamente");retry.onclick=()=>{if(current>=0){controller?.dispose();controller=null;beat=null;view.update(current);}};
+ counter.className="rpg-hint";const retry=doc.createElement("button");retry.type="button";retry.className="rpg-advance";retry.hidden=true;retry.textContent=t("Reintentar escena","Retry scene","Tentar cena novamente");retry.onclick=()=>{if(current>=0){++sceneGeneration;controller?.dispose();controller=null;beat=null;view.update(current);}};
  const detail=doc.createElement("p");detail.className="rpg-hint";detail.hidden=true;detail.setAttribute("role","status");
  const audioHint=doc.createElement("span");audioHint.className="rpg-hint";audioHint.hidden=true;audioHint.setAttribute("role","status");
  const unlock=doc.createElement("button");unlock.type="button";unlock.className="story-back";unlock.hidden=true;unlock.textContent=t("Activar audio","Enable audio","Ativar áudio");
  const teamName=doc.createElement("input");teamName.className="team-name-input";teamName.hidden=true;teamName.maxLength=16;teamName.autocomplete="off";teamName.placeholder=t("Nombre del equipo","Team name","Nome da equipe");teamName.setAttribute("aria-label",teamName.placeholder);
  controls.append(counter,back,retry,next,unlock,audioHint);panel.append(speaker,row,teamName,detail,controls);section.append(style,surface,panel);host.replaceChildren(section);
  let active=true,current=-1,beat:string|null=null,controller:AccountGroundController|null=null,raf=0,pressed=false;
+ let sceneGeneration=0;
  const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
   if(!active)return;
   // Dialogue SFX must not overwrite a failed refuge music diagnostic.
@@ -123,10 +124,12 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
    teamName.hidden=step!==4||Boolean(save.teamName);teamName.disabled=false;teamName.setCustomValidity("");if(!teamName.hidden&&changed)teamName.value="";
    if(data.rest)section.dataset.rest=data.rest;else delete section.dataset.rest;
    if(beat!==data.beat){
+    const generation=++sceneGeneration;
     controller?.dispose();beat=data.beat;surface.replaceChildren();const canvas=doc.createElement("canvas");surface.append(canvas);
     controller=startAccountGroundScene(doc,canvas,data.beat,save,(state,reason)=>{
-     if(!active)return;
+     if(!active||generation!==sceneGeneration)return;
      next.disabled=state!=="ready";
+     if(state==="ready"){retry.hidden=true;detail.hidden=true;}
      if(state==="missing"){counter.textContent=t("Escena pendiente de recursos","Scene requires assets","Cena aguarda recursos");detail.hidden=false;detail.textContent=t("Repara los recursos locales y reintenta. Tu progreso está guardado.","Repair local assets and retry. Your progress is saved.","Repare os recursos locais e tente novamente. Seu progresso está salvo.")+" · "+(reason??"");retry.hidden=false;retry.focus({preventScroll:true});}
      else if(state==="ready"&&doc.activeElement!==back)(teamName.hidden?next:teamName).focus({preventScroll:true});
     });
@@ -140,7 +143,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
    audio.setStep(step);if(changed){if(step===ACCOUNT_STORY_TOTAL+2)audio.cue(ACCOUNT_STORY_AUDIO.reward);else audio.cue(ACCOUNT_STORY_AUDIO.text);}
    if(!next.disabled)(teamName.hidden?next:teamName).focus({preventScroll:true});
   },
-  dispose(){active=false;controller?.dispose();win.cancelAnimationFrame(raf);win.removeEventListener("keydown",key);win.removeEventListener("keydown",unlockGesture);section.removeEventListener("pointerdown",unlockGesture);audio.dispose();section.remove();}
+  dispose(){active=false;++sceneGeneration;controller?.dispose();win.cancelAnimationFrame(raf);win.removeEventListener("keydown",key);win.removeEventListener("keydown",unlockGesture);section.removeEventListener("pointerdown",unlockGesture);audio.dispose();section.remove();}
  };
  return view;
 }

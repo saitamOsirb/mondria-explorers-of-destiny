@@ -49,3 +49,7 @@ Despertar → conversación → aparición de Butterfree → entrada a Bosque Me
 El propietario ejecutó las herramientas con PMD_RED_ROM: 158 pruebas aprobadas, ninguna omitida. La extracción B24P obtuvo 11 cabeceras verificadas, 264 estaciones y 106 mapas de referencia; la auditoría sigue siendo estática y registra 0 capítulos certificados. Los seis cues del adaptador están disponibles localmente. La suite productiva anterior al commit 9892618 aprobó 5 pruebas.
 
 El adaptador productivo conserva el punto final de llegada de Butterfree durante el diálogo y la salida, valida posiciones y reproduce el ciclo W/S/E/S de 30 ticks de GS178 g1 s1. El disparo del ciclo todavía es una aproximación asociada al último mensaje, no una implementación de AWAIT_CUE(7). Se añaden regresiones del ciclo, continuidad espacial y entradas inválidas. No se ha ejecutado la suite nueva contra el entorno local ni certificado la escena. No hay cambios en guardados.
+
+## Corte 3 — protección de checkpoints y ciclo de escenas
+
+El servidor impide saltar el checkpoint de nombramiento del equipo (commit 455f5c6). El cliente productivo invalida notificaciones de controladores descartados y limpia errores al recuperar una escena. Los 11 checkpoints existentes y la estructura de guardado se mantienen. No equivale a ejecutar GS178 g3 ni a recuperar la entrega original de recompensas. Pruebas de este corte pendientes.

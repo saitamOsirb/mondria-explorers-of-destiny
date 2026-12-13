@@ -1,3 +1,9 @@
+## 2026-12-13 — Seguridad de progresión y ciclo de escenas
+
+- El servidor exige el nombramiento del equipo antes de avanzar y rechaza comandos de historia desconocidos.
+- El cliente descarta notificaciones de controladores cinematográficos obsoletos al cambiar de escena o reintentar; limpia los avisos de error al recuperar recursos.
+- No se modifica el contrato de checkpoints ni se certifica la reunión original.
+
 ## 2026-12-13 — Continuidad de Butterfree y evidencia local
 
 - El adaptador productivo valida entradas, mantiene la posición final de llegada y reproduce la reacción direccional de Butterfree durante el cierre de la escena.
