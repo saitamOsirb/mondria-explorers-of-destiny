@@ -1542,8 +1542,8 @@
       "sha256": "5631bf59afa4201e341efa9457978effef6469e137f358f94988ab3c9f5f5f10"
     },
     "quiz.json": {
-      "bytes": 42081,
-      "sha256": "c3cbadb54deeea7f7c2e1d0caea401a3b093d62ee1de3c255ced71b34e9c3850"
+      "bytes": 42096,
+      "sha256": "955453f8d6583300165f25c71348ade0a64414b3b8f8789fca1ba5abc0b680fb"
     },
     "story-base/1-outside.webp": {
       "bytes": 29624,
@@ -1912,6 +1912,10 @@
     "portrait/32.webp": {
       "bytes": 636,
       "sha256": "14378caf90ac18d44a1d5287bbf633cfd375079b04e2774c46cafb7ac2eb0b0a"
+    },
+    "audio/120.webm": {
+      "bytes": 1469573,
+      "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     }
   }
 }
