@@ -19,6 +19,7 @@ export function accountCampaignError(code:unknown,language:string):string{
   NEXT_RESCUE_LOCKED:["Completa el rescate anterior primero.","Complete the previous rescue first.","Conclua o resgate anterior primeiro."],
   RETRY_REJECTED:["No se puede reintentar esta expedición ahora.","This expedition cannot be retried now.","Não é possível tentar esta expedição novamente agora."],
   TEAM_NAME_REJECTED:["No se pudo guardar el nombre del equipo.","Could not save the team name.","Não foi possível salvar o nome da equipe."],
+  STORAGE_LOCKED:["La reserva no está disponible durante una expedición.","The reserve is unavailable during an expedition.","A reserva não está disponível durante uma expedição."],
   STORY_LOCKED:["Esta escena todavía no está disponible.","This scene is not available yet.","Esta cena ainda não está disponível."],
   SAVE_REJECTED:["No se pudo crear la partida.","Could not create the save.","Não foi possível criar a partida."],
   INVALID_COMMAND:["La solicitud no es válida.","The request is invalid.","A solicitação é inválida."],
@@ -186,7 +187,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   }
   if(lastView.status==="cleared"&&!showLobby&&(storyComplete||lastView.dungeonId==="thunderwave-cave")){
    setMenuMusic(false);
-   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>showExpeditionResult(true,true),onTown:showTown,missionCleared:lastView.dungeonId==="thunderwave-cave"});return;
+   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>showExpeditionResult(true,true),onTown:showTown,onClaimStorage:()=>send("claim-reunion-storage"),missionCleared:lastView.dungeonId==="thunderwave-cave"});return;
   }
   setMenuMusic(true);
   const view=lastView;
@@ -329,7 +330,8 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
     try{showSave(d.save,requested==="create");}catch(error){console.error("[explorers] Save transition failed",error);fail(tr("No se pudo recuperar la partida. Intenta reconectar.","Could not resume the saved game. Try reconnecting.","Não foi possível recuperar a partida. Tente reconectar."));}
    }
    else if(d.kind==="team-named"&&requested==="name-team"&&selected&&typeof d.teamName==="string"){selected.teamName=d.teamName;showStory(d.step);}
-   else if(d.kind==="rescue-story"&&requested==="rescue-story"){showStory(d.step);}
+   else if(d.kind==="rescue-story"&&requested==="rescue-story"){if(selected)selected.reunionReward=d.reunionReward;showStory(d.step);}
+   else if(d.kind==="reunion-storage"&&requested==="claim-reunion-storage"&&selected){selected.reunionReward=d.reunionReward;showExpeditionResult(true);const status=root.querySelector<HTMLElement>(".refuge-hint");if(status)status.textContent=d.claimed>0?tr("Objetos recuperados: ","Items retrieved: ","Itens recuperados: ")+d.claimed:tr("No hay espacio o recompensas pendientes.","No space or pending rewards.","Sem espaço ou recompensas pendentes.");}
    else if(d.kind==="thunderwave-story"&&requested==="thunderwave-story"&&selected){selected.thunderwaveReward=d.reward;showStory(d.step,true);}
    else if(d.kind==="expedition"&&(requested==="expedition"||requested==="retry-expedition"||requested==="next-expedition"||requested==="revisit-expedition")){
     const event=parseDungeonGameEvent(d.event);

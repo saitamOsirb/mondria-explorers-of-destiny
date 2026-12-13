@@ -73,3 +73,7 @@ IDs de recompensa corroborados con include/constants/item.h: 55 Oran, 66 Pecha, 
 ## Corte 8 — entrega efectiva en bolsa
 
 La transacción de campaña aplica las tres bayas B24P al inventario existente, conserva el excedente en el recibo y evita duplicados. Los recibos antiguos se actualizan antes de iniciar Cueva Onda Trueno; no se otorgan retroactivamente a partidas que ya superaron esa transición. Aranja recupera hasta 100 PS, Meloc elimina veneno y Safre quemadura, según dungeon_config.c y dungeon_item_action.c. No se implementan todavía el almacenamiento accesible, el consumo sin efecto, ni las demás diferencias de inventario nativo. Pruebas Go y build local pendientes.
+
+## Corte 9 — recuperación de reserva
+
+La reserva persistida puede reclamarse desde el refugio mientras la expedición principal está cerrada y el equipo está formado. El servidor valida los IDs originales y capacidad antes de modificar bolsa y recibo en la misma transacción. UI provisional independiente de Kangaskhan; sin inventario general ni almacenamiento nativo. Pruebas pendientes.

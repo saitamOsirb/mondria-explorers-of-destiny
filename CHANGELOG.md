@@ -1,3 +1,9 @@
+## 2026-12-13 — Recuperación de recompensas reservadas
+
+- Se añade la transferencia autoritativa de bayas reservadas a la bolsa con control de capacidad, transacción y protección frente a duplicados.
+- Se incorpora acceso desde el refugio y respuesta WebSocket; no es todavía el almacén original de Kangaskhan.
+- Se evita repetir la secuencia final si falla el envío del checkpoint y se preservan saltos de línea de diálogos locales. Se añade prueba de recuperación.
+
 ## 2026-12-13 — Entrega de bayas e integración de inventario
 
 - Entrega transaccional de las tres bayas de reunión a la bolsa, con protección idempotente y reserva persistente del excedente.
