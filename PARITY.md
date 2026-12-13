@@ -165,3 +165,7 @@ El informe del usuario deja solo checkpoint 7 instalado y 3/4/5/6/8/9/10 incompl
 ## Corte 22 — correspondencia de registros B24P
 
 La ejecución local confirma los seis rangos y 4/8 checkpoints ES. Las entradas repetidas se distinguen con alineamiento monótono de registros por opcode, argumento y texto exacto; no se elige arbitrariamente una traducción. El compilador conserva 69/3/50/22/4 registros de formación/estación/mañana/carta/recordatorio. Se admite correspondencia estructural de la carta únicamente con todos los registros no-carta y cinco anclas de carta coincidentes. Esto no certifica las ramas extra regionales ni el timing. Falta ejecutar sobre B24P.
+
+## Corte 23 — variantes regionales y texto de carta
+
+Ejecución local: checkpoints ES 4/5/6/7/9 instalados; 235/255 entradas, quedan 12 ambiguas en 3, 2 en 8 y 6 ausentes en 10. La tabla de variables B24P aportada contiene HERO_TALK_KIND (39, tipo 8) y PARTNER_TALK_KIND (40); se verifica la fila regional contra ROM. Para grupos CF de HERO_TALK_KIND se proyectan registros D1 como mensajes del tipo y speaker del iniciador. Elegir la rama por defecto es una política provisional para partidas sin esa variable, no certifica género/personalidad. Las demás ramas mantienen selección existente; la correspondencia por grupo requiere anclas y texto exacto. Se amplía el decodificador de glifos según charmap.txt y se conservan parámetros de alineación; representación pixel-perfect pendiente. Validación real todavía requiere la ROM del propietario; no se reinician partidas.

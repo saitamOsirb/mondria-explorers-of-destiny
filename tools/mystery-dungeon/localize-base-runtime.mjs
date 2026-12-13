@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 import {extractGroundNavigation} from "./ground-navigation-reader.mjs";
 import {postRescueProbe,POST_RESCUE_TARGETS} from "./probe-post-rescue-scenes.mjs";
 import {readEuropeanMessageBlock} from "./ground-localized-text-reader.mjs";
-import {alignMessageRows,projectRegionalHeroDefaults,contextualMessageMatches} from "./align-base-message-rows.mjs";
+import {alignMessageRows,projectRegionalHeroDefaults,contextualMessageMatches,branchLocalMessageMatches} from "./align-base-message-rows.mjs";
 import {earlyBaseBlocks} from "./ground-b24p-first-base-messages.mjs";
 const MD5="9837da1fdfe900c52f2109d9718d4e85";
 const LANGS=["es","de","fr","it"];
@@ -105,13 +105,14 @@ export function orderedTranslations(streams,byScope,language){
   const raw=(byScope[scope]??[]).map(b=>({...b,english:projectNativeText(b.translations.find(t=>t.language==="en")?.tokens??[])}));
   const {projected:native,groups}=projectRegionalHeroDefaults(raw);
   const result=alignMessageRows(rows,native,referenceTextKey),values=new Map(),unresolved=[];
-  const matches=contextualMessageMatches(rows,native,referenceTextKey,result.matches);
+  const contextualMatches=contextualMessageMatches(rows,native,referenceTextKey,result.matches);
+  const matches=branchLocalMessageMatches(rows,native,referenceTextKey,contextualMatches);
   let regional=0,contextual=0;
   for(const [row,{record,method}] of matches){
    const target=record.translations.find(t=>t.language===language);
    const value=target?.unknownTokenCount===0?projectNativeText(target.tokens):null;
    if(!value||argumentsOf(rows[row].text)!==argumentsOf(value))continue;
-   values.set(row,value);if(method==="regional-letter-structure"||record.regionalDefault)regional++;if(method==="contextual-exact")contextual++;
+   values.set(row,value);if(method==="regional-letter-structure"||record.regionalDefault)regional++;if(method==="contextual-exact"||method==="branch-local-exact")contextual++;
   }
   for(let row=0;row<rows.length;row++)if(!values.has(row)){
    const source=rows[row],selected=matches.get(row)?.record;

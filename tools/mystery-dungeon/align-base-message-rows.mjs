@@ -79,3 +79,38 @@ export function contextualMessageMatches(source,native,keyOf,initial){
  }
  return result;
 }
+
+/** An entire conditional branch may align by branch-local ordinal even when
+ * another branch repeats its English. Require exact branch-local text and
+ * equal branch length, and a unique group established by existing anchors.
+ */
+export function branchLocalMessageMatches(source,native,keyOf,initial){
+ const result=new Map(initial);
+ const grouped=new Map();
+ for(let i=0;i<source.length;i++){
+  const row=source[i];
+  if(row.group===null||row.group===undefined||![208,209].includes(row.op))continue;
+  const list=grouped.get(row.group)??[];list.push(i);grouped.set(row.group,list);
+ }
+ for(const indices of grouped.values()){
+  const known=indices.map(i=>initial.get(i)?.record).filter(Boolean);
+  if(!known.length||known.some(b=>!b.branch||b.regionalDefault))continue;
+  const offsets=new Set(known.map(b=>b.branch.offset));
+  if(offsets.size!==1)continue;
+  const offset=known[0].branch.offset;
+  const candidates=native.filter(b=>b.branch?.offset===offset&&[208,209].includes(b.op));
+  for(const i of indices){
+   if(result.has(i))continue;
+   const row=source[i],same=x=>x.op===row.op&&(row.op===209||x.arg===row.arg);
+   const peers=indices.filter(j=>same(source[j])),actual=candidates.filter(same);
+   if(peers.length!==actual.length||!peers.every((j,k)=>keyOf(source[j].text)&&keyOf(source[j].text)===keyOf(actual[k].english)))continue;
+   if(peers.some((j,k)=>initial.has(j)&&initial.get(j).record.offset!==actual[k].offset))continue;
+   result.set(i,{record:actual[peers.indexOf(i)],method:"branch-local-exact"});
+  }
+ }
+ // A branch-local correction cannot cross an already matched record.
+ let last=-1;for(const [,v] of [...result].sort((a,b)=>a[0]-b[0])){
+  if(v.record.offset<=last)return initial;last=v.record.offset;
+ }
+ return result;
+}

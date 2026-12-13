@@ -1,3 +1,8 @@
+## 2026-12-13 — Ramas regionales y caracteres de la carta
+
+- El informe local confirma 235/255 entradas españolas y cinco checkpoints instalados. Se incorpora HERO_TALK_KIND (variable regional 39) al importador: proyecta la rama nativa por defecto cuando la partida aún no registra esa variable y conserva evidencia de alternativas. La rama exacta del héroe aún no está certificada.
+- Se desambiguan grupos condicionales por contexto y orden interno de rama con coincidencia exacta, y se decodifican comillas y parámetros tipográficos documentados. El diagnóstico registra offsets, argumentos y controles pendientes sin volcar diálogo.
+
 ## 2026-12-13 — Reutilizar los botones ilustrados del tablón en el refugio
 
 - La vista monta sincrónicamente su skin local con los mismos WebP y cortes nine-slice del tablón: turquesa para navegación y dorado para interacción disponible. Se agrupan los accesos y se mantienen controles táctiles y foco. Se retira la regla externa anterior que no resolvió el reporte visual.

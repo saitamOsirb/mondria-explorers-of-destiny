@@ -17,11 +17,14 @@ function split(source,marker){
 const OPS={MSG_INSTANT:50,MSG_QUIET:51,MSG_NPC:52,MSG_LETTER:53,MSG_OVERHEARD:54,MSG_ON_BG_AUTO:57,VARIANT:208,VARIANT_DEFAULT:209,CHOICE:217};
 function annotate(code,scope,streams){
  const rows=streams[scope]=[];
+ let group=-1,activeGroup=null;
  return code.split("\n").map(line=>{
+  if(/\b(?:MSG_VAR|ASK3_VAR)\(/.test(line)){activeGroup=++group;return line;}
+  if(line.trim()&&!/^\s*(?:VARIANT|VARIANT_DEFAULT|CHOICE)\(/.test(line))activeGroup=null;
   const m=line.match(/^\s*(\w+)\((.*?)_\("((?:\\.|[^"\\])*)"\)\)/);
   if(!m||!Object.hasOwn(OPS,m[1]))return line;
   const op=OPS[m[1]],arg=[51,52,57,208,217].includes(op)?Number(m[2].replace(/\/\*.*?\*\//g,"").split(",")[0].trim()):null;
-  rows.push({op,arg,text:JSON.parse('"'+m[3]+'"')});
+  rows.push({op,arg,text:JSON.parse('"'+m[3]+'"'),group:activeGroup});
   return line+" /* source:"+scope+":"+(rows.length-1)+" */";
  }).join("\n");
 }
