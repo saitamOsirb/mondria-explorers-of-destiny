@@ -2,22 +2,32 @@
 
 Cliente web y servidor de Explorers extraídos de `mondria-chronicles` en `dde4d584`. El servidor Go sirve el cliente, valida sesiones propias y gestiona campañas, expediciones y la plaza por WebSocket. La plaza, la validación de comandos de expedición, la generación base de pisos y el cálculo de daño de Red Rescue se ejecutan en Go. Las reglas restantes de las expediciones usan Goja. Node y pnpm se usan para compilar el cliente TypeScript.
 
-## Inicio local
+## Inicio local (Windows, sin Docker)
 
-Para Windows con PostgreSQL instalado directamente, sigue la [guía y skill de instalación desde cero](.agents/skills/explorers-local-setup/SKILL.md). El [agente de instalación](.github/agents/explorers-local-setup.agent.md) cubre las dependencias, creación de base y rol, arranque, validaciones y diagnóstico. No se requiere Docker ni Mondria Games para esta modalidad.
+Con PostgreSQL nativo, Go y Node instalados, crea una sola vez el rol `explorers` y la base `explorers` con ese propietario. Consulta la [guía y skill de instalación desde cero](.agents/skills/explorers-local-setup/SKILL.md) o el [agente de instalación](.github/agents/explorers-local-setup.agent.md) si aún no existen.
 
-Desde la raíz, con Go 1.27.5, Node, pnpm 10 y PostgreSQL instalados, prepara una base de datos para Explorers. El usuario de la base necesita permiso para inicializar `server/schema.sql`. Para recuperar partidas existentes usa las dos tablas `mondria_explorers_campaigns` y `mondria_explorers_campaign_expeditions` conservando los identificadores de cuenta de Platform.
+Desde la raíz:
 
 ```powershell
-$env:GOOGLE_CLIENT_ID = '<ID web de Google de Explorers>'
-$env:VITE_GOOGLE_CLIENT_ID = $env:GOOGLE_CLIENT_ID
-corepack pnpm@10 --dir client install --frozen-lockfile
-corepack pnpm@10 --dir client build
-$env:MONDRIA_EXPLORERS_DATABASE_URL = 'postgres://usuario:clave@127.0.0.1:5432/explorers'
-go run ./server
+npm start
 ```
 
-Abre `http://127.0.0.1:4001/`. El registro local funciona con PostgreSQL. Para Google, registra el origen en Google y usa el mismo ID de cliente en el servidor y al compilar la web. Para desarrollo del cliente usa `corepack pnpm@10 --dir client dev` con el servidor Go en ejecución.
+El lanzador comprueba Go y PostgreSQL, solicita la contraseña local si hace falta, instala pnpm 10 aislado en el perfil del usuario (sin Corepack), instala y compila el cliente y ejecuta el servidor Go. Abre `http://127.0.0.1:4001/`; detén el servidor con Ctrl+C. No hace falta instalar dependencias npm en la raíz.
+
+Para arrancar con el cliente ya compilado:
+
+```powershell
+npm run start:fast
+```
+
+Usa el arranque normal tras cambiar el cliente. El lanzador respeta una cadena de conexión explícita en `MONDRIA_EXPLORERS_DATABASE_URL`; por defecto usa PostgreSQL en 127.0.0.1:5432, base y usuario explorers. No almacena contraseñas ni cambia el PATH global. Para otro puerto local: `npm start -- -PgPort 5433`. Google es opcional: define GOOGLE_CLIENT_ID antes del arranque normal y registra el origen exacto en Google. Para hot reload, mantén el servidor activo y ejecuta en otra terminal:
+
+```powershell
+$pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
+& $pnpm --dir client dev --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa Go 1.27.5, Node 24 como referencia y pnpm 10: instala y compila con `pnpm --dir client install --frozen-lockfile` y `pnpm --dir client build`, configura el DSN y ejecuta `go run ./server` desde la raíz. Para recuperar partidas anteriores consulta la sección Platform opcional.
 
 ## Despliegue y pruebas
 
