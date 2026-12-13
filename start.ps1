@@ -63,11 +63,15 @@ try {
     $clientId = Get-EffectiveValue $clientValues 'VITE_GOOGLE_CLIENT_ID'
 
     # Temporary migration path for old root OAuth configuration only.
-    $legacy = Read-LocalEnv $PSScriptRoot @('.env','.env.local') @('GOOGLE_CLIENT_ID','VITE_GOOGLE_CLIENT_ID')
-    $legacyId = $legacy['GOOGLE_CLIENT_ID']
-    if (-not $legacyId) { $legacyId = $legacy['VITE_GOOGLE_CLIENT_ID'] }
     $hasServerFile = (Test-Path (Join-Path $serverDir '.env')) -or (Test-Path (Join-Path $serverDir '.env.local'))
     $hasClientFile = (Test-Path (Join-Path $clientDir '.env')) -or (Test-Path (Join-Path $clientDir '.env.local')) -or (Test-Path (Join-Path $clientDir '.env.production')) -or (Test-Path (Join-Path $clientDir '.env.production.local'))
+    $legacy = @{}
+    $legacyId = $null
+    if ((-not $hasServerFile -and -not $serverId) -or (-not $hasClientFile -and -not $clientId)) {
+        $legacy = Read-LocalEnv $PSScriptRoot @('.env','.env.local') @('GOOGLE_CLIENT_ID','VITE_GOOGLE_CLIENT_ID')
+        $legacyId = $legacy['GOOGLE_CLIENT_ID']
+        if (-not $legacyId) { $legacyId = $legacy['VITE_GOOGLE_CLIENT_ID'] }
+    }
     if (-not $hasServerFile -and -not $serverId) {
         $serverId = $legacy['GOOGLE_CLIENT_ID']
         if (-not $serverId) { $serverId = $legacyId }
@@ -98,7 +102,10 @@ try {
     }
     Invoke-Checked $go.Source @('version')
 
-    # Build the client before loading backend secrets from server/.env.
+    # Do not expose server file values or inherited backend config to the build.
+    foreach ($key in $serverKeys) {
+        [Environment]::SetEnvironmentVariable($key, $null, 'Process')
+    }
     $env:VITE_GOOGLE_CLIENT_ID = $clientId
     if (-not $SkipBuild) {
         $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
@@ -120,7 +127,9 @@ try {
     }
 
     foreach ($key in $serverKeys) {
-        if ($null -eq [Environment]::GetEnvironmentVariable($key, 'Process') -and $serverValues.ContainsKey($key)) {
+        if ($null -ne $saved[$key]) {
+            [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process')
+        } elseif ($serverValues.ContainsKey($key)) {
             [Environment]::SetEnvironmentVariable($key, $serverValues[$key], 'Process')
         }
     }
