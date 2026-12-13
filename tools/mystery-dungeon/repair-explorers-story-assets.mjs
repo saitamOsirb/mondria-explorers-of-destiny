@@ -3,7 +3,7 @@ import {readFile,writeFile,mkdir,mkdtemp,rm,copyFile,rename} from "node:fs/promi
 import {join,resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
-import {exportAccountStoryMaps} from "./red-account-story-maps.mjs";
+import {exportAccountStoryMaps,exportAccountDestinationMaps,ACCOUNT_DESTINATION_MAPS} from "./red-account-story-maps.mjs";
 import {resolvePmdoActorSource} from "./local-story-resource-source.mjs";
 import {loadAwakeningSprite} from "./red-awakening.mjs";
 import {imageArgs,assertTextureSize,runConversion,assetMetadata} from "../assets/media-profiles.mjs";
@@ -21,7 +21,12 @@ async function image(name,png){
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
  const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await copyFile(output,dest);pending.set(name,dest);
 }
+const previewOnly=args.includes("--mt-steel-preview");
 try{
+ if(previewOnly){
+  const missing=await exportAccountDestinationMaps(reference,image,ACCOUNT_DESTINATION_MAPS.filter(([id])=>id==="MT_STEEL_ENTRY"));
+  if(missing.length)throw Error(missing.map(item=>item.id+": "+item.message).join("\n"));
+ }else{
  const missing=await exportAccountStoryMaps(reference,image);
  if(missing.length){for(const item of missing)console.error(item.id+": "+item.message);throw Error("Original base maps unavailable. Check --reference: "+reference);}
  const thunderwave=args.includes("--thunderwave"),steel=args.includes("--mt-steel");
@@ -69,6 +74,8 @@ try{
  }
  quiz.storyMapMissing=[];
  const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+ }
+ if(pending.size){
  for(const [name,source] of pending)manifest.files[name]=await assetMetadata(source);
  const newManifest=join(stage,"manifest.json");await writeFile(newManifest,JSON.stringify(manifest,null,2));pending.set("manifest.json",newManifest);
  const appliedFiles=[];
@@ -80,5 +87,6 @@ try{
    await rename(source,dest);appliedFiles.push({dest,backup,existed});
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
- console.log("Repaired base maps, Thunderwave scene maps and story actor metadata; saves and audio unchanged.");
+ }
+ console.log(previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}
