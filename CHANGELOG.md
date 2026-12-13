@@ -1,3 +1,9 @@
+## Cueva Onda Trueno — entrada y localización original
+
+- Selector de salida de campaña y cinemática de llegada antes de iniciar la expedición.
+- Extracción local de mensajes de entrada y localización estricta de las escenas posteriores; sin diálogos resumidos para lenguas originales.
+- Sin modificación de partidas guardadas. Validación B24P y audiovisual pendiente.
+
 ## 2026-12-13 — Resolver los dos bloqueos restantes de localización B24P
 
 - Informe local: 253/261 entradas españolas, 6/8 checkpoints completos. Carta: reconoce los bytes occidentales 93/94 como comillas, confirmados por el diagnóstico de los dos registros.

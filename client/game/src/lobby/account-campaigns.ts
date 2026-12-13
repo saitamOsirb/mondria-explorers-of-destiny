@@ -5,7 +5,8 @@ import { GamepadMenuInput } from "../../../src/shared/browser/gamepad/gamepad-me
 import { DISCONNECTED_GAMEPAD_POLL_MS, GamepadPollingScheduler } from "../../../src/shared/browser/gamepad-polling-scheduler.js";
 import type { AppLanguage } from "../../../src/shared/i18n.js";
 import { localizeMoveName } from "../../../src/shared/move-localization.js";
-import {ensureExplorersDialogStyle} from "./explorers-dialog-ui.js";
+import {ensureExplorersDialogStyle,bindExplorersChoices} from "./explorers-dialog-ui.js";
+import {THUNDERWAVE_ENTRY_STEP} from "./account-thunderwave-pages.js";
 /** Entry using an Explorers account session. */
 import { parseDungeonGameEvent, type DungeonView } from "../expedition/dungeon-session-protocol.js";
 import { renderAccountLobby } from "./account-lobby-view.js";
@@ -176,6 +177,29 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   const command=JSON.stringify({version:1,kind:"expedition",requestId:campaignUuid(),action:"state"});
   if(!send("expedition",{command}))fail(tr("No se pudo abrir la expedición.","Could not open expedition.","Não foi possível abrir a expedição."));
  }
+ function selectFirstDestination(){
+  if(pending||!selected||lastView?.status!=="cleared"||lastView.dungeonId!=="tiny-woods"||root.querySelector("dialog[open]"))return;
+  const dialog=document.createElement("dialog");dialog.className="explorers-rpg-window";dialog.dataset.firstDestination="true";
+  const title=document.createElement("h2");title.className="rpg-title";title.textContent=tr("Mazmorras","Dungeons","Masmorras");
+  const choices=document.createElement("div");choices.className="rpg-choices";
+  const close=()=>{unbind();dialog.close();dialog.remove();};
+  const cave=button(tr("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"),()=>{close();showThunderwaveArrival();});
+  const back=button(tr("Volver","Back","Voltar"),close);
+  choices.append(cave,back);dialog.append(title,choices);root.append(dialog);
+  const unbind=bindExplorersChoices(dialog,[cave,back],close);
+  dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
+  dialog.showModal();cave.focus({preventScroll:true});
+ }
+ function showThunderwaveArrival(){
+  if(pending||!selected||lastView?.status!=="cleared"||lastView.dungeonId!=="tiny-woods")return;
+  const save=selected,runId=lastView.runId;clear();root.style.padding="0";setMenuMusic(false);
+  storyView=mountAccountStory(root,save,language,step=>{
+   if(step!==THUNDERWAVE_ENTRY_STEP||lastView?.runId!==runId)return false;
+   if(!send("next-expedition",{runId}))return false;
+   autoEnter=true;return true;
+  },settings?.().musicVolume??.7,()=>showExpeditionResult(true),settings?.().effectsVolume??.85);
+  storyView.update(THUNDERWAVE_ENTRY_STEP);
+ }
  function showExpeditionResult(storyComplete=false,showLobby=false){
   clear();root.style.padding="0";
   if(!selected||!lastView){menu();return;}
@@ -194,7 +218,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   }
   if(lastView.status==="cleared"&&!showLobby&&(storyComplete||lastView.dungeonId==="thunderwave-cave")){
    setMenuMusic(false);
-   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>{if(lastView?.dungeonId==="tiny-woods"){if(send("next-expedition",{runId:lastView.runId})){autoEnter=true;loadingLobby(tr("Preparando Cueva Onda Trueno…","Preparing Thunderwave Cave…","Preparando Caverna Onda Trovoada…"));}}else showExpeditionResult(true,true);},onTown:showTown,onClaimStorage:()=>send("claim-reunion-storage"),missionCleared:lastView.dungeonId==="thunderwave-cave",firstDeparture:lastView.dungeonId==="tiny-woods"});return;
+   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>{if(lastView?.dungeonId==="tiny-woods")selectFirstDestination();else showExpeditionResult(true,true);},onTown:showTown,onClaimStorage:()=>send("claim-reunion-storage"),missionCleared:lastView.dungeonId==="thunderwave-cave",firstDeparture:lastView.dungeonId==="tiny-woods"});return;
   }
   setMenuMusic(true);
   const view=lastView;
@@ -212,7 +236,8 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   ...(view.status==="cleared"?{onRefuge:()=>showExpeditionResult(true)}:{}),
   onPlay:()=>{
    if(pending)return;
-   if(view.status==="cleared"&&(view.dungeonId==="tiny-woods"||view.dungeonId==="thunderwave-cave")){
+   if(view.status==="cleared"&&view.dungeonId==="tiny-woods"){showExpeditionResult(true);return;}
+   if(view.status==="cleared"&&view.dungeonId==="thunderwave-cave"){
     if(send("next-expedition",{runId:view.runId})){autoEnter=true;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));}return;
    }
    if(view.status==="active"){

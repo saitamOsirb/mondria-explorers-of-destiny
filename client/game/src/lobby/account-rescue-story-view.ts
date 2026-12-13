@@ -1,4 +1,4 @@
-import {validateThunderwavePackage,thunderwavePages} from "./account-thunderwave-pages.js";
+import {loadThunderwavePackage,thunderwavePages,THUNDERWAVE_ENTRY_STEP} from "./account-thunderwave-pages.js";
 import {loadAccountBasePackage,basePages,baseChoice,type BaseChoice,type BasePage} from "./account-base-pages.js";
 import {rescueDialogueVariant} from "./account-partner-talk.js";
 import {reunionMessageWindow,reunionClosingWindow} from "./account-reunion-timeline.js";
@@ -16,6 +16,10 @@ const ACCOUNT_STORY_LENGTHS=[3,3,2,3] as const;
 export const ACCOUNT_STORY_TOTAL=ACCOUNT_STORY_LENGTHS.reduce<number>((total,count)=>total+count,0);
 export const ACCOUNT_THUNDERWAVE_TOTAL=5;
 export function accountStoryShot(step:number,language:string,save:Pick<AccountCampaignSave,"heroName"|"partnerName">){
+ if(step===THUNDERWAVE_ENTRY_STEP){
+  const shot=introCinematicShots("magnemite-return","en",save.heroName,save.partnerName)[0]!;
+  return {beat:"thunderwave-arrival" as const,shot:{...shot,take:0,line:"",speaker:"magnemite" as const},index:4,count:1,rest:null};
+ }
  if(!Number.isInteger(step)||step<0||step>=ACCOUNT_STORY_TOTAL+ACCOUNT_THUNDERWAVE_TOTAL)return null;
  const locale=language==="es"?"es":language==="pt-BR"?"pt-BR":"en";
  if(step>=ACCOUNT_STORY_TOTAL){
@@ -139,7 +143,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  yes.onclick=()=>choose(true);no.onclick=()=>choose(false);
  const sceneAudio=(id:number)=>audio.sceneCue(id);
  const refreshAdvance=()=>{if(!pageVisible&&groundReady&&!waiting&&!loadingPages&&!closing)reveal();refreshChoices();next.disabled=missingOriginal||loadingPages||!groundReady||closing||sending||waiting||decisionAtPage();};
- const loadThunderwave=()=>fetch("/dungeon/story-local/thunderwave.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Local Thunderwave package unavailable");return r.json();}).then(validateThunderwavePackage).catch(()=>null);
+
  const loadReunion=()=>fetch('/dungeon/reunion-local/pages.json',{cache:'no-cache',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('Local reunion package unavailable');return r.json();}).then(validateReunionPackage).catch(()=>null);
  const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
   if(!active)return;
@@ -162,7 +166,8 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   if(pageIndex+1<pages.length){pageIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
-  const timeline=current===2&&pages.length?reunion?.timelines?.[String(variant)]:undefined;
+  if(current===THUNDERWAVE_ENTRY_STEP&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(1);return;}
+ const timeline=current===2&&pages.length?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setReunionWindow(timeline,reunionClosingWindow(timeline),sceneAudio);return;}
   sendCheckpoint(name);
  }
@@ -201,12 +206,18 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
-   const request=++pageRequest;clearWait();pageVisible=true;missingOriginal=false;lastTake=-1;segment=0;delete section.dataset.pageMode;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||step>=11&&step<=15&&language==="en";
-   if(loadingPages&&step>=11)void loadThunderwave().then(pkg=>{
+   const request=++pageRequest;clearWait();pageVisible=true;missingOriginal=false;lastTake=-1;segment=0;delete section.dataset.pageMode;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||step>=11&&step<=THUNDERWAVE_ENTRY_STEP;
+   if(loadingPages&&step>=11)void loadThunderwavePackage(step,language).then(pkg=>{
     if(!active||request!==pageRequest)return;
-    loadingPages=false;pages=pkg?thunderwavePages(pkg,step,save):[];
-    if(pages.length)paintReunionPage();else controller?.setShot(data.shot.take);
-    refreshAdvance();
+    loadingPages=false;pages=thunderwavePages(pkg,step,save);
+    if(!pages.length)throw Error("Empty Thunderwave checkpoint");
+    paintReunionPage();refreshAdvance();
+   }).catch(error=>{
+    if(!active||request!==pageRequest)return;
+    console.warn("[Explorers] Original Thunderwave dialogue unavailable",error);
+    loadingPages=false;missingOriginal=true;pageVisible=true;row.hidden=true;speaker.hidden=true;portraitFrame.hidden=true;
+    detail.hidden=false;detail.textContent=t("Faltan los diálogos originales de Cueva Onda Trueno. Ejecuta npm run gba:story:install -- --rom D:/pmd.gba. Tu partida sigue guardada.","Original Thunderwave dialogue missing. Run npm run gba:story:install -- --rom <ROM>. Your save is preserved.","Falta o diálogo original. Execute o instalador. Seu progresso está salvo.");
+    counter.textContent=t("Historia original pendiente","Original story required","História original pendente")+" · "+step;retry.hidden=false;refreshAdvance();
    });
    else if(loadingPages&&step>=3)void loadAccountBasePackage(step,language).then(pkg=>{
     if(!active||request!==pageRequest)return;
@@ -242,7 +253,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
      else if(state==="ready"&&doc.activeElement!==back)(choiceActive?(choiceIndex===0?yes:no):teamName.hidden?next:teamName).focus({preventScroll:true});
     });
    }
-   lastTake=loadingPages&&strictBase(step)?-1:data.shot.take;
+   lastTake=loadingPages&&(strictBase(step)||step>=11)?-1:data.shot.take;
    controller?.setShot(loadingPages?0:data.shot.take);
    const id=data.shot.speaker==="hero"?save.hero:data.shot.speaker==="guide"?save.partner:data.shot.speaker==="caterpie"?10:data.shot.speaker==="butterfree"?12:data.shot.speaker==="pelipper"?279:data.shot.speaker==="magnemite"&&step>=ACCOUNT_STORY_TOTAL?81:null;
    speaker.textContent=data.shot.speaker==="hero"?save.heroName:data.shot.speaker==="guide"?save.partnerName:data.shot.speaker==="narrator"?"Mondria":data.shot.speaker==="magnemite"?(step>=ACCOUNT_STORY_TOTAL?"Magnemite":t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite")):data.shot.speaker[0]!.toUpperCase()+data.shot.speaker.slice(1);

@@ -10,6 +10,11 @@ function block(source,name){
  return value;
 }
 export function compileThunderwave(entry,end,outside,inside){
+ const arrival=block(entry,"s_gs180_g1_s0_lives0_dlg0");
+ const station=block(entry,"s_gs180_g1_s0_station_sref_script");
+ if(!station.includes("NEXT_DUNGEON(0, SCRIPT_DUNGEON_THUNDERWAVE_CAVE)")||!arrival.includes("WALK_GRID(153, 0)")||!arrival.includes("ALERT_CUE(3)"))throw Error("Unexpected first Thunderwave arrival");
+ const entryPages=[...arrival.matchAll(/\bMSG_NPC\(2,\s*_\("((?:\\.|[^"\\])*)"\)\)/g)].map((m,i)=>({speaker:"magnemite",speakerSlot:2,text:JSON.parse('"'+m[1]+'"').trim(),take:0,waitFrames:i===0?10:0,expressionRaw:0,mode:"dialogue"}));
+ if(entryPages.length!==3||!entryPages[2].text.includes("{VALUE_0}"))throw Error("Unexpected arrival messages");
  const rescue=block(entry,"s_gs180_g3_s0_lives0_dlg0");
  const exit=block(end,"s_gs181_g1_s0_lives0_dlg0");
  if(!rescue.includes("SPECIAL_TEXT(SPECIAL_TEXT_ITEM_REWARD, 3, 1)")||!rescue.includes("SPECIAL_TEXT(SPECIAL_TEXT_UNK_2C, 58, 1)")||!rescue.includes("SPECIAL_TEXT(SPECIAL_TEXT_UNK_2C, 63, 1)")||!exit.includes("WALK_GRID(256, 0)"))throw Error("Unexpected rescue structure");
@@ -40,7 +45,7 @@ export function compileThunderwave(entry,end,outside,inside){
   };
  }
  if(Object.values(variants).some(v=>v[13].length!==5||v[14].length!==1||v[15].length!==9))throw Error("Unexpected post-rescue checkpoint count");
- return {version:2,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
+ return {version:2,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??storyReferencePath());
@@ -50,5 +55,5 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const out=fileURLToPath(new URL("../../client/public/dungeon/story-local/thunderwave.json",import.meta.url));
  await mkdir(dirname(out),{recursive:true});
  try{await writeFile(out+".tmp",JSON.stringify(data));await rename(out+".tmp",out);}finally{await rm(out+".tmp",{force:true});}
- console.log(JSON.stringify({scene:data.scene,variants:3,pagesPerVariant:21,timingVerified:false}));
+ console.log(JSON.stringify({scene:data.scene,variants:3,pagesPerVariant:21,entryPages:3,timingVerified:false}));
 }
