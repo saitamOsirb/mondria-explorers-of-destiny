@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-import {awakeningFrame,supportsAwakeningTimeline,FRAME_MS,EXIT_LINKS,samplePath} from "../public/dungeon-runtime/awakening-timeline.mjs";
+import {awakeningFrame,supportsAwakeningTimeline,FRAME_MS,EXIT_LINKS,samplePath,butterfreeDistressRow} from "../public/dungeon-runtime/awakening-timeline.mjs";
 
 const root=new URL("../public/dungeon/awakening/",import.meta.url);
 const quiz=JSON.parse(await readFile(new URL("quiz.json",root),"utf8"));
@@ -52,4 +52,26 @@ test("a different message layout does not receive hard-coded cue indices",()=>{
  const other={...quiz,awakening:quiz.awakening.slice(1)};
  assert.equal(supportsAwakeningTimeline(other),false);
  assert.deepEqual(awakeningFrame(other,27,100),{blocked:false,done:false,cues:[],actors:{}});
+});
+
+test("Butterfree distress follows the reference 30-tick direction cycle",()=>{
+ for(const [tick,row] of [[0,6],[29,6],[30,0],[60,2],[90,0],[120,6]])
+  assert.equal(butterfreeDistressRow(tick*FRAME_MS),row);
+ assert.equal(butterfreeDistressRow(NaN),6);
+});
+test("arrival endpoint is retained across subsequent dialogue and exit",()=>{
+ const other={...quiz,wakeActors:{...quiz.wakeActors,butterfree:{x:0,y:0,row:0}}};
+ for(const [step,finished] of [[28,false],[37,false],[37,true]]){
+  const {x,y}=awakeningFrame(other,step,100,finished).actors.butterfree;
+  assert.deepEqual({x,y},quiz.butterfreePath.at(-1));
+ }
+});
+test("invalid coordinates and malformed message layouts do not enter the adapter",()=>{
+ for(const other of [{...quiz,wakeActors:null},{...quiz,awakening:[null,...quiz.awakening.slice(1)]},
+  {...quiz,butterfreePath:[{x:NaN,y:0},...quiz.butterfreePath.slice(1)]}]){
+  assert.equal(supportsAwakeningTimeline(other),false);
+  assert.deepEqual(awakeningFrame(other,27,100),{blocked:false,done:false,cues:[],actors:{}});
+ }
+ assert.deepEqual(awakeningFrame(quiz,NaN,100),{blocked:false,done:false,cues:[],actors:{}});
+ assert.deepEqual(awakeningFrame(quiz,27,NaN),awakeningFrame(quiz,27,0));
 });

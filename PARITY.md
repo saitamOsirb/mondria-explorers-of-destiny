@@ -43,3 +43,9 @@ Para incorporar únicamente los efectos originales disponibles, sin reimportar m
 ## Siguiente corte vertical
 
 Despertar → conversación → aparición de Butterfree → entrada a Bosque Menudo, con pruebas del cliente real y comparación del cartucho. Después validar la mazmorra y la reunión. Mantener cada bloque integrado en producción, no desarrollar una segunda historia en herramientas.
+
+## Corte 2 — evidencia local y continuidad de Butterfree
+
+El propietario ejecutó las herramientas con PMD_RED_ROM: 158 pruebas aprobadas, ninguna omitida. La extracción B24P obtuvo 11 cabeceras verificadas, 264 estaciones y 106 mapas de referencia; la auditoría sigue siendo estática y registra 0 capítulos certificados. Los seis cues del adaptador están disponibles localmente. La suite productiva anterior al commit 9892618 aprobó 5 pruebas.
+
+El adaptador productivo conserva el punto final de llegada de Butterfree durante el diálogo y la salida, valida posiciones y reproduce el ciclo W/S/E/S de 30 ticks de GS178 g1 s1. El disparo del ciclo todavía es una aproximación asociada al último mensaje, no una implementación de AWAIT_CUE(7). Se añaden regresiones del ciclo, continuidad espacial y entradas inválidas. No se ha ejecutado la suite nueva contra el entorno local ni certificado la escena. No hay cambios en guardados.

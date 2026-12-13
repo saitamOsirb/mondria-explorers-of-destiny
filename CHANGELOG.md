@@ -1,3 +1,8 @@
+## 2026-12-13 — Continuidad de Butterfree y evidencia local
+
+- El adaptador productivo valida entradas, mantiene la posición final de llegada y reproduce la reacción direccional de Butterfree durante el cierre de la escena.
+- Se añaden pruebas de regresión y se registra la auditoría local B24P; la sincronización nativa y la certificación visual siguen pendientes.
+
 ## 2026-12-13 — Primer corte jugable del despertar GBA
 
 - El cliente productivo ejecuta esperas, orientaciones, llegada de Butterfree y salida de ambos protagonistas basadas en GS178. Conserva el contrato de creación de campaña existente y reporta los límites de fidelidad en PARITY.md.
