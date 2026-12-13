@@ -509,7 +509,6 @@ var rules = (() => {
         const entries = byDex ? dex : pmd;
         if (!entries.has(id)) {
           const p = JSON.parse(nativeRedSpecies(id, byDex));
-          Object.freeze(p.growth);
           Object.freeze(p);
           entries.set(id, p);
         }
