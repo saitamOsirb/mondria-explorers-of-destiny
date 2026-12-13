@@ -1,3 +1,7 @@
+## 2026-12-13 — Respetar la transparencia de los botones del refugio
+
+- Se eliminan los fondos sólidos dorado y turquesa y el color del borde CSS bajo los botones nine-slice. Ambos WebP originales tienen canal alfa; sus bordes deben componerse directamente sobre el escenario. Sin cambios en tamaños, cámara, DOM ni lógica. Verificación visual local pendiente.
+
 ## Cueva Onda Trueno — variantes europeas del protagonista
 
 - Reutilizar proyección regional HERO_TALK_KIND para los pensamientos del despertar.

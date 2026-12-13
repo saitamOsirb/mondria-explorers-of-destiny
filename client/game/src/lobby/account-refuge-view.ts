@@ -43,7 +43,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  [data-account-refuge] .refuge-pad>button.rpg-advance{
   box-sizing:border-box;appearance:none;pointer-events:auto;cursor:pointer;
   color:#fff5d8;font-family:inherit;font-weight:700;text-shadow:0 2px #073944;
-  background:#153f49;border:1px solid #d6af66;border-radius:0;box-shadow:none;
+  background:transparent;border:1px solid transparent;border-radius:0;box-shadow:none;
   border-image-source:url('/ui/mystery-dungeon/expedition/button-teal.webp');
   border-image-slice:60 88 fill;border-image-width:15px 22px;border-image-repeat:stretch;
  }
@@ -52,7 +52,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  [data-account-refuge] .refuge-bottom>button.rpg-advance:not(:disabled){
   border-image-source:url('/ui/mystery-dungeon/expedition/button-gold.webp');
   border-image-slice:60 124 fill;border-image-width:15px 31px;
-  background:#946130;color:#fff5d8;text-shadow:0 2px #5d321d;padding-inline:34px;
+  background:transparent;color:#fff5d8;text-shadow:0 2px #5d321d;padding-inline:34px;
  }
  [data-account-refuge] .refuge-pad>button.rpg-advance{border-image-width:10px 10px;padding:0;font-size:19px;line-height:1;min-width:0}
  [data-account-refuge] :is(.refuge-top,.refuge-bottom,.refuge-pad)>button.rpg-advance:not(:disabled):hover,
