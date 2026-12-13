@@ -33,12 +33,12 @@ Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa 
 
 El registro local funciona sin Google. El botón Google solo aparece si el cliente web recibe un Client ID al compilar. Para habilitarlo:
 
-1. Copia `.env.example` a `.env.local` en la raíz (si ya existe, edítalo sin sobrescribir las demás claves).
+1. Usa el `.env` existente en la raíz; si no existe, copia `.env.example` a `.env`. También se admite `.env.local` como configuración de mayor prioridad.
 2. Configura `GOOGLE_CLIENT_ID=TU_ID.apps.googleusercontent.com` con el Client ID OAuth de tipo aplicación web existente de Mondria. No uses el client secret.
 3. En Google Cloud autoriza el origen JavaScript exacto `http://localhost:4001` (y `http://localhost:5173` si usas Vite). No incluyas rutas ni barras finales.
 4. Ejecuta `npm start` para recompilar y abre `http://localhost:4001/`. No uses start:fast al cambiar el Client ID.
 
-El lanzador lee únicamente GOOGLE_CLIENT_ID de .env.local, respetando una variable de proceso explícita, y lo copia a VITE_GOOGLE_CLIENT_ID para que Go y Vite usen el mismo ID. El archivo local no se versiona. Para Vite en otra terminal, configura VITE_GOOGLE_CLIENT_ID con el mismo ID antes de iniciar el cliente. Google valida el ID token y Explorers crea su propia sesión; no requiere Mondria Games.
+El lanzador busca primero GOOGLE_CLIENT_ID en el entorno del proceso, después en .env.local y finalmente en .env de la raíz. En cada archivo admite VITE_GOOGLE_CLIENT_ID como alternativa. Copia el ID seleccionado a ambas variables para Go y Vite e indica su origen en la consola sin imprimir el valor. Los archivos locales no se versionan. Para Vite en otra terminal, configura VITE_GOOGLE_CLIENT_ID con el mismo ID antes de iniciar el cliente. Google valida el ID token y Explorers crea su propia sesión; no requiere Mondria Games.
 
 ## Despliegue y pruebas
 
