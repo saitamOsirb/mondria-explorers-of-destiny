@@ -125,3 +125,26 @@ La prueba del jugador detecta una adaptación a partir de la segunda misión. Se
 ## Corte 20 — recuperar interacción de primera misión
 
 GS9 g18 CALL_STATION(19,0), recordatorio g19 s0 y evento de carta g20. La campaña monta una fase de exploración restringida antes de la carta, sin avanzar checkpoint hasta la decisión. Tras aceptarla, la ruta sur inicia la segunda misión y oculta accesos online. Colisiones locales aún conservadoras, posiciones de exploración representativas y salida directa provisional (falta selector de destinos nativo y GS180 g1). No se reproduce la lógica entera de GBA. Pruebas de navegador y localización real pendientes.
+
+## Recuperación de investigación de mecánicas tras separación y migración Go
+
+Auditoría estática 2026-12-13. La investigación no se perdió: `tools/mystery-dungeon/RED_RESCUE_PARITY.md` conserva el trabajo hasta fase 2C.8B.1 (clima y daño ambiental); su último recuento previsto de 678 pruebas no demuestra que todas se ejecutaran. Los módulos `red-*.ts`, el reductor y sus suites se conservan en `server/test/compat/`. Referencia mecánica fijada: pret/pmd-red@69fd3c11cb8d90fc727984344ef5f3e90226f2c8. No reinvestigar ni reemplazar estos resultados con fórmulas de otros juegos.
+
+### Divergencias de la ruta real
+
+- `server/src/expedition/engine.go` ejecuta `rules.js` mediante Goja. Layout, líquido y núcleo de daño tienen puentes Go, pero la migración del motor no es nativa completa.
+- En `rules.js`, `beginCampaignExpedition` usa el catálogo de especies para una partida nueva; al reintentar preserva el modelo anterior. `beginThunderwaveExpedition`, `beginMtSteelExpedition` y revisitas conservan la marca de progresión existente. Las partidas sin `redProgression` mantienen la fórmula legacy; `shareStoryExperience` usa nivel=floor(EXP/10) para el compañero legacy.
+- `ensureStoryCompanionCombat` no crea vitalidad de compañero para runs legacy. La IA de combate del compañero original requiere progresión piloto; tener el sprite visible no acredita entidad combatiente.
+- `applyCampaignExpedition` solo entrega `rescueTeamRules` y, cuando existe, `redCatalog` a `stepSkyDungeon`; no entrega `redMoveCombat`. No hay invocación de `initializeRedMovePilot` en el bundle productivo. Los cuatro catálogos adicionales llegan a configuración pero no a la inicialización de combate.
+- Reclutamiento: `redRecruitThreshold/redRecruitRoll` están en la referencia TS; no están presentes en el bundle productivo. No confundir la tirada estudiada con un sistema completo: elegibilidad, áreas, capacidad, diálogo, incorporación, consolidación y persistencia requieren integración.
+- Instalación de cinco catálogos y ejecución de pruebas históricas no activan estas mecánicas en una partida existente.
+
+### Orden de recuperación obligatorio
+
+1. Contrato Go de catálogos, perfiles y digests; fixtures verificadas y diagnóstico no sensible del perfil de cada run; plan de compatibilidad/migración explícito para partidas anteriores, sin destruirlas.
+2. EXP por especie/nivel/método de ataque, curvas, cinco estadísticas, niveles múltiples, reparto y persistencia; compañero real, posición, HP y ataque por turno. Verificar desde Bosque Menudo por la API productiva, no solo funciones puras.
+3. Portar movimientos/PP/aprendizaje y selección IA del compañero/enemigos, contratos de eventos y HUD; conservar decisiones experimentales identificadas como tales. No activar globalmente pilotos incompatibles.
+4. Reclutamiento con gates de historia, líder, distancia, área de amigos, cupo/tamaño, tirada y consolidación; luego IQ/tácticas, objetos/servicios y economía.
+5. Portar estados, velocidad, cargas, movimiento/terrenos, clima, generación/spawns/objetos y resto de reglas recuperadas. Eliminar Goja solamente tras equivalencia de las rutas migradas.
+
+Criterio: cada bloque conecta datos y código en server/src con la campaña real, compara con la referencia histórica y ROM, y cubre guardado/reanudación y mensajes repetidos. Mantener pruebas Go en server/test/unit e integration. Este registro es diagnóstico y plan, no una corrección de gameplay; no se han ejecutado aquí Go, PostgreSQL ni la ROM B24P.
