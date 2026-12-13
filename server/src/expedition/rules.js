@@ -4481,8 +4481,51 @@ var rules = (() => {
     const learned = progressRedPilotLearning(base,initialized.hero,initialized.companionProgress,red,context);
     return initializeRedEnemySlots({...initialized,hero:learned.hero,redMovePilot:learned.pilot},context);
   }
+  // Learning is an authenticated revision-changing menu decision, not a
+  // dungeon turn. The source queue policy is deterministic Mondria adaptation.
+  function campaignLearningState(run, role) {
+    const pilot=run.redMovePilot;
+    if(!pilot)return;
+    if(role==="hero")return {actor:run.hero,state:heroLearningState(pilot,run.hero)};
+    const member=run.companionProgress, learning=pilot.companionLearning;
+    if(role==="companion"&&member&&learning&&learning.speciesId===member.speciesId)
+      return {actor:member,state:{slots:learning.slots,pending:learning.pending,deferred:learning.deferred}};
+  }
+  function campaignLearningView(run,context) {
+    if(!context||!run.redMovePilot)return;
+    const rows=[];
+    for(const role of ["hero","companion"]){
+      const entry=campaignLearningState(run,role);
+      if(!entry)continue;
+      const {state}=entry;
+      validateRedLearning(context.moves,state,true);
+      const id=state.pending[0];
+      rows.push({role,slots:state.slots.map(s=>({...displayMove(context,s.moveId,s.pp,s.maxPp),moveId:s.moveId})),
+        pendingCount:state.pending.length,deferredCount:state.deferred.length,
+        ...(id!==void 0&&redCanEquip(context.moves,id,true)?{offer:{moveId:id,...displayMove(context,id,context.moves.move(id).basePP,context.moves.move(id).basePP)}}:{})});
+    }
+    return rows;
+  }
+  function decideCampaignLearning(run,action,context) {
+    if(action.expectedRevision!==run.revision)return fail(run,"stale");
+    if(run.status!=="active"||pendingDungeonEncounter(run)||!context)return fail(run,"blocked");
+    const entry=campaignLearningState(run,action.role);
+    if(!entry||!Number.isInteger(action.moveId)||!Number.isInteger(action.replaceSlot)||
+      entry.state.pending[0]!==action.moveId||!redCanEquip(context.moves,action.moveId,true))return fail(run,"invalid");
+    validateRedLearning(context.moves,entry.state,true);
+    const red=requireRedCatalog(run.redProgression),id=red.byDex(entry.actor.speciesId).pmdId;
+    const decision=JSON.parse(nativeRedDecideLearning(id,entry.actor.dungeonLevel,JSON.stringify(entry.state),action.moveId,action.replaceSlot));
+    if(!decision.accepted)return fail(run,"invalid");
+    const state=decision.state,pilot=run.redMovePilot;
+    const updated=action.role==="hero"?applyHeroLearning(run.hero,pilot,state,context):
+      {hero:run.hero,pilot:{...pilot,companionLearning:{speciesId:entry.actor.speciesId,...state}}};
+    return {accepted:true,run:{...run,hero:updated.hero,redMovePilot:updated.pilot,revision:run.revision+1},
+      events:[{type:"move-learning",role:action.role,moveId:action.moveId,outcome:action.replaceSlot<0?"declined":"replaced"}]};
+  }
   function campaignExpeditionView(run) {
-    return projectDungeonClientView(run);
+    const view=projectDungeonClientView(run);
+    const learning=campaignLearningView(run,campaignCombatContext(run));
+    return learning?{...view,moveLearning:learning}:view;
   }
   function applyCampaignExpedition(run, command) {
     const requestId = command.requestId;
@@ -4496,7 +4539,7 @@ var rules = (() => {
       const next = { ...run, status: "abandoned", revision: run.revision + 1 };
       return { run: next, event: { version: 1, kind: "abandon", requestId, status: "abandoned", revision: next.revision } };
     }
-    const result = shareStoryExperience(run, stepSkyDungeon(run, command.turn, { rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
+    const result = command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
     return { run: result.run, event: {
       version: 1,
       kind: "turn",
