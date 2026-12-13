@@ -44,6 +44,8 @@
     "gba:catalogs:install": "node tools/mystery-dungeon/install-red-catalogs.mjs",
     "gba:story:install": "node tools/mystery-dungeon/install-account-story.mjs",
     "dungeon:portraits:install": "node tools/mystery-dungeon/install-portrait-catalog.mjs",
-    "test:dungeon:portraits": "node --test tools/mystery-dungeon/install-portrait-catalog.test.mjs"
+    "test:dungeon:portraits": "node --test tools/mystery-dungeon/install-portrait-catalog.test.mjs",
+    "assets:pmd:audit": "node tools/assets/optimize-pmd-atlases.mjs",
+    "assets:pmd:optimize": "node tools/assets/optimize-pmd-atlases.mjs --apply"
   }
 }
