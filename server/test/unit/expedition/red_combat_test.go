@@ -66,6 +66,31 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	engine=expedition.New()
 	request("expedition","state",nil)
 	if pp()!=float64(21){t.Fatal("PP lost after restore")}
+	// Persisted synthetic learning offer: exercise the actual command and
+	// projection path, independently from automatic level-up queue generation.
+	hero=run["hero"].(map[string]any)
+	hero["dungeonLevel"],hero["dungeonExperience"]=float64(7),float64(600)
+	hero["expLevelStart"],hero["expNextLevel"]=float64(600),float64(700)
+	pilot=run["redMovePilot"].(map[string]any)
+	pilot["heroLearning"]=map[string]any{"pending":[]int{182},"deferred":[]int{}}
+	member:=run["companionProgress"].(map[string]any)
+	member["dungeonLevel"],member["dungeonExperience"]=float64(7),float64(60)
+	member["expLevelStart"],member["expNextLevel"]=float64(60),float64(70)
+	pilot["companionLearning"].(map[string]any)["pending"]=[]int{182}
+	view:=request("expedition","state",nil)["view"].(map[string]any)
+	learning:=view["moveLearning"].([]any)
+	if len(learning)!=2||learning[0].(map[string]any)["offer"].(map[string]any)["moveId"]!=float64(182){t.Fatal("missing learning offer",learning)}
+	oldTurn:=run["turn"]
+	choice:=map[string]any{"type":"learn-move","role":"hero","moveId":182,"replaceSlot":1,"expectedRevision":run["revision"]}
+	if request("expedition","turn",choice)["accepted"]!=true||run["turn"]!=oldTurn||pp()!=float64(21){t.Fatal("learning consumed time or other PP")}
+	if run["hero"].(map[string]any)["moves"].([]any)[1].(map[string]any)["name"]!="Vine Whip"{t.Fatal("move not replaced")}
+	if request("expedition","turn",choice)["accepted"]!=false{t.Fatal("stale learning accepted")}
+	choice=map[string]any{"type":"learn-move","role":"companion","moveId":182,"replaceSlot":-1,"expectedRevision":run["revision"]}
+	if request("expedition","turn",choice)["accepted"]!=true||run["turn"]!=oldTurn{t.Fatal("partner decline failed")}
+	engine=expedition.New()
+	view=request("expedition","state",nil)["view"].(map[string]any)
+	learning=view["moveLearning"].([]any)
+	for _,entry:=range learning{if entry.(map[string]any)["pendingCount"]!=float64(0){t.Fatal("resolved queue restored")}}
 	// Use a completed test snapshot to exercise the genuine next-expedition
 	// admission without spending an entire dungeon on a synthetic map.
 	run["status"]="cleared"
