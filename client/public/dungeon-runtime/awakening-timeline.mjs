@@ -20,12 +20,16 @@ export const EXIT_LINKS=Object.freeze({
  hero:[{x:164,y:196},{x:108,y:196},{x:52,y:196}],
  partner:[{x:188,y:196},{x:132,y:196},{x:76,y:196}]
 });
+// Validate coordinates before entering the production path sampler.
+const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
+const actor=p=>point(p)&&Number.isInteger(p.row)&&p.row>=0&&p.row<8;
 export function supportsAwakeningTimeline(quiz){
  const s=quiz?.awakening;
  return Array.isArray(s)&&s.length===38&&s.slice(0,10).every(x=>x.scene==="dark")&&
  s.slice(10).every(x=>x.scene==="woods")&&s[22].nameInput===true&&
  s[27].arrival===true&&s[28].speaker==="butterfree"&&
- s[37].speaker==="partner"&&Array.isArray(quiz.butterfreePath)&&quiz.butterfreePath.length===9;
+ s[37].speaker==="partner"&&Array.isArray(quiz.butterfreePath)&&quiz.butterfreePath.length===9&&quiz.butterfreePath.every(point)&&
+ ["hero","partner","butterfree"].every(role=>actor(quiz.wakeActors?.[role]));
 }
 export function pathDistance(path){
  let n=0;for(let i=1;i<path.length;i++)n+=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);return n;
@@ -42,6 +46,10 @@ export function samplePath(path,distance,finalRow){
 }
 const arrivalSpeed=.065; // retained presentation speed; native fixed-point conversion unverified
 const exitSpeed=arrivalSpeed*384/256;
+export function butterfreeDistressRow(elapsed){
+ const tick=Math.floor(Math.max(0,elapsed)/FRAME_MS+1e-9);
+ return [6,0,2,0][Math.floor(tick/30)%4];
+}
 function direction(role,step,tick,initial){
  const table=role==="hero"?ROTATIONS:PARTNER_ROTATIONS;
  let row=initial;
@@ -52,7 +60,8 @@ function direction(role,step,tick,initial){
  return row;
 }
 export function awakeningFrame(quiz,step,elapsed,finished=false){
- const tick=Math.max(0,elapsed)/FRAME_MS;
+ elapsed=Number.isFinite(elapsed)?Math.max(0,elapsed):0;
+ const tick=elapsed/FRAME_MS;
  const supported=supportsAwakeningTimeline(quiz);
  const result={blocked:false,done:false,cues:[],actors:{}};
  if(!supported)return result;
@@ -60,7 +69,7 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
  if(finished){
   const walkingTime=Math.max(0,elapsed-11*FRAME_MS);
   for(const role of ["hero","partner"])result.actors[role]=elapsed<11*FRAME_MS?{...start[role],row:direction(role,37,Infinity,start[role].row),walking:false}:samplePath([start[role],...EXIT_LINKS[role]],walkingTime*exitSpeed,6);
-  result.actors.butterfree={...start.butterfree,row:0,walking:false};
+  result.actors.butterfree={...start.butterfree,row:butterfreeDistressRow(elapsed),walking:false};
   result.done=elapsed>=11*FRAME_MS&&!result.actors.hero.walking&&!result.actors.partner.walking;
   result.blocked=!result.done;return result;
  }
@@ -72,6 +81,10 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
  for(const role of ["hero","partner"])result.actors[role]={...start[role],row:direction(role,step,tick,start[role].row),walking:false};
  if(step>=27){
   result.actors.butterfree=step===27?samplePath(quiz.butterfreePath,elapsed*arrivalSpeed,0):{...start.butterfree,row:0,walking:false};
+  // GS178 g1 s1: after the second cue 7, SET_DIR_WAIT loops W,S,E,S.
+  // The dialogue adapter starts this loop at the final message; the exact
+  // concurrent cue delivery remains unverified against native execution.
+  if(step===37)result.actors.butterfree.row=butterfreeDistressRow(elapsed);
   result.blocked||=result.actors.butterfree.walking;
  }
  return result;
