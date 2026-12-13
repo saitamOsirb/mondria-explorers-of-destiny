@@ -1,3 +1,8 @@
+## 2026-12-13 — Agente de desarrollo con paridad GBA
+
+- Se añade el agente y skill explorers-gba-parity, con alcance obligatorio desde el despertar, integración productiva, comparación con ROM y registro de evidencias por bloque.
+- Se actualizan el agente de instalación y AGENTS.md para aplicar la guía de paridad automáticamente según la tarea; no se modifica el runtime.
+
 ## 2026-12-13 — Paridad desde el despertar: configuración productiva
 
 - Se habilita la lectura de rutas de catálogos GBA en server/.env y el lanzador; el arranque informa cuáles se configuraron y falla si el archivo no existe.

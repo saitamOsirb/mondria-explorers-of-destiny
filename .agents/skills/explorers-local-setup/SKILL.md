@@ -193,3 +193,7 @@ Usa EXPLORERS_TEST_DATABASE_URL y DUNGEON_TEST_DATABASE_URL solo con bases de pr
 - origin_mismatch: comprobar ID web y origen exacto en Google; el registro local debe seguir disponible.
 
 Al finalizar entrega resultados confirmados y pendientes (compilación, health, registro, campaña, persistencia) y no declares éxito sin evidencia.
+
+## 7. Paridad y recursos de campaña
+
+Para desarrollar historia o mecánicas desde el despertar, aplicar también [.agents/skills/explorers-gba-parity/SKILL.md](../explorers-gba-parity/SKILL.md) y PARITY.md. La ROM local D:\pmd.gba y las herramientas de tools/mystery-dungeon no son requisitos del arranque normal, pero sí fuentes de validación de paridad. Los catálogos locales se configuran en server/.env según server/.env.example; comprobar presencia y consumidor real, no afirmar fidelidad porque el servidor arrancó. Si la campaña carga recursos antiguos, verificar client/dist, manifest y paquete de awakening realmente servido, recompilar con npm start y no confundir previews con el juego autenticado.

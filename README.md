@@ -113,3 +113,5 @@ Las herramientas históricas de Explorers se recuperaron desde Mondria Chronicle
 ## Paridad de la campaña desde el despertar
 
 El objetivo obligatorio es reproducir la campaña original desde el despertar, incluyendo diálogos, posiciones, secuencias, audio, transiciones y mecánicas. Consulta [PARITY.md](PARITY.md) para el estado real de integración. Configura las rutas de catálogos locales en `server/.env` según su plantilla; el arranque reporta su presencia y rechaza archivos configurados que no existan. Solo el catálogo de especies tiene un consumidor confirmado en el motor productivo actual; aceptar las demás rutas no certifica su uso. No se cambia automáticamente el perfil de una partida existente.
+
+Para tareas de paridad y desarrollo de campaña, usar el [agente explorers-gba-parity](.github/agents/explorers-gba-parity.agent.md), con su [skill](.agents/skills/explorers-gba-parity/SKILL.md). El agente de instalación permanece especializado en arranque y diagnóstico.

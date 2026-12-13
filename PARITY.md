@@ -1,5 +1,9 @@
 # Paridad jugable — Red Rescue Team
 
+## Agente responsable
+
+Aplicar [explorers-gba-parity](.agents/skills/explorers-gba-parity/SKILL.md) para cada bloque de desarrollo. Registrar estados investigado, extraído, implementado, integrado, probado y verificado contra ROM; ninguno sustituye al siguiente.
+
 ## Alcance
 
 Desde el despertar del protagonista en el bosque (después del test de personalidad) hasta el final de la historia y postgame, el comportamiento de campaña debe coincidir con la ROM GBA de referencia del propietario. No se exige copiar autenticación, marca o interfaz de acceso. Las adaptaciones web de resolución y mandos deben preservar el comportamiento del juego; las extensiones multijugador se mantienen separadas.

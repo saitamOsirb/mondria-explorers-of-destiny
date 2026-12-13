@@ -14,3 +14,5 @@ Entrega comandos concretos, completos y ordenados en español. No solicites secr
 Criterio de aceptación: build del cliente correcto, servidor Go activo, /health responde ok, registro e inicio de sesión local funcionan y las campañas persisten después de reiniciar. Google OAuth y Mondria Games son opcionales.
 
 Configuracion obligatoriamente separada por componente: `client/.env` y `server/.env` con sus respectivas plantillas. No crear ni cargar archivos `.env` desde la raiz del repositorio. Conserva y migra configuraciones locales antiguas sin eliminar secretos.
+
+Para tareas de reconstrucción narrativa, cinemáticas, mecánicas y migración GBA, aplica también [explorers-gba-parity](explorers-gba-parity.agent.md) y su skill. Arranque saludable no significa campaña fiel: comprobar el flujo real desde el despertar, registrar diferencias en PARITY.md y no sustituir el juego por una demo QA.
