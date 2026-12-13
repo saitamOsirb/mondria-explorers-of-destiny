@@ -32,3 +32,22 @@ func TestOriginalCombatCatalog(t *testing.T) {
 	badTypes:=bytes.Replace(ty,[]byte(species.Digest()),[]byte("wrong"),1)
 	if _,err:=combatdata.Parse(m,badTypes,w,species);err==nil{t.Fatal("wrong species digest accepted")}
 }
+
+func TestMoveLearningDecisions(t *testing.T) {
+	species,err:=progression.Parse(fixture.Catalog());if err!=nil{t.Fatal(err)}
+	m,ty,w:=fixture.Combat(species)
+	c,err:=combatdata.Parse(m,ty,w,species);if err!=nil{t.Fatal(err)}
+	slots,err:=c.Initial(1);if err!=nil{t.Fatal(err)}
+	slots[0].PP=3
+	state:=combatdata.LearningState{Slots:slots,Pending:[]int{182},Deferred:[]int{}}
+	// A proposal cannot be accepted before the species has learned it.
+	if _,ok,err:=c.DecideLearning(1,6,state,182,1);err!=nil||ok{t.Fatal("unearned move accepted",err)}
+	if _,ok,err:=c.DecideLearning(1,7,state,217,1);err!=nil||ok{t.Fatal("arbitrary move accepted",err)}
+	if _,ok,err:=c.DecideLearning(1,7,state,182,3);err!=nil||ok{t.Fatal("invalid slot accepted",err)}
+	next,ok,err:=c.DecideLearning(1,7,state,182,1)
+	if err!=nil||!ok||next.Slots[0].PP!=3||next.Slots[1].MoveID!=182||next.Slots[1].PP!=17||len(next.Pending)!=0{t.Fatalf("replacement: %+v %v %v",next,ok,err)}
+	if state.Slots[1].MoveID!=217||len(state.Pending)!=1{t.Fatal("input mutated")}
+	if _,ok,err:=c.DecideLearning(1,7,next,182,0);err!=nil||ok{t.Fatal("replayed offer accepted",err)}
+	declined,ok,err:=c.DecideLearning(1,7,state,182,-1)
+	if err!=nil||!ok||declined.Slots[1]!=state.Slots[1]||len(declined.Pending)!=0{t.Fatal("decline did not preserve moves",err)}
+}
