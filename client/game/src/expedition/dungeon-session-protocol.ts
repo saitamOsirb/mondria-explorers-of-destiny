@@ -6,6 +6,7 @@ export interface DungeonTeamMember {
 export interface DungeonView {
   readonly version: 1;
   readonly wallActorsEnabled?:true;
+  readonly originalMovesEnabled?:true;
   readonly runId: string;
   readonly dungeonId: string;
   readonly status: "active" | "cleared" | "fainted" | "abandoned";
@@ -99,7 +100,7 @@ function position(value: unknown, width: number, height: number) {
 }
 function parseView(input: unknown): DungeonView | null {
   const v = obj(input);
-  if (!v || v.version !== 1 || (v.wallActorsEnabled!==undefined&&v.wallActorsEnabled!==true) || typeof v.runId !== "string" ||
+  if (!v || v.version !== 1 || (v.originalMovesEnabled!==undefined&&v.originalMovesEnabled!==true) || (v.wallActorsEnabled!==undefined&&v.wallActorsEnabled!==true) || typeof v.runId !== "string" ||
       !UUID.test(v.runId) || typeof v.dungeonId !== "string" ||
       v.dungeonId.length > 90 || !["active", "cleared", "fainted", "abandoned"].includes(String(v.status)) ||
       !int(v.revision, 0, 1_999_999_999) || !int(v.turn, 0, 2_000_000_000) ||
