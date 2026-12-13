@@ -1,3 +1,8 @@
+## 2026-12-13 — Retratos del interlocutor en los diálogos del refugio
+
+- El diálogo del compañero usa el retrato WebP de su especie guardada, con el marco `rpg-portrait-frame` del resto de la campaña. Se aplica también a conversaciones del buzón, primera salida y nombre del equipo cuando habla el compañero.
+- Avisos de sistema, cartas y reserva no muestran un retrato ajeno. Si falta un recurso, se oculta el marco sin romper el texto; se descartan cargas tardías de conversaciones anteriores. Sin alterar cámara, sprites del mapa, servidor ni guardados. Comprobación visual y build local pendientes.
+
 ## 2026-12-13 — Respetar la transparencia de los botones del refugio
 
 - Se eliminan los fondos sólidos dorado y turquesa y el color del borde CSS bajo los botones nine-slice. Ambos WebP originales tienen canal alfa; sus bordes deben componerse directamente sobre el escenario. Sin cambios en tamaños, cámara, DOM ni lógica. Verificación visual local pendiente.

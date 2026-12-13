@@ -28,7 +28,10 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  [data-account-refuge] .refuge-pad button:first-child{grid-column:2}[data-account-refuge] .refuge-pad button:nth-child(2){grid-column:1;grid-row:2}[data-account-refuge] .refuge-pad button:nth-child(3){grid-column:2;grid-row:2}[data-account-refuge] .refuge-pad button:nth-child(4){grid-column:3;grid-row:2}
  [data-account-refuge] .refuge-hint{background:#1c362ce8;padding:9px 12px;border:1px solid #be9e61;max-width:340px;text-align:center;line-height:1.4}
  [data-account-refuge] .refuge-dialog{position:absolute;z-index:3;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(690px,92%);box-sizing:border-box;color:#49331f}
- [data-account-refuge] .refuge-dialog p{line-height:1.5;margin:12px 0}
+ [data-account-refuge] .refuge-dialog-line{display:flex;align-items:center;gap:12px}
+ [data-account-refuge] .refuge-dialog-line>p{flex:1;min-width:0;line-height:1.5;margin:8px 0;white-space:pre-line}
+ @media(max-height:540px){[data-account-refuge] .refuge-dialog-line .rpg-portrait-frame{width:64px;height:64px}}
+ @media(max-width:420px){[data-account-refuge] .refuge-dialog-line{gap:8px}[data-account-refuge] .refuge-dialog-line .rpg-portrait-frame{width:56px;height:56px}}
  [data-account-refuge] .refuge-dialog input{background:#fff1ce;border:2px solid #9c7945;color:#49331f;font:inherit;display:block;max-width:100%;padding:8px;margin:8px 0}
  [data-account-refuge] .refuge-dialog-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
  [data-account-refuge] [hidden]{display:none!important}
@@ -87,11 +90,15 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  bottom.append(pad,hint,interact);
  const night=doc.createElement("div");night.className="refuge-night";
  const dialog=doc.createElement("div");dialog.className="refuge-dialog explorers-rpg-window";dialog.hidden=true;
- const title=doc.createElement("strong");title.className="rpg-title";const message=doc.createElement("p");const actions=doc.createElement("div");actions.className="refuge-dialog-actions";
+ const title=doc.createElement("strong");title.className="rpg-title";const message=doc.createElement("p");
+ const line=doc.createElement("div");line.className="refuge-dialog-line";
+ const portraitFrame=doc.createElement("span");portraitFrame.className="rpg-portrait-frame";portraitFrame.hidden=true;
+ line.append(portraitFrame,message);
+ const actions=doc.createElement("div");actions.className="refuge-dialog-actions";
  const name=doc.createElement("input");name.hidden=true;name.maxLength=16;name.autocomplete="off";name.setAttribute("aria-label",t("Nombre del equipo","Team name","Nome da equipe"));
  const close=button(t("Cerrar","Close","Fechar"),()=>hide());const confirm=button(t("Confirmar","Confirm","Confirmar"),()=>submitName());confirm.hidden=true;
  const claim=button(t("Recuperar objetos","Retrieve items","Recuperar itens"),()=>{if(options.onClaimStorage?.())claim.disabled=true;});claim.hidden=true;
- actions.append(close,confirm,claim);dialog.append(title,message,name,actions);section.append(style,canvas,night,top,bottom,dialog);host.replaceChildren(section);
+ actions.append(close,confirm,claim);dialog.append(title,line,name,actions);section.append(style,canvas,night,top,bottom,dialog);host.replaceChildren(section);
  let active=true,ready=false,place:RefugePlace="outside",position=options.firstMailbox?{x:276,y:292}:options.firstDeparture?{x:252,y:292}:{...REFUGE_SPAWN.outside},previous={...position},direction=0,moveTime=-Infinity,raf=0,restTimer=0,resting=false,loading=false;
  let map:HTMLImageElement|null=null,hero:ActorArt|null=null,partner:ActorArt|null=null;
  const partnerPosition=options.firstMailbox?{x:276,y:260}:options.firstDeparture?{x:276,y:276}:REFUGE_PARTNER;
@@ -119,8 +126,17 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   label.textContent=(save.teamName?t("Equipo ","Team ","Equipe ")+save.teamName:t("Equipo de rescate","Rescue team","Equipe de resgate"))+" · "+(place==="inside"?t("Interior","Inside","Interior"):t("Refugio","Base","Base"))+" · "+(Number.isSafeInteger(save.teamMoney)&&save.teamMoney!>=0?save.teamMoney:0)+" Poké";
   const a=availableAction();interact.disabled=!ready||loading||resting||!dialog.hidden||a===null;hint.textContent=loading?t("Cargando…","Loading…","Carregando…"):describe(a);
  }
- function hide(){claim.hidden=true;dialog.hidden=true;name.hidden=true;confirm.hidden=true;name.disabled=false;confirm.disabled=false;name.setCustomValidity("");keys.clear();refresh();section.focus({preventScroll:true});}
- function show(heading:string,text:string,ask=false){claim.hidden=true;keys.clear();title.textContent=heading;message.textContent=text;name.hidden=!ask;confirm.hidden=!ask;name.disabled=false;confirm.disabled=false;name.value="";dialog.hidden=false;refresh();(ask?name:close).focus({preventScroll:true});}
+ function hide(){claim.hidden=true;dialog.hidden=true;setPortrait(null);name.hidden=true;confirm.hidden=true;name.disabled=false;confirm.disabled=false;name.setCustomValidity("");keys.clear();refresh();section.focus({preventScroll:true});}
+ function setPortrait(species:number|null){
+  portraitFrame.hidden=true;portraitFrame.replaceChildren();
+  if(species===null||!Number.isSafeInteger(species)||species<1)return;
+  const img=doc.createElement("img");img.className="rpg-portrait";img.alt="";img.decoding="async";
+  img.onload=()=>{if(img.parentNode===portraitFrame&&img.naturalWidth>0&&img.naturalHeight>0)portraitFrame.hidden=false;};
+  img.onerror=()=>{if(img.parentNode===portraitFrame){portraitFrame.hidden=true;img.remove();}};
+  portraitFrame.append(img);img.src=ROOT+"portrait/"+species+".webp";
+ }
+ function showPartner(text:string,ask=false){show(save.partnerName,text,ask,save.partner);}
+ function show(heading:string,text:string,ask=false,species:number|null=null){claim.hidden=true;keys.clear();title.textContent=heading;message.textContent=text;setPortrait(species);name.hidden=!ask;confirm.hidden=!ask;name.disabled=false;confirm.disabled=false;name.value="";dialog.hidden=false;refresh();(ask?name:close).focus({preventScroll:true});}
  function showStorage(){
   const items=[...(save.reunionReward?.items??[]),...(save.thunderwaveReward?.items??[])].filter(item=>item.destination==="reserved");
   const legacy=save.thunderwaveReward&&!save.thunderwaveReward.delivered;
@@ -133,7 +149,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   try{
    const pkg=await loadAccountBasePackage(10,language);if(!active)return;
    const pages=mailboxPages(pkg,save);
-   show(save.partnerName,pages.map(p=>p.text).join("\n\n"));
+   showPartner(pages.map(p=>p.text).join("\n\n"));
   }catch(error){if(active)show(t("Diálogo original no disponible","Original dialogue unavailable","Diálogo original indisponível"),t("Instala el paquete de historia original antes de avanzar.","Install the original story package before continuing.","Instale o pacote original antes de continuar."));}
   finally{loading=false;if(active)refresh();}
  }
@@ -158,11 +174,11 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   switch(a){
    case "door":void change("inside");break;
    case "exit":void change("outside");break;
-   case "mail":if(options.firstMailbox){options.firstMailbox();return;}if(options.firstDeparture){show(save.partnerName,t("La solicitud ya está aceptada.","The request is already accepted.","O pedido já foi aceito."));return;}show(t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite"),options.missionCleared?t("¡Los Magnemite están a salvo! Gracias por el rescate.","The Magnemite are safe! Thank you for the rescue.","Os Magnemite estão a salvo! Obrigado pelo resgate."):t("Dos Magnemite están atrapados en Cueva Onda Trueno. Necesitan ayuda. Sigue el camino hacia el sur para preparar la expedición.","Two Magnemite are trapped in Thunderwave Cave. They need help. Follow the southern path to prepare the expedition.","Dois Magnemite estão presos na Caverna Onda Trovoada. Precisam de ajuda. Siga para o sul para preparar a expedição."));break;
-   case "partner":if(options.firstMailbox){void showMailboxReminder();return;}if(options.firstDeparture){show(save.partnerName,t("La misión está aceptada. Sal por el camino del sur.","The mission is accepted. Head south.","A missão foi aceita. Siga pelo caminho ao sul."));return;}if(!save.teamName)show(save.partnerName,t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let's name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else if(options.missionCleared)show(save.partnerName,t("¡Buen trabajo! Los Magnemite están a salvo.","Great work! The Magnemite are safe.","Bom trabalho! Os Magnemite estão a salvo."));else show(save.partnerName,t("¡Vamos, "+save.heroName+"! Revisa el buzón. Tenemos una misión de rescate.","Come on, "+save.heroName+"! Check the mailbox. We have a rescue mission.","Vamos, "+save.heroName+"! Veja a caixa de correio. Temos uma missão de resgate."));break;
+   case "mail":if(options.firstMailbox){options.firstMailbox();return;}if(options.firstDeparture){showPartner(t("La solicitud ya está aceptada.","The request is already accepted.","O pedido já foi aceito."));return;}show(t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite"),options.missionCleared?t("¡Los Magnemite están a salvo! Gracias por el rescate.","The Magnemite are safe! Thank you for the rescue.","Os Magnemite estão a salvo! Obrigado pelo resgate."):t("Dos Magnemite están atrapados en Cueva Onda Trueno. Necesitan ayuda. Sigue el camino hacia el sur para preparar la expedición.","Two Magnemite are trapped in Thunderwave Cave. They need help. Follow the southern path to prepare the expedition.","Dois Magnemite estão presos na Caverna Onda Trovoada. Precisam de ajuda. Siga para o sul para preparar a expedição."));break;
+   case "partner":if(options.firstMailbox){void showMailboxReminder();return;}if(options.firstDeparture){showPartner(t("La misión está aceptada. Sal por el camino del sur.","The mission is accepted. Head south.","A missão foi aceita. Siga pelo caminho ao sul."));return;}if(!save.teamName)showPartner(t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let's name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else if(options.missionCleared)showPartner(t("¡Buen trabajo! Los Magnemite están a salvo.","Great work! The Magnemite are safe.","Bom trabalho! Os Magnemite estão a salvo."));else showPartner(t("¡Vamos, "+save.heroName+"! Revisa el buzón. Tenemos una misión de rescate.","Come on, "+save.heroName+"! Check the mailbox. We have a rescue mission.","Vamos, "+save.heroName+"! Veja a caixa de correio. Temos uma missão de resgate."));break;
    case "bed":resting=true;section.dataset.resting="true";audio.setStep(6);refresh();restTimer=win.setTimeout(()=>{if(!active)return;resting=false;delete section.dataset.resting;audio.setStep(7);show(t("Un nuevo día","A new day","Um novo dia"),t("Has descansado. Tu último progreso de historia está guardado.","You rested. Your last story progress is saved.","Você descansou. Seu último progresso da história está salvo."));},900);break;
    case "town":options.onTown();break;
-   case "route":if(!save.teamName)show(save.partnerName,t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let’s name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else options.onExpeditions();break;
+   case "route":if(!save.teamName)showPartner(t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let’s name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else options.onExpeditions();break;
   }
  }
  const key=(e:KeyboardEvent)=>{if(e.altKey||e.ctrlKey||e.metaKey||!active||!doc.hasFocus()||doc.querySelector("dialog[open]")){keys.clear();return;}audio.resume();const k=e.key.toLowerCase();if(!dialog.hidden){if(k==="escape"&&name!==doc.activeElement){e.preventDefault();hide();}return;}if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return;}if((k==="enter"||k==="z"||k===" ")&&!e.repeat&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();action();}};

@@ -187,3 +187,7 @@ Evidencia del propietario B24P: entrada y pasos 11–13 localizados sin ambigüe
 ### B24P — resultado de la segunda instalación
 
 El propietario confirmó las cuatro lenguas en entrada y pasos 11, 12, 13 y 15, incluida la variante 1 previamente ambigua. Solo 14 tiene cero coincidencias. El mapa interior nativo 13, grupo 19, actor 0, script 4533980, presenta seis registros de texto; no se presume que todos sean mensajes directos. Se aplica al despertar la proyección de HERO_TALK_KIND=39 ya utilizada en el primer refugio: ramas MSG_VAR de pensamiento (textType 1, speaker 0) se proyectan por su caso por defecto y se someten de nuevo a coincidencia exacta, orden y argumentos. El informe incluye opcodes, ramas, offsets, índices de páginas y estado de tokens, sin exportar textos. La hipótesis de que los seis registros incluyen alternativas de héroe aún requiere ejecución con la ROM; no se fuerza ninguna coincidencia por número de grupo o por ordinal.
+
+## Presentación del refugio — retrato del interlocutor
+
+**Integrado:** `client/game/src/lobby/account-refuge-view.ts` consume `/dungeon/awakening/portrait/{species}.webp` con el ID `save.partner`, reutilizando el marco del diálogo de historia. Se comprobó en el árbol de Git la existencia de los 16 retratos de `CAMPAIGN_SPECIES`, incluido Bulbasaur (1). Se mantiene el texto, el comportamiento y el progreso actuales. No se atribuyen expresiones originales a los diálogos simplificados ni se certifica paridad con ROM; falta validar el cliente ejecutado y comparar las expresiones con la referencia local.
