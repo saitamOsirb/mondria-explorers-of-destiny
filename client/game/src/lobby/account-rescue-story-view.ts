@@ -1,3 +1,4 @@
+import {validateReunionPackage,reunionPages,type ReunionPage,type ReunionPackage} from "./account-reunion-pages.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import { inputPrompt } from "../../../src/shared/browser/gamepad/input-prompts.js";
 import {ACCOUNT_STORY_AUDIO,accountStoryMusic,createAccountStoryAudio} from "./account-story-audio.js";
@@ -90,6 +91,9 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  controls.append(counter,back,retry,next,unlock,audioHint);panel.append(speaker,row,teamName,detail,controls);section.append(style,surface,panel);host.replaceChildren(section);
  let active=true,current=-1,beat:string|null=null,controller:AccountGroundController|null=null,raf=0,pressed=false;
  let sceneGeneration=0;
+ let reunion:ReunionPackage|null=null, pages:ReunionPage[]=[], pageIndex=0, loadingPages=false;
+ let requestedStep=-1;
+ const localReunion=fetch('/dungeon/reunion-local/pages.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Local reunion package unavailable');return r.json();}).then(validateReunionPackage).catch(()=>null);
  const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
   if(!active)return;
   // Dialogue SFX must not overwrite a failed refuge music diagnostic.
@@ -104,7 +108,9 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  section.addEventListener("pointerdown",unlockGesture);
  win.addEventListener("keydown",unlockGesture);
  back.onclick=()=>{audio.cue(ACCOUNT_STORY_AUDIO.back);onBack();};
- function advance(){if(!active||current<0||next.disabled)return;audio.resume();
+ function advance(){if(!active||current<0||next.disabled||loadingPages)return;audio.resume();
+  if(loadingPages)return;
+  if(pageIndex+1<pages.length){pageIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
   if(onAdvance(current,name)){audio.cue(ACCOUNT_STORY_AUDIO.confirm);next.disabled=true;teamName.disabled=true;}
@@ -117,9 +123,24 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  pressed=!!win.navigator.getGamepads?.()?.find(p=>p?.connected)?.buttons[0]?.pressed;
  raf=win.requestAnimationFrame(poll);
  const icons=(id:number)=>"/dungeon/awakening/portrait/"+id+".webp";
+ function paintReunionPage(){
+  const page=pages[pageIndex];if(!page)return;
+  const id=page.speaker==="hero"?save.hero:page.speaker==="guide"?save.partner:page.speaker==="butterfree"?12:10;
+  speaker.textContent=page.speaker==="hero"?save.heroName:page.speaker==="guide"?save.partnerName:page.speaker==="butterfree"?"Butterfree":"Caterpie";
+  line.textContent=page.text;portraitFrame.hidden=false;portrait.src=icons(id);
+  counter.textContent=t("Reunión","Reunion","Reunião")+" · "+(pageIndex+1)+"/"+pages.length;
+ }
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
+   requestedStep=step;pages=[];pageIndex=0;loadingPages=step<3&&(language==="en"||language==="es");
+   if(loadingPages)void localReunion.then(pkg=>{
+    if(!active||requestedStep!==step)return;
+    reunion=pkg;loadingPages=false;
+    // Default variant only until the species-to-PARTNER_TALK_KIND mapping is certified.
+    pages=reunion?reunionPages(reunion,step,language,0,save):[];
+    if(pages.length)paintReunionPage();
+   });
    const changed=current!==step,musicChanged=accountStoryMusic(current)!==accountStoryMusic(step);current=step;next.disabled=true;retry.hidden=true;detail.hidden=true;
    teamName.hidden=step!==4||Boolean(save.teamName);teamName.disabled=false;teamName.setCustomValidity("");if(!teamName.hidden&&changed)teamName.value="";
    if(data.rest)section.dataset.rest=data.rest;else delete section.dataset.rest;

@@ -53,3 +53,7 @@ El adaptador productivo conserva el punto final de llegada de Butterfree durante
 ## Corte 3 — protección de checkpoints y ciclo de escenas
 
 El servidor impide saltar el checkpoint de nombramiento del equipo (commit 455f5c6). El cliente productivo invalida notificaciones de controladores descartados y limpia errores al recuperar una escena. Los 11 checkpoints existentes y la estructura de guardado se mantienen. No equivale a ejecutar GS178 g3 ni a recuperar la entrega original de recompensas. Pruebas de este corte pendientes.
+
+## Corte 4 — conexión de diálogo local a campaña
+
+`npm run gba:reunion:install-local -- D:\\pmd.gba` genera un paquete local ignorado por Git. El cliente servido lo consume en los tres checkpoints de reunión, con 19 páginas repartidas provisionalmente 7/7/5. Las páginas no envían comandos al servidor hasta terminar el checkpoint; la reapertura reinicia el checkpoint. Se conserva el storyboard anterior cuando falta el paquete o el idioma no está soportado. Solo variante 0 activa; las dos variantes se exportan. Los controles de formato se simplifican y la coreografía existente sigue siendo representativa. Falta ejecutar el compilador contra la ROM local, comprobar los argumentos de hablante, el mapeo PARTNER_TALK_KIND, recompensas, persistencia de subpáginas y comparación audiovisual. No se certifica la escena.

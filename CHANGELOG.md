@@ -1,3 +1,9 @@
+## 2026-12-13 — Paquete local de diálogos de reunión
+
+- Se añade compilación local de 19 mensajes por variante desde la ROM B24P, en español e inglés, con validación de controles y sin versionar textos extraídos.
+- El cliente de campaña consume el paquete opcional y pagina los mensajes dentro de los tres checkpoints existentes. No concede objetos ni altera guardados por página.
+- La distribución 7/7/5 y la variante predeterminada son provisionales; no se afirma paridad de movimiento, tiempos ni recompensas.
+
 ## 2026-12-13 — Seguridad de progresión y ciclo de escenas
 
 - El servidor exige el nombramiento del equipo antes de avanzar y rechaza comandos de historia desconocidos.
