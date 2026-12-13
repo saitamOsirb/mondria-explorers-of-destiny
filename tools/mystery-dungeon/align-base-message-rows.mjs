@@ -22,3 +22,60 @@ export function alignMessageRows(source,native,keyOf){
  }
  return {matches,exactCount:best,sourceCount:n,nativeCount:m};
 }
+
+/**
+ * European HERO_TALK_KIND (verified variable 39) wraps otherwise direct
+ * dialogue in a conditional message group. Preserve the native default
+ * branch as the explicit policy for saves without a hero talk-kind value.
+ * Never treat PARTNER_TALK_KIND or another regional variable as hero kind.
+ */
+export function projectRegionalHeroDefaults(native){
+ const projected=[],groups=[];
+ for(let i=0;i<native.length;){
+  const first=native[i],branch=first.branch;
+  if(branch?.op!==0xcf||branch.variable!==39||![0,1,2].includes(branch.textType)||![0,1].includes(branch.speaker)||![0xd0,0xd1].includes(first.op)){
+   projected.push(first);i++;continue;
+  }
+  let end=i+1;
+  while(end<native.length&&native[end].branch?.offset===branch.offset&&[0xd0,0xd1].includes(native[end].op))end++;
+  const all=native.slice(i,end),defaults=all.filter(b=>b.op===0xd1);
+  if(!defaults.length){projected.push(...all);i=end;continue;}
+  const op=0x32+branch.textType,arg=op===0x32?null:branch.speaker;
+  for(const row of defaults)projected.push({...row,op,arg,regionalDefault:true,nativeOp:row.op,alternatives:all.map(b=>({offset:b.offset,op:b.op,arg:b.arg}))});
+  groups.push({offset:branch.offset,variable:branch.variable,alternatives:all.length,defaultRows:defaults.length});
+  i=end;
+ }
+ return {projected,groups};
+}
+// Context-qualified disambiguation for repeated exact text: a source row
+// must occur in an unambiguously aligned interval and a single native
+// branch group. A native default is the only eligible default branch.
+// No first/last-offset tie breaker is permitted.
+export function contextualMessageMatches(source,native,keyOf,initial){
+ const result=new Map(initial),anchors=[...initial].sort((a,b)=>a[0]-b[0]);
+ const positions=new Map(native.map((b,i)=>[b.offset,i]));
+ for(let i=0;i<source.length;i++){
+  if(result.has(i))continue;
+  const left=anchors.filter(([j])=>j<i).at(-1),right=anchors.find(([j])=>j>i);
+  if(!left||!right)continue;
+  const low=positions.get(left[1].record.offset),high=positions.get(right[1].record.offset);
+  if(low===undefined||high===undefined||low>=high)continue;
+  const row=source[i],key=keyOf(row.text);
+  if(!key)continue;
+  const candidates=native.slice(low+1,high).filter(b=>keyOf(b.english)===key&&b.op===row.op&&(row.arg===null||b.arg===row.arg));
+  // A one-to-one gap is structurally anchored. Otherwise require that no
+  // other unresolved source row could claim the candidate.
+  if(candidates.length!==1)continue;
+  const other=source.slice(left[0]+1,right[0]).filter(x=>x===row||x.op===row.op&&x.arg===row.arg&&keyOf(x.text)===key);
+  if(other.length!==1)continue;
+  result.set(i,{record:candidates[0],method:"contextual-exact"});
+ }
+ // Reject crossings introduced by extra matches rather than guessing.
+ let last=-1;
+ for(const [i,{record}] of [...result].sort((a,b)=>a[0]-b[0])){
+  const pos=positions.get(record.offset);
+  if(pos===undefined||pos<=last)return initial;
+  last=pos;
+ }
+ return result;
+}

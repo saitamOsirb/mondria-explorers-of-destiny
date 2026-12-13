@@ -46,9 +46,19 @@ export function tokenizeGroundText(bytes){
         add(next==="="?"move-x-position":"unknown-control",bytes.subarray(i,i+4).toString("latin1"),
           {parameter:bytes[i+2]});i+=4;continue;
       }
+      if(next===">"){
+        const match=bytes.subarray(i+2,i+6).toString("latin1").match(/^(22|35|42|44|46|52|54|64|66|80|82|92|118|128|147|159)\./);
+        if(match){add("alignment-parameter",bytes.subarray(i,i+2+match[0].length).toString("latin1"),{parameter:Number(match[1])});i+=2+match[0].length;continue;}
+      }
       if(Object.hasOwn(simple,next)){add(simple[next],c+next);i+=2;continue;}
       add("unknown-control",c+next);i+=2;continue;
     }
+    // Western punctuation documented in charmap.txt. In the regional letter
+    // the opening/closing quotation glyph can use the two-byte form.
+    const pair=b===0x81?({0x63:"…",0x64:"‥",0x66:"’",0x67:"“",0x68:"”"})[bytes[i+1]]:undefined;
+    if(pair){text+=pair;i+=2;continue;}
+    const western=({0x85:"⋯",0x86:"†",0x88:"ˆ",0x89:"‰",0x8a:"Š",0x8b:"‹",0x8c:"Œ",0x8e:"Ž",0x91:"‘",0x92:"’",0x95:"•",0x98:"˜",0x99:"™",0x9a:"š",0x9b:"›",0x9c:"œ",0x9e:"ž",0x9f:"Ÿ"})[b];
+    if(western){text+=western;i++;continue;}
     // Preserve non-Western glyph sequences and nonprintable bytes explicitly.
     if(b===0x81||b===0x82||b===0x83||b===0x84||b===0x87){
       if(b===0x81&&bytes[i+1]===0x60){text+="〜";i+=2;continue;}

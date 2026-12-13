@@ -42,16 +42,18 @@ export function validateBaseEvidence(nav){
 // Exact reference matching is a second independent gate. No execution.
 export function collectMessageCandidates(rom,start,end){
  if(!Number.isInteger(start)||start<0||start%4||!Number.isInteger(end)||end>rom.length||end<=start||end-start>24*4096)throw Error("Invalid message candidate bounds");
- const blocks=[];let previous=null,invalid=0,ceiling=end;
+ const blocks=[];let previous=null,invalid=0,ceiling=end,branch=null;
  for(let at=start;at+24<=ceiling;at+=24){
   const op=rom[at],variant=isPostRescueVariant(op,previous);previous=op;
+  if([0xcf,0xd6,0xd7,0xd8].includes(op))branch={offset:at,op,variable:op===0xcf?rom.readInt16LE(at+2):rom.readInt32LE(at+8),textType:rom[at+1],speaker:rom.readInt32LE(at+4)};
+  else if(!variant&&op!==0xd9)branch=null;
   if(!variant&&!isGroundLocalizedTextOpcode(op))continue;
   const block=readEuropeanMessageBlock(rom,at,rom.length,{conditionalMessage:variant,allowControlOnly:true});
   if(!["validated-five-language-block","validated-five-language-structural-block"].includes(block.status)){invalid++;continue;}
   const p=block.baseOffset;
   if(p>=start&&p<at+24||p<start&&block.endOffset>start||p>=at+24&&p<end&&block.endOffset>end){invalid++;continue;}
   if(p>=at+24&&p<ceiling)ceiling=p;
-  blocks.push({...block,offset:at,op,arg:rom.readInt16LE(at+2)});
+  blocks.push({...block,offset:at,op,arg:rom.readInt16LE(at+2),branch:branch?{...branch}:null});
  }
  return {blocks,invalid};
 }

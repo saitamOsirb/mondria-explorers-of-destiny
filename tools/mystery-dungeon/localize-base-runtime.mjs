@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 import {extractGroundNavigation} from "./ground-navigation-reader.mjs";
 import {postRescueProbe,POST_RESCUE_TARGETS} from "./probe-post-rescue-scenes.mjs";
 import {readEuropeanMessageBlock} from "./ground-localized-text-reader.mjs";
-import {alignMessageRows} from "./align-base-message-rows.mjs";
+import {alignMessageRows,projectRegionalHeroDefaults,contextualMessageMatches} from "./align-base-message-rows.mjs";
 import {earlyBaseBlocks} from "./ground-b24p-first-base-messages.mjs";
 const MD5="9837da1fdfe900c52f2109d9718d4e85";
 const LANGS=["es","de","fr","it"];
@@ -26,7 +26,7 @@ export function projectNativeText(tokens){
    case "newline":result+="\n";break;
    case "wait-press":case "extra-message":result+="\n\n";break;
    case "placeholder":if(!Object.hasOwn(TAGS,t.raw))return null;result+=TAGS[t.raw];break;
-   case "color":case "reset-color":case "center-align":case "wait-frames":case "move-x-position":break;
+   case "alignment-parameter":case "color":case "reset-color":case "center-align":case "wait-frames":case "move-x-position":break;
    default:return null;
   }
  }
@@ -102,16 +102,26 @@ export function orderedTranslations(streams,byScope,language){
  const ordered=new Map(),diagnostics=[];
  const argumentsOf=text=>[...(text?.match(/\{(?:NAME_[012]|POKEMON_0|TEAM_NAME)\}/g)??[])].sort().join("|");
  for(const [scope,rows] of Object.entries(streams??{})){
-  const native=(byScope[scope]??[]).map(b=>({...b,english:projectNativeText(b.translations.find(t=>t.language==="en")?.tokens??[])}));
-  const result=alignMessageRows(rows,native,referenceTextKey),values=new Map();
-  let regional=0;
-  for(const [row,{record,method}] of result.matches){
+  const raw=(byScope[scope]??[]).map(b=>({...b,english:projectNativeText(b.translations.find(t=>t.language==="en")?.tokens??[])}));
+  const {projected:native,groups}=projectRegionalHeroDefaults(raw);
+  const result=alignMessageRows(rows,native,referenceTextKey),values=new Map(),unresolved=[];
+  const matches=contextualMessageMatches(rows,native,referenceTextKey,result.matches);
+  let regional=0,contextual=0;
+  for(const [row,{record,method}] of matches){
    const target=record.translations.find(t=>t.language===language);
    const value=target?.unknownTokenCount===0?projectNativeText(target.tokens):null;
    if(!value||argumentsOf(rows[row].text)!==argumentsOf(value))continue;
-   values.set(row,value);if(method==="regional-letter-structure")regional++;
+   values.set(row,value);if(method==="regional-letter-structure"||record.regionalDefault)regional++;if(method==="contextual-exact")contextual++;
   }
-  ordered.set(scope,values);diagnostics.push({scope,source:result.sourceCount,native:result.nativeCount,exact:result.exactCount,ordered:values.size,regional});
+  for(let row=0;row<rows.length;row++)if(!values.has(row)){
+   const source=rows[row],selected=matches.get(row)?.record;
+   const candidates=selected?[selected]:raw.filter(b=>referenceTextKey(b.english)===referenceTextKey(source.text));
+   unresolved.push({row,op:source.op,arg:source.arg,candidates:candidates.map(b=>{
+    const target=b.translations.find(t=>t.language===language);
+    return {offset:b.offset,op:b.nativeOp??b.op,arg:b.arg,branch:b.branch,unknown:(target?.tokens??[]).filter(t=>t.kind.startsWith("unknown")||t.kind==="glyph-bytes").map(t=>({kind:t.kind,hex:t.hex??[...t.raw].map(c=>c.charCodeAt(0).toString(16).padStart(2,"0")).join("")})),arguments:argumentsOf(projectNativeText(target?.tokens??[]))};
+   })});
+  }
+  ordered.set(scope,values);diagnostics.push({scope,source:result.sourceCount,native:raw.length,projected:native.length,exact:result.exactCount,ordered:values.size,regional,contextual,regionalGroups:groups,unresolved});
  }
  return {ordered,diagnostics};
 }
@@ -122,6 +132,9 @@ async function main(){
  const folder=fileURLToPath(new URL("../../client/public/dungeon/story-local/",import.meta.url));
  const pkg=JSON.parse(await readFile(join(folder,"base.json"),"utf8"));
  if(pkg.version!==3||pkg.scene!=="first-base-morning"||pkg.choicePath!=="interactive"||pkg.timingVerified!==false)throw Error("Run gba:base:install-local first");
+ // SHA-verified B24P variable table: row 39 name pointer and type are corroborated by the owner evidence.
+ const varAt=776284,nameAt=777796;
+ if(rom.readUInt32LE(varAt+12)!==0x08000000+nameAt||rom.toString("ascii",nameAt,nameAt+14)!=="HERO_TALK_KIND")throw Error("Regional HERO_TALK_KIND evidence mismatch");
  const nav=extractGroundNavigation(rom);
  const early=earlyBaseBlocks(rom,nav);
  // The old interior mapping already matched the dawn text in the owner run.
