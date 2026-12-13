@@ -14,20 +14,33 @@ function split(source,marker){
  if(i<0)throw Error("Missing boundary "+marker);
  return [source.slice(0,i),source.slice(i)];
 }
+const OPS={MSG_INSTANT:50,MSG_QUIET:51,MSG_NPC:52,MSG_LETTER:53,MSG_OVERHEARD:54,MSG_ON_BG_AUTO:57,VARIANT:208,VARIANT_DEFAULT:209,CHOICE:217};
+function annotate(code,scope,streams){
+ const rows=streams[scope]=[];
+ return code.split("\n").map(line=>{
+  const m=line.match(/^\s*(\w+)\((.*?)_\("((?:\\.|[^"\\])*)"\)\)/);
+  if(!m||!Object.hasOwn(OPS,m[1]))return line;
+  const op=OPS[m[1]],arg=[51,52,57,208,217].includes(op)?Number(m[2].replace(/\/\*.*?\*\//g,"").split(",")[0].trim()):null;
+  rows.push({op,arg,text:JSON.parse('"'+m[3]+'"')});
+  return line+" /* source:"+scope+":"+(rows.length-1)+" */";
+ }).join("\n");
+}
+function rowRef(line){const m=line.match(/\/\* source:([a-z-]+):(\d+) \*\//);return m?{scope:m[1],row:Number(m[2])}:undefined;}
+
 export function readBasePages(code,variant,take,{mailboxTake}={}){
  const pages=[];let group=null,expression={},wait=0,mode="dialogue",currentTake=take;
- const push=(speaker,raw)=>{
+ const push=(speaker,raw,source)=>{
   const text=JSON.parse('"'+raw+'"').replaceAll("{WAIT_PRESS}","\n\n").replaceAll("{CENTER_ALIGN}","").trim();
   if(!text||text.length>4096)throw Error("Invalid base text");
   const slot=speaker==="hero"?0:speaker==="guide"?1:null;
-  pages.push({speaker,text,take:currentTake,mode,waitFrames:Math.min(wait,180),...(slot!==null&&expression[slot]!==undefined?{expressionRaw:expression[slot]}:{})});
+  pages.push({speaker,text,take:currentTake,mode,source,waitFrames:Math.min(wait,180),...(slot!==null&&expression[slot]!==undefined?{expressionRaw:expression[slot]}:{})});
   wait=0;
  };
  const flush=()=>{
   if(!group)return;
   const selected=group.rows[String(variant)]??group.rows.default;
   if(!selected?.length)throw Error("Missing dialogue branch");
-  for(const raw of selected)push("guide",raw);
+  for(const item of selected)push("guide",item.raw,item.source);
   group=null;
  };
  for(const line of code.split("\n")){
@@ -36,7 +49,7 @@ export function readBasePages(code,variant,take,{mailboxTake}={}){
   if(alt||def){
    if(!group)throw Error("Orphan variant");
    const key=alt?alt[1]:"default";
-   (group.rows[key]??=[]).push(alt?alt[2]:def[1]);continue;
+   (group.rows[key]??=[]).push({raw:alt?alt[2]:def[1],source:rowRef(line)});continue;
   }
   flush();
   mode="dialogue";
@@ -47,26 +60,28 @@ export function readBasePages(code,variant,take,{mailboxTake}={}){
   const w=line.match(/\bWAIT\((\d+)\)/);if(w){wait+=Number(w[1]);continue;}
   const direct=line.match(/\b(MSG_NPC|MSG_QUIET|MSG_ON_BG_AUTO)\(([-\d]+),\s*_\("((?:\\.|[^"\\])*)"\)\)/);
   const plain=line.match(/\b(MSG_INSTANT|MSG_LETTER|MSG_OVERHEARD)\(_\("((?:\\.|[^"\\])*)"\)\)/);
-  if(direct){if(direct[1]==="MSG_ON_BG_AUTO")mode="dark";else if(direct[1]==="MSG_QUIET")mode="thought";const speaker=direct[1]==="MSG_ON_BG_AUTO"?"narrator":direct[1]==="MSG_QUIET"?"hero":({"0":"hero","1":"guide"})[direct[2]]??"narrator";push(speaker,direct[3]);}
-  else if(plain){mode=plain[1]==="MSG_LETTER"?"letter":plain[1]==="MSG_INSTANT"?"notice":"overheard";push(plain[1]==="MSG_LETTER"?"magnemite":plain[1]==="MSG_OVERHEARD"?"pelipper":"narrator",plain[2]);}
+  if(direct){if(direct[1]==="MSG_ON_BG_AUTO")mode="dark";else if(direct[1]==="MSG_QUIET")mode="thought";const speaker=direct[1]==="MSG_ON_BG_AUTO"?"narrator":direct[1]==="MSG_QUIET"?"hero":({"0":"hero","1":"guide"})[direct[2]]??"narrator";push(speaker,direct[3],rowRef(line));}
+  else if(plain){mode=plain[1]==="MSG_LETTER"?"letter":plain[1]==="MSG_INSTANT"?"notice":"overheard";push(plain[1]==="MSG_LETTER"?"magnemite":plain[1]==="MSG_OVERHEARD"?"pelipper":"narrator",plain[2],rowRef(line));}
  }
  flush();return pages;
 }
 function readChoiceLabels(code,accept,reject){
- const labels=new Map();
+ const labels=new Map(),sources={};
  for(const m of code.matchAll(/\bCHOICE\(\/\* label \*\/\s*(\d+),\s*_\("((?:\\.|[^"\\])*)"\)\)/g)){
   const id=Number(m[1]);if(id!==accept&&id!==reject)throw Error("Unexpected choice target");
   if(labels.has(id))throw Error("Duplicate choice label");
   labels.set(id,JSON.parse('"'+m[2]+'"'));
+  sources[id===accept?"accept":"reject"]=rowRef(code.slice(m.index).split("\n")[0]);
  }
  if(labels.size!==2)throw Error("Missing choices");
- return {accept:labels.get(accept),reject:labels.get(reject)};
+ return {accept:labels.get(accept),reject:labels.get(reject),sources};
 }
 export function compileBase(outside,inside){
- const arrival=block(outside,"s_gs9_g17_s0_lives0_dlg0");
- const night=block(outside,"s_gs9_g17_s0_station_sref_script");
- const morning=block(outside,"s_gs9_g18_s0_lives0_dlg0");
- const letter=block(outside,"s_gs9_g20_s0_lives0_dlg0");
+ const streams={};
+ const arrival=annotate(block(outside,"s_gs9_g17_s0_lives0_dlg0"),"formation-hero",streams);
+ const night=annotate(block(outside,"s_gs9_g17_s0_station_sref_script"),"formation-station",streams);
+ const morning=annotate(block(outside,"s_gs9_g18_s0_lives0_dlg0"),"morning-hero",streams);
+ const letter=annotate(block(outside,"s_gs9_g20_s0_lives0_dlg0"),"letter-hero",streams);
  const dawn=block(inside,"s_gs12_g3_s0_station_sref_script");
  const [arrivalBefore,arrivalChoice]=split(arrival,"  LABEL(4)");
  const [prompt,rejectBlock]=split(arrivalChoice,"  LABEL(7)");
@@ -75,7 +90,7 @@ export function compileBase(outside,inside){
  const [morningBefore,morningPelipper]=split(morning,"    MSG_OVERHEARD(");
  const [letterBefore,letterBranch]=split(letter,"  LABEL(4)");
  const [letterReject,letterAccept]=split(letterBranch,"  LABEL(3)");
- const reminder=block(outside,"s_gs9_g19_s0_lives0_dlg2");
+ const reminder=annotate(block(outside,"s_gs9_g19_s0_lives0_dlg2"),"mailbox-reminder",streams);
  const variants={},choices={},mailbox={};
  for(const v of [1,2,3]){
   const pages={
@@ -103,7 +118,7 @@ export function compileBase(outside,inside){
   mailbox[v]=reminderPages;
   variants[v]=pages;
  }
- return {version:3,scene:"first-base-morning",sourceCommit:REF,timingVerified:false,choicePath:"interactive",variants,choices,mailbox};
+ return {version:3,scene:"first-base-morning",sourceCommit:REF,timingVerified:false,choicePath:"interactive",variants,choices,mailbox,streams};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??storyReferencePath());
