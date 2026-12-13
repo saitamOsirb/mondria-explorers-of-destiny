@@ -51,3 +51,14 @@ func TestMoveLearningDecisions(t *testing.T) {
 	declined,ok,err:=c.DecideLearning(1,7,state,182,-1)
 	if err!=nil||!ok||declined.Slots[1]!=state.Slots[1]||len(declined.Pending)!=0{t.Fatal("decline did not preserve moves",err)}
 }
+
+func TestCompanionAISettings(t *testing.T) {
+	slots:=[]combatdata.Slot{{MoveID:154,PP:3,MaxPP:22},{MoveID:217,PP:20,MaxPP:20}}
+	disabled,ok,err:=combatdata.SetAIEnabled(slots,nil,154,false)
+	if err!=nil||!ok||len(disabled)!=1||disabled[0]!=154{t.Fatal(disabled,ok,err)}
+	if _,ok,err:=combatdata.SetAIEnabled(slots,disabled,154,false);err!=nil||ok{t.Fatal("duplicate setting accepted",err)}
+	if _,ok,err:=combatdata.SetAIEnabled(slots,disabled,182,false);err!=nil||ok{t.Fatal("unowned move accepted",err)}
+	next,ok,err:=combatdata.SetAIEnabled(slots,disabled,154,true)
+	if err!=nil||!ok||len(next)!=0||slots[0].PP!=3{t.Fatal("enable failed",next,err)}
+	if _,_,err:=combatdata.SetAIEnabled(slots,[]int{182},154,false);err==nil{t.Fatal("corrupt disabled state accepted")}
+}
