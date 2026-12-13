@@ -310,7 +310,7 @@ function applyResult(action,result){
  const plan=combatPlan(action,result.events,before,allActors(),now);
  poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
  nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
- const narrative=action.type==="learn-move"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const narrative=action.type==="learn-move"||action.type==="companion-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
  const gained=view.hero.dungeonExperience-prev.dungeonExperience;
  if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
  if(view.hero.dungeonLevel>prev.dungeonLevel){
@@ -394,7 +394,10 @@ function update(){
    if(member.role==="companion"){
     const title=document.createElement("div");title.className="menu-empty";
     title.textContent=selection.partnerName||tr("Compañero","Partner","Parceiro");moveHost.append(title);
-    for(const slot of member.slots){const row=document.createElement("div");row.className="menu-empty";row.textContent=moveLabel(slot.name)+" · "+slot.pp+"/"+slot.maxPp+" PP";moveHost.append(row);}
+    for(const slot of member.slots){
+     const row=button((slot.enabled?"★ ":"○ ")+moveLabel(slot.name)+" · "+slot.pp+"/"+slot.maxPp+" PP",()=>menuAct({type:"companion-move-enabled",moveId:slot.moveId,enabled:!slot.enabled}),moveHost);
+     row.dataset.commandKey="ai-move:"+slot.moveId;row.disabled=!active||!!view.encounter;row.setAttribute("aria-pressed",String(slot.enabled));
+    }
    }
    if(member.offer){
     const offer=member.offer,who=member.role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):(selection.partnerName||tr("Compañero","Partner","Parceiro"));
