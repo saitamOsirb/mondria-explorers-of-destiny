@@ -62,25 +62,9 @@ try {
     $serverId = Get-EffectiveValue $serverValues 'GOOGLE_CLIENT_ID'
     $clientId = Get-EffectiveValue $clientValues 'VITE_GOOGLE_CLIENT_ID'
 
-    # Temporary migration path for old root OAuth configuration only.
-    $hasServerFile = (Test-Path (Join-Path $serverDir '.env')) -or (Test-Path (Join-Path $serverDir '.env.local'))
-    $hasClientFile = (Test-Path (Join-Path $clientDir '.env')) -or (Test-Path (Join-Path $clientDir '.env.local')) -or (Test-Path (Join-Path $clientDir '.env.production')) -or (Test-Path (Join-Path $clientDir '.env.production.local'))
-    $legacy = @{}
-    $legacyId = $null
-    if ((-not $hasServerFile -and -not $serverId) -or (-not $hasClientFile -and -not $clientId)) {
-        $legacy = Read-LocalEnv $PSScriptRoot @('.env','.env.local') @('GOOGLE_CLIENT_ID','VITE_GOOGLE_CLIENT_ID')
-        $legacyId = $legacy['GOOGLE_CLIENT_ID']
-        if (-not $legacyId) { $legacyId = $legacy['VITE_GOOGLE_CLIENT_ID'] }
-    }
-    if (-not $hasServerFile -and -not $serverId) {
-        $serverId = $legacy['GOOGLE_CLIENT_ID']
-        if (-not $serverId) { $serverId = $legacyId }
-        if ($serverId) { Write-Warning 'Move GOOGLE_CLIENT_ID from root .env to server/.env.' }
-    }
-    if (-not $hasClientFile -and -not $clientId) {
-        $clientId = $legacy['VITE_GOOGLE_CLIENT_ID']
-        if (-not $clientId) { $clientId = $legacyId }
-        if ($clientId) { Write-Warning 'Move VITE_GOOGLE_CLIENT_ID from root .env to client/.env.' }
+    # Root dotenv files are never used. Warn without deleting local user data.
+    if ((Test-Path (Join-Path $PSScriptRoot '.env')) -or (Test-Path (Join-Path $PSScriptRoot '.env.local'))) {
+        Write-Warning 'Root .env files are ignored. Move their settings to client/.env and server/.env and archive the old files outside the repository.'
     }
     $serverId = ([string]$serverId).Trim()
     $clientId = ([string]$clientId).Trim()
