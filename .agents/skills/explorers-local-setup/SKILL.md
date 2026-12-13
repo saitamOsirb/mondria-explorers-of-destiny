@@ -9,13 +9,13 @@ Usa esta guía para instalar o ejecutar este repositorio, configurar su base de 
 
 ## Arranque recomendado (Windows)
 
-Con Go, Node y PostgreSQL instalados, y el rol/base explorers creados, la vía predeterminada es `npm start` desde la raíz. El lanzador `start.ps1` comprueba dependencias, solicita la contraseña sin guardarla, instala pnpm 10 aislado, compila el cliente y ejecuta Go. No requiere Corepack, PATH global de pnpm ni npm install en la raíz. Para reutilizar el cliente compilado, usa `npm run start:fast`. Consulta `/health` y prueba el registro local. Usa los pasos manuales de esta guía solo si falta la base o hay un fallo que diagnosticar.
+Con Go, Node y PostgreSQL instalados, y el rol explorers y la base mondria_explorers disponibles con permisos correctos, la vía predeterminada es `npm start` desde la raíz. El lanzador `start.ps1` comprueba dependencias, solicita la contraseña sin guardarla, instala pnpm 10 aislado, compila el cliente y ejecuta Go. No requiere Corepack, PATH global de pnpm ni npm install en la raíz. Para reutilizar el cliente compilado, usa `npm run start:fast`. Consulta `/health` y prueba el registro local. Usa los pasos manuales de esta guía solo si falta la base o hay un fallo que diagnosticar.
 
 ## Reglas del agente
 
 - Antes de dar comandos, revisa README.md, go.mod, client/package.json, client/vite.config.ts, server/main.go, server/schema.sql y server/auth.go en la revisión actual. Si cambian versiones, rutas, puertos o variables, prevalece el código actual.
 - Windows y PostgreSQL instalado directamente en el equipo son el entorno predeterminado. No instales ni uses Docker, WSL o una segunda instancia de PostgreSQL salvo solicitud explícita. No reinstales herramientas que ya funcionan.
-- Mantén Explorers independiente: no requieras Mondria Chronicles, Mondria Games ni Google para registro local. No reutilices bases de otros juegos.
+- Mantén Explorers independiente: no requieras Mondria Chronicles, Mondria Games ni Google para registro local. Reutiliza la base existente mondria_explorers; no crees otra si ya existe ni reutilices bases de otros juegos.
 - No pidas contraseñas en el chat; usa el prompt de psql y Read-Host -AsSecureString localmente. No guardes secretos en Git, archivos de ejemplo, logs o comandos literales. No uses DROP, TRUNCATE, reset de Git, cambios de pg_hba.conf a trust o cambios de firewall como solución automática.
 - Entrega el flujo completo en una respuesta, con puntos de comprobación, sin pedir confirmaciones repetidas. Si solo puedes leer el repositorio remoto, distingue instrucciones de acciones realmente ejecutadas.
 - No asumas que Go carga .env: la versión actual lee variables del proceso mediante os.Getenv. Usa los scripts existentes de package.json raíz para el arranque; las dependencias del cliente siguen en client.
@@ -83,15 +83,40 @@ CREATE ROLE explorers LOGIN;
 Solo si la base no existe:
 
 ```sql
-CREATE DATABASE explorers OWNER explorers;
+CREATE DATABASE mondria_explorers OWNER explorers;
 ```
 
-Si ya existen, comprueba su propiedad y permisos; no cambies su contraseña, propietario ni datos sin necesidad. Sal con \q. Alternativa pgAdmin: crear Login/Group Role explorers con LOGIN, contraseña y sin privilegios administrativos; crear base explorers con propietario explorers. El servidor ejecuta schema.sql automáticamente, por lo que el rol necesita poder crear y alterar sus propias tablas en el esquema utilizado.
+Si ya existen, comprueba su propiedad y permisos; no cambies su contraseña, propietario ni datos sin necesidad. Sal con \q. Alternativa pgAdmin: crear Login/Group Role explorers con LOGIN, contraseña y sin privilegios administrativos; crear base mondria_explorers con propietario explorers. El servidor ejecuta schema.sql automáticamente, por lo que el rol necesita poder crear y alterar sus propias tablas en el esquema utilizado.
+
+Si ya existe `mondria_explorers`, no crees otra base ni la reemplaces. En el entorno conocido, PostgreSQL 18 escucha en 5432, la base existente pertenece a postgres y el rol explorers ya fue creado. No asumas que ese rol posee las tablas anteriores.
+
+Antes de arrancar por primera vez sobre una base existente, detén el servidor anterior y crea un respaldo con pg_dump desde PowerShell (ajusta la ruta a la instalación real):
+
+```powershell
+$backup = Join-Path $HOME ("mondria_explorers-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".dump")
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -h 127.0.0.1 -p 5432 -U postgres -W -Fc -f $backup mondria_explorers
+if ($LASTEXITCODE -ne 0) { throw "Backup failed" }
+```
+
+Conecta como administrador específicamente a mondria_explorers y revisa `\dt public.*` y la propiedad de las tablas. Si están en public, concede los permisos necesarios y transfiere únicamente las cuatro tablas que gestiona schema.sql, si existen. No uses REASSIGN OWNED BY postgres. Ejecuta este bloque solamente después de confirmar que son las tablas de Explorers y que el respaldo fue correcto:
+
+```sql
+BEGIN;
+GRANT CONNECT ON DATABASE mondria_explorers TO explorers;
+GRANT USAGE, CREATE ON SCHEMA public TO explorers;
+ALTER TABLE IF EXISTS public.explorers_accounts OWNER TO explorers;
+ALTER TABLE IF EXISTS public.explorers_sessions OWNER TO explorers;
+ALTER TABLE IF EXISTS public.mondria_explorers_campaigns OWNER TO explorers;
+ALTER TABLE IF EXISTS public.mondria_explorers_campaign_expeditions OWNER TO explorers;
+COMMIT;
+```
+
+Si el esquema no es public o hay incompatibilidad histórica, audita antes de ejecutar cambios. El arranque aplica migraciones SQL y puede modificar checkpoints antiguos. Las cuentas vinculadas a Platform pueden requerir su identidad original; reutilizar la base no garantiza que aparezcan al iniciar una cuenta local nueva. Conserva cualquier base alternativa explorers; para seleccionarla explícitamente usa `npm start -- -PgDatabase explorers`.
 
 Verifica la conexión del usuario de juego:
 
 ```powershell
-psql -h 127.0.0.1 -p $PgPort -U explorers -d explorers -W -c "SELECT current_database(), current_user;"
+psql -h 127.0.0.1 -p $PgPort -U explorers -d mondria_explorers -W -c "SELECT current_database(), current_user;"
 ```
 
 ## 3. Dependencias y cliente
@@ -114,7 +139,7 @@ $PgPort = 5432
 $secret = Read-Host "Contrasena del rol explorers" -AsSecureString
 $env:PGPASSWORD = ([pscredential]::new('explorers', $secret)).GetNetworkCredential().Password
 Remove-Variable secret
-$env:MONDRIA_EXPLORERS_DATABASE_URL = "host=127.0.0.1 port=$PgPort user=explorers dbname=explorers sslmode=disable"
+$env:MONDRIA_EXPLORERS_DATABASE_URL = "host=127.0.0.1 port=$PgPort user=explorers dbname=mondria_explorers sslmode=disable"
 $env:EXPLORERS_ADDR = "127.0.0.1:4001"
 $env:EXPLORERS_WEB_DIR = "client/dist"
 Remove-Item Env:MONDRIA_PLATFORM_INTERNAL_URL -ErrorAction SilentlyContinue
