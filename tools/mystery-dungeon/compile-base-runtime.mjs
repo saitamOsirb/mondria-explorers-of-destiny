@@ -1,5 +1,5 @@
 // Source-local dialogue projection for the first base and morning.
-// The positive choice path is selected explicitly; branch execution is not certified.
+// Preserve acceptance/refusal branches, including their repeated question.
 import {readFile,mkdir,writeFile,rename,rm} from "node:fs/promises";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -51,6 +51,16 @@ export function readBasePages(code,variant,take){
  }
  flush();return pages;
 }
+function readChoiceLabels(code,accept,reject){
+ const labels=new Map();
+ for(const m of code.matchAll(/\bCHOICE\(\/\* label \*\/\s*(\d+),\s*_\("((?:\\.|[^"\\])*)"\)\)/g)){
+  const id=Number(m[1]);if(id!==accept&&id!==reject)throw Error("Unexpected choice target");
+  if(labels.has(id))throw Error("Duplicate choice label");
+  labels.set(id,JSON.parse('"'+m[2]+'"'));
+ }
+ if(labels.size!==2)throw Error("Missing choices");
+ return {accept:labels.get(accept),reject:labels.get(reject)};
+}
 export function compileBase(outside,inside){
  const arrival=block(outside,"s_gs9_g17_s0_lives0_dlg0");
  const night=block(outside,"s_gs9_g17_s0_station_sref_script");
@@ -58,13 +68,13 @@ export function compileBase(outside,inside){
  const letter=block(outside,"s_gs9_g20_s0_lives0_dlg0");
  const dawn=block(inside,"s_gs12_g3_s0_station_sref_script");
  const [arrivalBefore,arrivalChoice]=split(arrival,"  LABEL(4)");
- const [prompt]=split(arrivalChoice,"  LABEL(7)");
- const [,accept]=split(arrivalChoice,"  LABEL(6)");
+ const [prompt,rejectBlock]=split(arrivalChoice,"  LABEL(7)");
+ const [reject,accept]=split(rejectBlock,"  LABEL(6)");
  const [beforeName,afterName]=split(accept,"    RENAME_TEAM,");
  const [morningBefore,morningPelipper]=split(morning,"    MSG_OVERHEARD(");
  const [letterBefore,letterBranch]=split(letter,"  LABEL(4)");
- const [,letterAccept]=split(letterBranch,"  LABEL(3)");
- const variants={};
+ const [letterReject,letterAccept]=split(letterBranch,"  LABEL(3)");
+ const variants={},choices={};
  for(const v of [1,2,3]){
   const pages={
    3:readBasePages(arrivalBefore,v,0),
@@ -77,9 +87,18 @@ export function compileBase(outside,inside){
    10:readBasePages(letterBefore+"\n"+letterAccept,v,2)
   };
   if(Object.values(pages).some(p=>!p.length||p.length>80))throw Error("Incomplete base checkpoint");
+  const arrivalPrompt=readBasePages(prompt,v,1);
+  const letterPrompt=readBasePages(letterBefore,v,2);
+  const rejectedArrival=readBasePages(reject,v,1);
+  const rejectedLetter=readBasePages(letterReject,v,2);
+  choices[v]={
+   4:{at:arrivalPrompt.length-1,labels:readChoiceLabels(prompt,6,7),reject:rejectedArrival,repeatLabels:readChoiceLabels(reject,6,7)},
+   10:{at:letterPrompt.length-1,labels:readChoiceLabels(letterBefore,3,4),reject:rejectedLetter,repeatLabels:readChoiceLabels(letterReject,3,4)}
+  };
+  if(Object.entries(choices[v]).some(([step,c])=>c.at<0||c.at>=pages[step].length-1||!c.reject.length))throw Error("Invalid choice boundaries");
   variants[v]=pages;
  }
- return {version:1,scene:"first-base-morning",sourceCommit:REF,timingVerified:false,choicePath:"accept",variants};
+ return {version:2,scene:"first-base-morning",sourceCommit:REF,timingVerified:false,choicePath:"interactive",variants,choices};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??fileURLToPath(new URL("./reference/pmd-red",import.meta.url)));

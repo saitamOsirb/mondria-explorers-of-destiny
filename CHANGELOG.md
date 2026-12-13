@@ -1,3 +1,9 @@
+## 2026-12-13 — Decisiones de formación y primera misión
+
+- Las dos decisiones GS9 g17/g20 presentan sus opciones extraídas, ramas negativas y repetición de pregunta, sin avanzar el checkpoint hasta aceptar y finalizar el diálogo.
+- Tres variantes nativas, navegación teclado/mando/táctil, temporización de esperas explícitas y sustituciones de nombre de Caterpie y especie del héroe.
+- Paquete local v2; regenerar con `npm run gba:base:install-local`. Los paquetes anteriores se rechazan y mantienen el fallback.
+
 ## 2026-12-13 — Diálogos locales de llegada a la base y primera misión
 
 - Compilador de las escenas GS9 g17/g18/g20 y GS12 g3, con tres variantes de compañero y proyección de retratos/esperas.
