@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"path/filepath"
+	"sync"
 )
 
 const Reference = "69fd3c11cb8d90fc727984344ef5f3e90226f2c8"
@@ -109,6 +111,26 @@ func Load(path string) (*Catalog,error) {
 	return Parse(raw)
 }
 
+// Shared returns one immutable catalog per absolute path for the process.
+// A running server pins its catalog bytes; changing the file requires restart.
+var shared struct {
+	sync.Mutex
+	byPath map[string]*Catalog
+}
+
+func Shared(path string) (*Catalog,error) {
+	absolute,err:=filepath.Abs(path)
+	if err!=nil {return nil,err}
+	shared.Lock()
+	defer shared.Unlock()
+	if c:=shared.byPath[absolute];c!=nil {return c,nil}
+	c,err:=Load(absolute)
+	if err!=nil {return nil,err}
+	if shared.byPath==nil {shared.byPath=make(map[string]*Catalog)}
+	shared.byPath[absolute]=c
+	return c,nil
+}
+
 func Parse(raw []byte) (*Catalog,error) {
 	var data struct {
 		SchemaVersion int `json:"schemaVersion"`
@@ -157,6 +179,17 @@ func (c *Catalog) Species(id int, byDex bool) (Species,error) {
 	if p==nil {return Species{},fmt.Errorf("unknown-red-species-%d",id)}
 	copy:=*p
 	copy.Growth=append([]Growth(nil),p.Growth...)
+	return copy,nil
+}
+
+// Metadata is a compact projection for the transition bridge; all growth
+// rows remain in the shared native catalog.
+func (c *Catalog) Metadata(id int, byDex bool) (Species,error) {
+	p:=c.pmd[id]
+	if byDex {p=c.dex[id]}
+	if p==nil {return Species{},fmt.Errorf("unknown-red-species-%d",id)}
+	copy:=*p
+	copy.Growth=nil
 	return copy,nil
 }
 
