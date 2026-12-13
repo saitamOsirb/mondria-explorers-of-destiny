@@ -1,4 +1,4 @@
-import {loadThunderwavePackage,thunderwavePages,THUNDERWAVE_ENTRY_STEP,THUNDERWAVE_RETRY_STEP,THUNDERWAVE_DEFEAT_STEP,THUNDERWAVE_DREAM_STEP,isThunderwavePresentation} from "./account-thunderwave-pages.js";
+import {loadThunderwavePackage,thunderwavePages,THUNDERWAVE_ENTRY_STEP,THUNDERWAVE_RETRY_STEP,THUNDERWAVE_DEFEAT_STEP,THUNDERWAVE_DREAM_STEP,THUNDERWAVE_MAILBOX_STEP,THUNDERWAVE_MAILBOX_WARNING_STEP,THUNDERWAVE_MAILBOX_REMINDER_STEP,isThunderwavePresentation} from "./account-thunderwave-pages.js";
 import {loadAccountBasePackage,basePages,baseChoice,type BaseChoice,type BasePage} from "./account-base-pages.js";
 import {rescueDialogueVariant} from "./account-partner-talk.js";
 import {reunionMessageWindow,reunionClosingWindow} from "./account-reunion-timeline.js";
@@ -16,6 +16,7 @@ const ACCOUNT_STORY_LENGTHS=[3,3,2,3] as const;
 export const ACCOUNT_STORY_TOTAL=ACCOUNT_STORY_LENGTHS.reduce<number>((total,count)=>total+count,0);
 export const ACCOUNT_THUNDERWAVE_TOTAL=5;
 export function accountStoryShot(step:number,language:string,save:Pick<AccountCampaignSave,"heroName"|"partnerName">){
+ if(step===THUNDERWAVE_MAILBOX_STEP||step===THUNDERWAVE_MAILBOX_WARNING_STEP||step===THUNDERWAVE_MAILBOX_REMINDER_STEP){const shot=introCinematicShots("resume","en",save.heroName,save.partnerName)[1]!;const reminder=step===THUNDERWAVE_MAILBOX_REMINDER_STEP;return {beat:reminder?"thunderwave-mail-reminder" as const:step===THUNDERWAVE_MAILBOX_WARNING_STEP?"thunderwave-mail-warning" as const:"thunderwave-mailbox" as const,shot:{...shot,take:0,line:"",speaker:reminder?"hero" as const:"narrator" as const},index:5,count:1,rest:null};}
  if(step===THUNDERWAVE_DREAM_STEP){const shot=introCinematicShots("resume","en",save.heroName,save.partnerName)[1]!;return {beat:"thunderwave-dream" as const,shot:{...shot,take:0,line:"",speaker:"hero" as const},index:5,count:1,rest:null};}
  if(step===THUNDERWAVE_DEFEAT_STEP){const shot=introCinematicShots("resume","en",save.heroName,save.partnerName)[1]!;return {beat:"resume" as const,shot:{...shot,take:0,line:"",speaker:"narrator" as const},index:4,count:1,rest:"dawn" as const};}
  if(step===THUNDERWAVE_RETRY_STEP){const shot=introCinematicShots("magnemite-return","en",save.heroName,save.partnerName)[0]!;return {beat:"thunderwave-retry" as const,shot:{...shot,take:0,line:"",speaker:"guide" as const},index:4,count:1,rest:null};}

@@ -12,7 +12,7 @@ export function refugeWalkable(place:RefugePlace,p:RefugePoint,partner:RefugePoi
  if(place==="inside")return rect(p,232,260,248,372)||rect(p,208,284,272,340);
  if(Math.abs(p.x-partner.x)<12&&Math.abs(p.y-partner.y)<12)return false;
  if(rect(p,244,252,260,276))return false; // mailbox
- return rect(p,268,232,284,452)||rect(p,244,244,308,284)
+ return rect(p,268,228,284,452)||rect(p,244,244,308,284)
   ||rect(p,252,284,300,316)||rect(p,188,316,364,372)
   ||rect(p,364,332,420,356);
 }
@@ -29,3 +29,6 @@ export function refugeAction(place:RefugePlace,p:RefugePoint,partner:RefugePoint
  if(rect(p,404,332,420,356))return "town";
  return null;
 }
+
+/** GS9 link 0: (31,36), both half-tile flags; direction north. */
+export function isEmptyMailboxFront(p:RefugePoint,direction:number):boolean{return p.x===252&&p.y===292&&direction===4;}

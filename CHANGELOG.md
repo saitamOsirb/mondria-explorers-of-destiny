@@ -1,3 +1,8 @@
+## Cueva Onda Trueno — inspección del buzón
+
+- Requerir interacción frontal con el buzón después del sueño; recuperar aviso lateral y recordatorio originales.
+- Impedir salto a la siguiente conversación mediante rutas de refugio durante la inspección.
+
 ## Cueva Onda Trueno — primer sueño
 
 - Extraer el diálogo del primer sueño y conectarlo antes del despertar, con mapa y música originales locales.

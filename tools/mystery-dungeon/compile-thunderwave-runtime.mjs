@@ -30,6 +30,12 @@ export function compileThunderwave(entry,end,outside,inside,dreamSource){
  const dreamScript=block(dreamSource,"s_gs162_g1_s0_lives0_dlg0"),dreamStation=block(dreamSource,"s_gs162_g1_s0_station_sref_script");
  const dream=readBasePages(dreamScript,1,0);
  if(dream.length!==10||dream.some(p=>p.mode!=="thought")||!dreamStation.includes("BGM_SWITCH(MUS_DREAM)"))throw Error("Unexpected dream source");
+ const mailboxScript=block(outside,"s_gs9_g24_s0_obj0_dlg2");
+ const [front,side]=mailboxScript.split("  LABEL(0)");
+ if(!side||!front.includes("EXECUTE_STATION(-1, 25, 0)"))throw Error("Unexpected mailbox branch");
+ const mailbox=readBasePages(front,1,0),mailboxWarning=readBasePages(side,1,0);
+ const mailboxReminder=readBasePages(block(outside,"s_gs9_g24_s1_lives0_dlg0"),1,0);
+ if(mailbox.length!==2||mailboxWarning.length!==2||mailboxReminder.length!==1||[...mailbox,...mailboxWarning].some(p=>p.mode!=="notice")||mailboxReminder[0].mode!=="thought")throw Error("Unexpected mailbox messages");
  const retries={},variants={};
  for(const variant of [1,2,3]){
   let wait=0;
@@ -57,7 +63,7 @@ export function compileThunderwave(entry,end,outside,inside,dreamSource){
   };
  }
  if(Object.values(variants).some(v=>v[13].length!==5||v[14].length!==4||v[15].length!==9))throw Error("Unexpected post-rescue checkpoint count");
- return {version:3,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,defeat,retries,dream,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
+ return {version:3,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,defeat,retries,dream,mailbox,mailboxWarning,mailboxReminder,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??storyReferencePath());

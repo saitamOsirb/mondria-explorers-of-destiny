@@ -61,6 +61,7 @@ export function localizePages(pages,scopes,language,{partnerVariant,heroDefaults
     if(!en||!target||en.unknownTokenCount||target.unknownTokenCount)continue;
     if(page.speakerSlot!==undefined&&(b.op!==52||b.arg!==page.speakerSlot))continue;
     if(page.mode==="dark"&&(b.op!==57||b.arg!==30))continue;
+    if(page.mode==="notice"&&b.op!==50)continue;
     if(page.mode==="thought"&&(b.op!==51||b.arg!==0))continue;
     const source=nativeText(en.tokens),value=nativeText(target.tokens);
     if(!value||!key(page.text)||key(source)!==key(page.text)||args(page.text)!==args(value))continue;
@@ -109,7 +110,7 @@ export function matchesDreamSector(s){const a=s?.lives;return a?.length===1&&a[0
 export function discoverThunderwaveScopes(rom,nav){
  const table=nav.scriptMapTable;
  if(table?.profile!=="B24P-split-town-and-base"||table.commandStride!==24||!Number.isInteger(table.offset))throw Error("B24P navigation table not verified");
- const scopes={entry:[],retry:[],defeat:[],rescue:[],end:[],exterior:[],wake:[],morning:[],dream:[]};
+ const scopes={entry:[],retry:[],defeat:[],rescue:[],end:[],exterior:[],wake:[],morning:[],dream:[],mailbox:[],mailboxReminder:[]};
  const diagnostics=[];
  // Same bounded table window used by ground-post-rescue-discovery.mjs.
  const headers=new Set();
@@ -139,6 +140,11 @@ export function discoverThunderwaveScopes(rom,nav){
    for(const g of h.groups)for(const s of g.sectors){
     if(kind==="exterior"){
      starts.push(...(s.lives??[]).filter(a=>a.kind===0).map(a=>a.scriptOffsets[0]));
+     // GS9 g24 precedes the verified GS9 g25 morning (B24P native 9 g24).
+     if(id===9&&g.group===23){
+      if(s.sector===0)for(const a of s.objects??[])if(a.kind===13&&a.position?.xTiles===31&&a.position?.yTiles===34)scopes.mailbox.push(...scriptBlocks(rom,h,[a.scriptOffsets[2]]));
+      if(s.sector===1)for(const a of s.lives??[])if(a.kind===0&&a.position?.xTiles===34&&a.position?.yTiles===28)scopes.mailboxReminder.push(...scriptBlocks(rom,h,[a.scriptOffsets[0]]));
+     }
      if(matchesMorningSector(s)){
       const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
       scopes.morning.push(...records);diagnostics.push({kind:"morning",nativeMapId:id,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
@@ -179,12 +185,15 @@ async function main(){
   for(const v of ["1","2","3"]){const result=localizePages(pkg.retries[v],scopes.retry,language,{partnerVariant:Number(v)});if(result.pages)retries[v]=result.pages;report.retries[v]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct,...(result.candidateOffsets?{candidateOffsets:result.candidateOffsets}:{})};}
   const dream=localizePages(pkg.dream,scopes.dream,language,{heroDefaults:true});
   report.dream={installed:!!dream.pages,candidates:dream.candidates,distinct:dream.distinct,...(dream.candidateOffsets?{candidateOffsets:dream.candidateOffsets}:{})};
+  const mailboxFields={};report.mailbox={};
+  for(const [name,kind,heroDefaults] of [["mailbox","mailbox",false],["mailboxWarning","mailbox",false],["mailboxReminder","mailboxReminder",true]]){const result=localizePages(pkg[name],scopes[kind],language,{heroDefaults});mailboxFields[name]=result.pages??[];report.mailbox[name]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct,...(result.candidateOffsets?{candidateOffsets:result.candidateOffsets}:{})};}
+  report.interludesComplete=report.dream.installed&&Object.values(report.mailbox).every(x=>x.installed);
   report.retryComplete=report.defeat.installed&&Object.values(report.retries).every(x=>x.installed);
   const complete=Object.values(report.checkpoints).every(v=>Object.values(v).every(r=>r.installed));
   report.complete=complete;
   audit.languages[language]=report;
   // Publish independent entry and return checkpoints, never partial pages.
-  const output={...pkg,language,romMd5:MD5,entry:entry.pages??[],defeat:defeat.pages??[],retries,dream:dream.pages??[],variants};
+  const output={...pkg,language,romMd5:MD5,entry:entry.pages??[],defeat:defeat.pages??[],retries,dream:dream.pages??[],variants,...mailboxFields};
   const path=join(folder,"thunderwave-"+language+".json"),tmp=path+".tmp";
   try{await writeFile(tmp,JSON.stringify(output));await rename(tmp,path);}finally{await rm(tmp,{force:true});}
  }
