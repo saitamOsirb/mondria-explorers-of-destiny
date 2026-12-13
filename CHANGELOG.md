@@ -1,3 +1,10 @@
+## 2026-12-13 — Recuperación del motor GBA: movimientos e IA en campaña
+
+- Catálogos nativos Go de movimientos, learnsets, tipos y pesos; validación al arrancar, selección inicial y aprendizaje por nivel.
+- Nuevas expediciones GBA activan el piloto de combate original, PP, IA de movimientos del compañero y enemigos; continuidad de slots y PP entre misiones. Motor de efectos e IA aún transitorio en Goja. Guardados legacy intactos.
+- Monte Acero incorpora las tablas originales de encuentros de nueve pisos, preserva a Skarmory y dispone de instalación local selectiva de sprites originales (`--combat-roster`). El tablón distingue progresión GBA de combate GBA.
+- Auditoría estática y smoke JS con puentes simulados ejecutados; nuevas pruebas Go de catálogo y API productiva pendientes de ejecución integral y ROM local.
+
 ## 2026-12-13 — Corregir fuente y publicación del catálogo de retratos
 
 - Se elimina la dependencia errónea de Sprite/0001/AnimData.xml. Fuente pública fijada SpriteCollab, 48.392 PNG y 3.734 archivos de créditos comprobados en su árbol Git; acepta también un directorio local de retratos independiente.
