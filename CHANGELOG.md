@@ -1,3 +1,9 @@
+## 2026-12-13 — Resolver los dos bloqueos restantes de localización B24P
+
+- Informe local: 253/261 entradas españolas, 6/8 checkpoints completos. Carta: reconoce los bytes occidentales 93/94 como comillas, confirmados por el diagnóstico de los dos registros.
+- Kit de rescate: fila 35 de morning-hero, el grupo CF 3755308 de PARTNER_TALK_KIND contiene una variante 2 explícita (3755356) y un default (3755380). Se exige fingerprint, rama y coincidencia exacta antes de seleccionar cada variante. No se aplica un desempate global por offset.
+- Pruebas sintéticas de selección, caracteres y prioridad por variante. Pendiente ejecución sobre ROM local y verificación de la presentación en juego.
+
 ## 2026-12-13 — Ramas regionales y caracteres de la carta
 
 - El informe local confirma 241/261 entradas españolas y cinco checkpoints instalados. Se incorpora HERO_TALK_KIND (variable regional 39) al importador: proyecta la rama nativa por defecto cuando la partida aún no registra esa variable y conserva evidencia de alternativas. La rama exacta del héroe aún no está certificada.

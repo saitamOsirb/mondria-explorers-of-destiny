@@ -8,6 +8,7 @@ import {extractGroundNavigation} from "./ground-navigation-reader.mjs";
 import {postRescueProbe,POST_RESCUE_TARGETS} from "./probe-post-rescue-scenes.mjs";
 import {readEuropeanMessageBlock} from "./ground-localized-text-reader.mjs";
 import {alignMessageRows,projectRegionalHeroDefaults,contextualMessageMatches,branchLocalMessageMatches} from "./align-base-message-rows.mjs";
+import {selectB24PMorningPartnerRow} from "./b24p-morning-partner-row.mjs";
 import {earlyBaseBlocks} from "./ground-b24p-first-base-messages.mjs";
 const MD5="9837da1fdfe900c52f2109d9718d4e85";
 const LANGS=["es","de","fr","it"];
@@ -54,7 +55,7 @@ export function localizeCheckpoint(pkg,step,index,ordered=new Map()){
  const variants={},choices={},mailbox={},missing=[],ambiguous=[];
  let matched=0;
  function translate(text,where,source){
-  const direct=source&&ordered.get(source.scope)?.get(source.row);
+  const direct=source&&(ordered.get(source.scope+":"+where.split(":")[0])?.get(source.row)??ordered.get(source.scope)?.get(source.row));
   if(direct){matched++;return direct;}
   const key=referenceTextKey(text),matches=key&&index.get(key);
   if(!matches||matches.size!==1){(matches?.size>1?ambiguous:missing).push(where);return text;}
@@ -114,6 +115,17 @@ export function orderedTranslations(streams,byScope,language){
    if(!value||argumentsOf(rows[row].text)!==argumentsOf(value))continue;
    values.set(row,value);if(method==="regional-letter-structure"||record.regionalDefault)regional++;if(method==="contextual-exact"||method==="branch-local-exact")contextual++;
   }
+  const variantRows=[];
+  if(scope==="morning-hero"&&rows.length===50&&raw.length===52){
+   for(const variant of [2,3]){
+    const record=selectB24PMorningPartnerRow(rows[35],raw,variant,referenceTextKey);
+    const target=record?.translations.find(t=>t.language===language);
+    const value=target?.unknownTokenCount===0?projectNativeText(target.tokens):null;
+    if(!value||argumentsOf(rows[35].text)!==argumentsOf(value))continue;
+    ordered.set(scope+":"+variant,new Map([[35,value]]));
+    variantRows.push({row:35,variant,offset:record.offset,method:"verified-regional-partner-branch"});
+   }
+  }
   for(let row=0;row<rows.length;row++)if(!values.has(row)){
    const source=rows[row],selected=matches.get(row)?.record;
    const candidates=selected?[selected]:raw.filter(b=>referenceTextKey(b.english)===referenceTextKey(source.text));
@@ -122,7 +134,7 @@ export function orderedTranslations(streams,byScope,language){
     return {offset:b.offset,op:b.nativeOp??b.op,arg:b.arg,branch:b.branch,unknown:(target?.tokens??[]).filter(t=>t.kind.startsWith("unknown")||t.kind==="glyph-bytes").map(t=>({kind:t.kind,hex:t.hex??[...t.raw].map(c=>c.charCodeAt(0).toString(16).padStart(2,"0")).join("")})),arguments:argumentsOf(projectNativeText(target?.tokens??[]))};
    })});
   }
-  ordered.set(scope,values);diagnostics.push({scope,source:result.sourceCount,native:raw.length,projected:native.length,exact:result.exactCount,ordered:values.size,regional,contextual,regionalGroups:groups,unresolved});
+  ordered.set(scope,values);diagnostics.push({scope,source:result.sourceCount,native:raw.length,projected:native.length,exact:result.exactCount,ordered:values.size,regional,contextual,regionalGroups:groups,variantRows,unresolved});
  }
  return {ordered,diagnostics};
 }

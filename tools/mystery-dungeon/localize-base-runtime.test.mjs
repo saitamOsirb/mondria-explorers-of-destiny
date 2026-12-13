@@ -26,3 +26,14 @@ test("typographic differences do not require fuzzy matching",()=>{
  assert.equal(referenceTextKey("We’re here. “Hello!”"),referenceTextKey("We're here. \"Hello!\""));
  assert.notEqual(referenceTextKey("Hello there"),referenceTextKey("Hello here"));
 });
+
+test("variant-specific native records take precedence over ambiguous text",()=>{
+ const page={speaker:"guide",text:"Store the items.",take:1,waitFrames:0,source:{scope:"morning-hero",row:35}};
+ const pkg={variants:Object.fromEntries(["1","2","3"].map(v=>[v,{8:[page]}])),choices:{}};
+ const index=new Map([["Store the items.",new Map([["Uno",[1]],["Dos",[2]]])]]);
+ const ordered=new Map([["morning-hero:1",new Map([[35,"Uno"]])],["morning-hero:2",new Map([[35,"Dos"]])],["morning-hero:3",new Map([[35,"Uno"]])]]);
+ const result=localizeCheckpoint(pkg,8,index,ordered);
+ assert.equal(result.matched,3);
+ assert.equal(result.package.variants["2"][8][0].text,"Dos");
+ assert.equal(result.package.variants["3"][8][0].text,"Uno");
+});

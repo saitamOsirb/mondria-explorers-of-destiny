@@ -11,3 +11,9 @@ test("known alignment parameters are preserved, unknown parameters remain opaque
  assert.equal(result.plainText,"Hello");assert.equal(result.unknownTokenCount,0);
  assert.equal(tokenizeGroundText(Buffer.from("#>999.Hello","latin1")).unknownTokenCount,1);
 });
+
+test("B24P letter's single-byte quote forms match the documented Western font",()=>{
+ const decoded=tokenizeGroundText(Buffer.from([0x93,0x41,0x94]));
+ assert.equal(decoded.plainText,"“A”");
+ assert.equal(decoded.unknownTokenCount,0);
+});
