@@ -82,7 +82,7 @@ export async function indexWebmAudio(folder,{ids=SCENE_AUDIO_IDS,depth=0}={}){
  for await(const entry of numberedAudioFiles(root,depth)){
   const id=numberedSongId(entry.name,"webm");if(!ids.has(id))continue;
   if(files.has(id))throw Error("Duplicate WebM "+id);
-  const path=join(root,entry.name),handle=await open(path,"r");
+  const path=entry.path,handle=await open(path,"r");
   try{const header=Buffer.alloc(4);const {bytesRead}=await handle.read(header,0,4,0);const {size}=await handle.stat();
    if(bytesRead!==4||header.toString("hex")!=="1a45dfa3"||size<32)throw Error("Invalid WebM "+entry.name);
    files.set(id,{path,size,name:entry.name,mime:"audio/webm"});
