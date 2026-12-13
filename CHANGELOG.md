@@ -1,3 +1,7 @@
+## 2026-12-13 — Aplicar únicamente la skin de botones al refugio
+
+- Los controles grises del refugio reutilizan el atlas WebP del gremio mediante selectores CSS exclusivos de sus botones. Sin cambios en TypeScript, estructura DOM, cámara, canvas, contenedor del escenario, eventos de entrada ni servidor. Comprobación visual en la campaña local pendiente.
+
 ## 2026-12-13 — Correspondencia de diálogos por orden y rama
 
 - El compilador conserva la procedencia de cada mensaje y elección. El localizador alinea texto, opcode y argumento, admite correspondencias únicas en alineamientos óptimos y conserva el rechazo de ambigüedad.
