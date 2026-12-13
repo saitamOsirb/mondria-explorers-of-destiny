@@ -1,3 +1,4 @@
+import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import { rescueWorldCameraZoom, rescueWorldCameraOffset } from "./rescue-world-camera.js";
 import { rescueStoryBlocking } from "./rescue-story-blocking.js";
 import { rescueStoryScene, rescueStorySceneLine } from "./rescue-story-scene.js";
@@ -5,7 +6,7 @@ import type { RescueStoryScene } from "./rescue-story-scene.js";
 import { dungeonActorSpriteCache } from "../expedition/dungeon-actor-sprites.js";
 import { dungeonPmdActorCache } from "../expedition/dungeon-pmd-actors.js";
 import { TOWN_ACTOR_CANVAS_SIZE, townActorFrameLayout,
-  townActorVisibleBounds, townActorMotion } from "./town-actor-visual.js";
+  townActorMotion } from "./town-actor-visual.js";
 import { paintTownPlaza } from "./town-plaza-art.js";
 import { pokemonOverworldNameplate, updatePokemonOverworldNameplate,
   POKEMON_OVERWORLD_NAMEPLATE_CSS } from "./pokemon-overworld-nameplate.js";
@@ -55,15 +56,15 @@ const STYLE = [
   ".md-plaza__map{position:absolute;inset:0;min-width:0;min-height:0;background:#315d47;overflow:hidden;outline-offset:-3px}",
   ".md-plaza [hidden]{display:none}",
   ".md-plaza__map:focus-visible{outline:2px solid #ffdb91}",
-  ".md-plaza__stage{position:absolute;top:0;left:0;transform-origin:top left;transition:transform 140ms linear;will-change:transform}",
+  ".md-plaza__stage{position:absolute;top:0;left:0;transform-origin:top left;z-index:0;transition:transform 150ms linear;will-change:transform}",
   ".md-plaza__stage>canvas{display:block;width:100%;height:100%;image-rendering:pixelated}",
   ".md-plaza__actor,.md-plaza__door{position:absolute}",
   POKEMON_OVERWORLD_NAMEPLATE_CSS,
-  ".md-plaza__actor{z-index:2;pointer-events:none;transform:translate(-50%,-100%);width:128px;height:128px;transition:left 125ms linear,top 125ms linear}",
-  ".md-plaza__actor canvas{display:block;width:128px;height:128px;image-rendering:pixelated;filter:drop-shadow(0 2px #283b35)}",
-  ".md-plaza__actor>div{position:absolute;inset:0;display:grid;place-items:end center}",
-  ".md-plaza__actor>div img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px #283b35)}",
-  ".md-plaza__actor>.md-overworld-nameplate{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);z-index:3}",
+  ".md-plaza__actor{z-index:2;pointer-events:none;transform:translate(-50%,-50%);width:calc(48px * var(--town-zoom, 1));height:calc(48px * var(--town-zoom, 1));transition:left 150ms linear,top 150ms linear}",
+  ".md-plaza__actor canvas{display:block;width:100%;height:100%;image-rendering:pixelated}",
+  ".md-plaza__actor>div{position:absolute;inset:0;display:grid;place-items:center}",
+  ".md-plaza__actor>div img{width:calc(20px * var(--town-zoom, 1));height:calc(20px * var(--town-zoom, 1));object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px #283b35)}",
+  ".md-plaza__actor>.md-overworld-nameplate{position:absolute;bottom:calc(50% + 14px * var(--town-zoom, 1));left:50%;transform:translateX(-50%);z-index:3}",
 
   ".md-plaza__actor[data-facing=w] img{transform:scaleX(-1)}",
   ".md-plaza__actor[data-walking=true] img{animation:md-plaza-step 135ms ease-out}",
@@ -128,6 +129,21 @@ export class DungeonTownPresenceView {
   private rows = 22;
   private lastHeard = 0;
   private lastMove = -Infinity;
+  private held = new Map<string,Direction>();
+  private inputFrame:number|undefined;
+  private padConfirm=false;
+  private readonly releaseKey=(event:KeyboardEvent)=>{this.held.delete(event.code);};
+  private readonly releaseInput=()=>{this.held.clear();this.padConfirm=false;};
+  private readonly inputTick=()=>{
+    const win=this.doc.defaultView;if(!win||this.timer===undefined)return;
+    if(this.doc.hasFocus()&&this.dialogue.hidden&&this.storyOverlay.hidden&&!this.doc.activeElement?.closest("input,textarea,select,[contenteditable=true]")){
+      const pad=activeGamepad(win),x=pad?.axes[0]??0,y=pad?.axes[1]??0;
+      const direction=[...this.held.values()].at(-1)??(pad?.buttons[12]?.pressed?"n":pad?.buttons[13]?.pressed?"s":pad?.buttons[14]?.pressed?"w":pad?.buttons[15]?.pressed?"e":Math.max(Math.abs(x),Math.abs(y))>.55?(Math.abs(x)>Math.abs(y)?x<0?"w":"e":y<0?"n":"s"):null);
+      if(direction)this.step(direction);
+      const confirm=!!pad?.buttons[0]?.pressed;if(confirm&&!this.padConfirm)this.interact();this.padConfirm=confirm;
+    }
+    this.inputFrame=win.requestAnimationFrame(this.inputTick);
+  };
   private nextChat = 0;
   private nextInteract = 0;
   private activeGroundPlace: Place | null = null;
@@ -141,7 +157,7 @@ export class DungeonTownPresenceView {
   private readonly onResize = () => this.updateCamera();
 
   constructor(private readonly doc: Document, private readonly language: DungeonTownLocale,
-    private readonly send: (command: TownPresenceCommand) => void,
+    private readonly send: (command: TownPresenceCommand) => boolean | void,
     private readonly icon: (species: number) => string | null,
     private readonly enter: (place: Place) => void,
     private readonly openGround: () => void = () => {},
@@ -194,7 +210,9 @@ export class DungeonTownPresenceView {
       const button = make("button", "");
       button.type = "button";
       button.textContent = arrow;
-      button.addEventListener("click", () => this.step(direction));
+      button.addEventListener("pointerdown",event=>{if(event.button!==0)return;event.preventDefault();button.setPointerCapture(event.pointerId);this.held.set("pointer:"+event.pointerId,direction);this.map.focus({preventScroll:true});this.step(direction);});
+      button.addEventListener("lostpointercapture",event=>this.held.delete("pointer:"+event.pointerId));
+      button.addEventListener("click",event=>{if(event.detail===0)this.step(direction);});
       controls.append(button);
     }
     this.interactButton = make("button", "");
@@ -295,6 +313,7 @@ export class DungeonTownPresenceView {
       this.revealHeroWhenReady();
     });
     window.addEventListener("resize", this.onResize);
+    window.addEventListener("keyup",this.releaseKey);window.addEventListener("blur",this.releaseInput);
     if (window.ResizeObserver) {
       this.resizeObserver = new window.ResizeObserver(this.onResize);
       this.resizeObserver.observe(this.map);
@@ -303,7 +322,8 @@ export class DungeonTownPresenceView {
       if (this.self !== null && Date.now() - this.lastHeard > 15_000) this.reset();
       this.send({ action: this.self === null ? "join" : "ping" });
     }, 6_000);
-    this.animationTimer = window.setInterval(() => this.animateActors(), 80);
+    this.animationTimer = window.setInterval(() => this.animateActors(), 50);
+    this.inputFrame=window.requestAnimationFrame(this.inputTick);
     this.send({ action: "join" });
   }
 
@@ -314,6 +334,8 @@ export class DungeonTownPresenceView {
     this.stopReveal = null;
     if (this.timer === undefined) return;
     this.doc.defaultView?.removeEventListener("resize", this.onResize);
+    this.doc.defaultView?.removeEventListener("keyup",this.releaseKey);this.doc.defaultView?.removeEventListener("blur",this.releaseInput);
+    if(this.inputFrame!==undefined)this.doc.defaultView?.cancelAnimationFrame(this.inputFrame);this.inputFrame=undefined;this.releaseInput();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.doc.defaultView?.clearInterval(this.timer);
@@ -338,7 +360,8 @@ export class DungeonTownPresenceView {
     }
     if (!this.dialogue.hidden && Object.hasOwn(KEYS, event.code)) return true;
     if (Object.hasOwn(KEYS, event.code)) {
-      this.step(KEYS[event.code as keyof typeof KEYS]);
+      const direction=KEYS[event.code as keyof typeof KEYS];
+      if(!event.repeat&&!this.held.has(event.code)){this.held.set(event.code,direction);this.step(direction);}
       return true;
     }
     if (event.code === "KeyE" && !event.repeat) {
@@ -467,6 +490,7 @@ export class DungeonTownPresenceView {
   }
 
   private reset(): void {
+    this.releaseInput();this.lastMove=-Infinity;
     this.closeStory(false);
     this.serverTerrain = [];
     this.storyCheckpoint = null;
@@ -495,7 +519,7 @@ export class DungeonTownPresenceView {
     this.storyActive = scene;
     this.storyLineIndex = 0;
     this.storyTitle.textContent = scene.speaker;
-    this.storyOverlay.hidden = false;
+    this.releaseInput();this.storyOverlay.hidden = false;
     this.showStoryActor(scene);
     this.showStoryLine();
   }
@@ -584,7 +608,7 @@ export class DungeonTownPresenceView {
     this.dialogueAction.hidden = dialogue.place === null ||
       (this.accountCampaign && dialogue.place !== "base" && dialogue.place !== "expeditions");
     this.groundEntryAction.hidden = this.accountCampaign || dialogue.place !== "base";
-    this.dialogue.hidden = false;
+    this.releaseInput();this.dialogue.hidden = false;
     if (!this.dialogueAction.hidden) this.dialogueAction.focus({ preventScroll: true });
   }
 
@@ -602,9 +626,8 @@ export class DungeonTownPresenceView {
   private step(direction: Direction): void {
     const now = Date.now();
     if (this.self === null || !this.dialogue.hidden || !this.storyOverlay.hidden ||
-        this.element.querySelector(".md-awakening,.md-reveal") || now - this.lastMove < 145) return;
-    this.lastMove = now;
-    this.send({ action: "move", direction });
+        this.element.querySelector(".md-awakening,.md-reveal") || now - this.lastMove < 150) return;
+    if(this.send({ action: "move", direction })!==false)this.lastMove=now;
   }
 
   private clearActors(): void {
@@ -625,7 +648,8 @@ export class DungeonTownPresenceView {
     const nativeHeight = this.rows * tileSize;
     // Show more of the world at full-screen, preserving the source pixel grid.
     // Small legacy maps still cover the viewport instead of showing empty edges.
-    const zoom = rescueWorldCameraZoom(width, height, tileSize, nativeWidth, nativeHeight);
+    const zoom = rescueWorldCameraZoom(width, height, tileSize, nativeWidth, nativeHeight,0.55);
+    this.stage.style.setProperty("--town-zoom",String(zoom));
     const worldWidth = Math.round(nativeWidth * zoom);
     const worldHeight = Math.round(nativeHeight * zoom);
     this.stage.style.width = worldWidth + "px";
@@ -677,7 +701,7 @@ export class DungeonTownPresenceView {
       this.actors.set(avatar.id, actor);
     } else if (actor.avatar.x !== avatar.x || actor.avatar.y !== avatar.y) {
       const now = Date.now();
-      if (now - actor.movedAt > 260) actor.walkStartedAt = now;
+      if (now - actor.movedAt > 210) actor.walkStartedAt = now;
       actor.movedAt = now;
       actor.node.dataset.walking = "true";
     }
@@ -687,6 +711,7 @@ export class DungeonTownPresenceView {
     actor.node.dataset.npc = String(avatar.npc === true);
     actor.node.dataset.facing = avatar.facing;
     this.position(actor.node, avatar.x, avatar.y);
+    actor.node.style.zIndex=String(10+avatar.y);
     if (avatar.id === this.self) {
       this.updateCamera();
       this.updateNearbyDoors();
@@ -711,13 +736,11 @@ export class DungeonTownPresenceView {
         fallback.hidden = false;
         continue;
       }
-      const bounds = townActorVisibleBounds(frame.image, frame.sourceX, frame.sourceY,
-        frame.width, frame.height);
-      const layout = townActorFrameLayout(bounds.width, bounds.height);
+      const layout = townActorFrameLayout(frame.width, frame.height);
       ctx.clearRect(0, 0, TOWN_ACTOR_CANVAS_SIZE, TOWN_ACTOR_CANVAS_SIZE);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(frame.image, frame.sourceX + bounds.x, frame.sourceY + bounds.y,
-        bounds.width, bounds.height, layout.x, layout.y, layout.width, layout.height);
+      ctx.drawImage(frame.image, frame.sourceX, frame.sourceY,
+        frame.width, frame.height, layout.x, layout.y, layout.width, layout.height);
       sprite.hidden = false;
       fallback.hidden = true;
     }

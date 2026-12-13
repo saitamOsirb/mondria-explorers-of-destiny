@@ -2,8 +2,8 @@
  * transparent padding, so scaling atlas dimensions alone produces tiny actors.
  * Only presentation changes; authoritative grid movement and collisions do not.
  */
-export const TOWN_ACTOR_CANVAS_SIZE = 128;
-const GROUND_Y = 122;
+export const TOWN_ACTOR_CANVAS_SIZE = 48;
+const GROUND_Y = 24;
 export interface TownActorBounds { x: number; y: number; width: number; height: number }
 const cachedBounds = new WeakMap<HTMLCanvasElement | HTMLImageElement, Map<string, TownActorBounds>>();
 let scratch: HTMLCanvasElement | null = null;
@@ -61,13 +61,15 @@ export function townActorFrameLayout(width: number, height: number): {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     return { width: 0, height: 0, x: 0, y: GROUND_Y, scale: 0 };
   }
-  const scale = Math.min(8, 94 / height, 110 / width);
+  // One source pixel equals one world pixel. Large fallback cells can shrink,
+  // but tiny native sprites must never be enlarged to fill a fixed canvas.
+  const scale = Math.min(1, 40 / height, 40 / width);
   const scaledWidth = Math.max(1, Math.round(width * scale));
   const scaledHeight = Math.max(1, Math.round(height * scale));
   return {
     width: scaledWidth, height: scaledHeight,
     x: Math.round((TOWN_ACTOR_CANVAS_SIZE - scaledWidth) / 2),
-    y: GROUND_Y - scaledHeight, scale,
+    y: Math.round(GROUND_Y - scaledHeight / 2), scale,
   };
 }
 
@@ -79,6 +81,6 @@ export function townActorMotion(
   reducedMotion = false,
 ): { motion: "Walk" | "Idle"; elapsed: number } {
   if (reducedMotion || !Number.isFinite(lastMovedAt) || lastMovedAt <= 0 ||
-      now - lastMovedAt > 260) return { motion: "Idle", elapsed: reducedMotion ? 0 : now };
+      now - lastMovedAt > 210) return { motion: "Idle", elapsed: reducedMotion ? 0 : now };
   return { motion: "Walk", elapsed: Math.max(0, now - walkStartedAt) };
 }

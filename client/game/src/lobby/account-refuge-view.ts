@@ -46,7 +46,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  const interact=button(t("Interactuar","Interact","Interagir"),()=>action());interact.disabled=true;
  for(const [glyph,dx,dy,aria] of [["▲",0,-1,t("Arriba","Up","Cima")],["◀",-1,0,t("Izquierda","Left","Esquerda")],["▼",0,1,t("Abajo","Down","Baixo")],["▶",1,0,t("Derecha","Right","Direita")]] as const){const b=button(glyph,()=>{move(dx,dy);section.focus({preventScroll:true});});b.setAttribute("aria-label",aria);
   const heldKey=dx<0?"arrowleft":dx>0?"arrowright":dy<0?"arrowup":"arrowdown";
-  b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);keys.add(heldKey);lastMove=win.performance.now();move(dx,dy);};
+  b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);keys.add(heldKey);section.focus({preventScroll:true});};
   b.onlostpointercapture=()=>keys.delete(heldKey);
   b.onclick=e=>{if(e.detail===0)move(dx,dy);section.focus({preventScroll:true});};
   pad.append(b);}
@@ -60,7 +60,8 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  actions.append(close,confirm,claim);dialog.append(title,message,name,actions);section.append(style,canvas,night,top,bottom,dialog);host.replaceChildren(section);
  let active=true,ready=false,place:RefugePlace="outside",position={...REFUGE_SPAWN.outside},previous={...position},direction=0,moveTime=-Infinity,raf=0,restTimer=0,resting=false,loading=false;
  let map:HTMLImageElement|null=null,hero:ActorArt|null=null,partner:ActorArt|null=null;
- const keys=new Set<string>();let lastMove=-Infinity,pressed=false,backPressed=false;
+ const keys=new Set<string>();let lastMove=-Infinity,walkStartedAt=-Infinity,pressed=false,backPressed=false;
+ const STEP_MS=145;
  const image=async(url:string)=>{const img=doc.createElement("img");img.src=url;await img.decode();return img;};
  const images=new Map<string,Promise<HTMLImageElement>>();
  const cached=(url:string)=>{let p=images.get(url);if(!p){p=image(url).catch(e=>{images.delete(url);throw e;});images.set(url,p);}return p;};
@@ -94,10 +95,19 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  function submitName(){const v=name.value.trim();if(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(v)||[...v].length>16){name.setCustomValidity(t("Usa de 1 a 16 caracteres válidos.","Use 1–16 valid characters.","Use de 1 a 16 caracteres válidos."));name.reportValidity();return;}if(options.onName(v)){name.disabled=true;confirm.disabled=true;close.disabled=true;}}
  name.oninput=()=>name.setCustomValidity("");
  name.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();submitName();}};
- function move(dx:number,dy:number){if(!active||!ready||loading||resting||!dialog.hidden)return;audio.resume();const next=refugeStep(place,position,dx,dy);direction=dx===1?2:dx===-1?6:dy===-1?4:0;if(next===position)return;previous=position;position=next;moveTime=win.performance.now();refresh();}
+ function move(dx:number,dy:number){
+  const now=win.performance.now();
+  if(!active||!ready||loading||resting||!dialog.hidden||now-lastMove<STEP_MS)return;
+  lastMove=now;audio.resume();
+  const next=refugeStep(place,position,dx,dy);
+  direction=dx===1?2:dx===-1?6:dy===-1?4:0;
+  if(next===position)return;
+  if(now-moveTime>STEP_MS*1.6)walkStartedAt=now;
+  previous=position;position=next;moveTime=now;refresh();
+ }
  async function change(next:RefugePlace){if(loading)return;loading=true;refresh();keys.clear();try{
   const bg=await cached(ROOT+"story-base/"+save.hero+"-"+next+".webp");if(!active)return;if(bg.naturalWidth<240||bg.naturalHeight<160)throw Error("invalid base map");
-  map=bg;place=next;position=next==="inside"?{...REFUGE_SPAWN.inside}:{x:276,y:244};previous=position;direction=next==="inside"?4:0;moveTime=-Infinity;
+  map=bg;place=next;position=next==="inside"?{...REFUGE_SPAWN.inside}:{x:276,y:244};previous=position;direction=next==="inside"?4:0;moveTime=-Infinity;walkStartedAt=-Infinity;lastMove=-Infinity;
  }catch(e){if(active){console.warn("[Explorers refuge]",e);show(t("Escenario no disponible","Map unavailable","Mapa indisponível"),t("No se pudo cargar el mapa. Revisa los recursos locales e inténtalo de nuevo.","Could not load the map. Check local assets and try again.","Não foi possível carregar o mapa. Verifique os recursos locais e tente novamente."));}}finally{loading=false;if(active)refresh();}}
  function action(){if(!ready||loading||resting||!dialog.hidden)return;audio.resume();const a=refugeAction(place,position);if(!a)return;audio.cue(ACCOUNT_STORY_AUDIO.confirm);
   switch(a){
@@ -110,7 +120,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
    case "route":if(!save.teamName)show(save.partnerName,t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let’s name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else options.onExpeditions();break;
   }
  }
- const key=(e:KeyboardEvent)=>{if(e.altKey||e.ctrlKey||e.metaKey||!active||!doc.hasFocus())return;audio.resume();const k=e.key.toLowerCase();if(!dialog.hidden){if(k==="escape"&&name!==doc.activeElement){e.preventDefault();hide();}return;}if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();if(!e.repeat&&!keys.has(k)){move(k==="a"||k==="arrowleft"?-1:k==="d"||k==="arrowright"?1:0,k==="w"||k==="arrowup"?-1:k==="s"||k==="arrowdown"?1:0);lastMove=win.performance.now();}keys.add(k);return;}if((k==="enter"||k==="z"||k===" ")&&!e.repeat&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();action();}};
+ const key=(e:KeyboardEvent)=>{if(e.altKey||e.ctrlKey||e.metaKey||!active||!doc.hasFocus())return;audio.resume();const k=e.key.toLowerCase();if(!dialog.hidden){if(k==="escape"&&name!==doc.activeElement){e.preventDefault();hide();}return;}if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return;}if((k==="enter"||k==="z"||k===" ")&&!e.repeat&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();action();}};
  const keyup=(e:KeyboardEvent)=>keys.delete(e.key.toLowerCase());const blur=()=>keys.clear();
  win.addEventListener("keydown",key);win.addEventListener("keyup",keyup);win.addEventListener("blur",blur);
  section.addEventListener("pointerdown",()=>audio.resume());
@@ -121,20 +131,20 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   if(down&&!pressed){if(!dialog.hidden){if(!name.hidden&&doc.activeElement!==name)submitName();else if(name.hidden)hide();}else action();}
   if(cancel&&!backPressed&&!dialog.hidden)hide();
   pressed=down;backPressed=cancel;
-  if(now-lastMove>=110&&dialog.hidden&&!resting){const has=(...a:string[])=>a.some(k=>keys.has(k));let dx=0,dy=0;
+  if(now-lastMove>=STEP_MS&&dialog.hidden&&!resting){const has=(...a:string[])=>a.some(k=>keys.has(k));let dx=0,dy=0;
    if(has("arrowup","w")||gamepad?.buttons[12]?.pressed||(gamepad?.axes[1]??0)<-.55)dy=-1;
    else if(has("arrowdown","s")||gamepad?.buttons[13]?.pressed||(gamepad?.axes[1]??0)>.55)dy=1;
    else if(has("arrowleft","a")||gamepad?.buttons[14]?.pressed||(gamepad?.axes[0]??0)<-.55)dx=-1;
    else if(has("arrowright","d")||gamepad?.buttons[15]?.pressed||(gamepad?.axes[0]??0)>.55)dx=1;
-   if(dx||dy){lastMove=now;move(dx,dy);}
+   if(dx||dy)move(dx,dy);
   }
   if(ctx&&map&&hero&&partner){
-   const progress=Math.max(0,Math.min(1,(now-moveTime)/100)),p={x:previous.x+(position.x-previous.x)*progress,y:previous.y+(position.y-previous.y)*progress};
-   const rect=section.getBoundingClientRect(),cam=fitAccountGroundCamera(rect.width,rect.height,win.devicePixelRatio||1,map.naturalWidth,map.naturalHeight,p.x,p.y);
+   const progress=Math.max(0,Math.min(1,(now-moveTime)/STEP_MS)),p={x:previous.x+(position.x-previous.x)*progress,y:previous.y+(position.y-previous.y)*progress};
+   const rect=section.getBoundingClientRect(),cam=fitAccountGroundCamera(rect.width,rect.height,win.devicePixelRatio||1,map.naturalWidth,map.naturalHeight,p.x,p.y,256);
    if(canvas.width!==cam.width||canvas.height!==cam.height){canvas.width=cam.width;canvas.height=cam.height;}
    Object.assign(canvas.style,{width:cam.cssWidth+"px",height:cam.cssHeight+"px",left:cam.cssLeft+"px",top:cam.cssTop+"px"});
    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cam.width,cam.height);ctx.drawImage(map,cam.left,cam.top,cam.width,cam.height,0,0,cam.width,cam.height);
-   const draw=(a:ActorArt,pos:RefugePoint,row:number,walking:boolean)=>{const useWalk=walking&&a.walk&&a.walkMeta,meta=useWalk?a.walkMeta!:a.meta,img=useWalk?a.walk!:a.idle;const frame=dungeonAnimationFrameIndex(meta.durations,now);ctx.drawImage(img,frame*meta.width,(meta.sheetHeight/meta.height===8?row:0)*meta.height,meta.width,meta.height,Math.round(pos.x-cam.left-meta.width/2),Math.round(pos.y-cam.top-meta.height/2),meta.width,meta.height);};
+   const draw=(a:ActorArt,pos:RefugePoint,row:number,walking:boolean)=>{const useWalk=walking&&a.walk&&a.walkMeta,meta=useWalk?a.walkMeta!:a.meta,img=useWalk?a.walk!:a.idle;const frame=dungeonAnimationFrameIndex(meta.durations,walking?Math.max(0,now-walkStartedAt):now);ctx.drawImage(img,frame*meta.width,(meta.sheetHeight/meta.height===8?row:0)*meta.height,meta.width,meta.height,Math.round(pos.x-cam.left-meta.width/2),Math.round(pos.y-cam.top-meta.height/2),meta.width,meta.height);};
    const actors=[{a:hero,pos:p,row:direction,walk:progress<1},...(place==="outside"?[{a:partner,pos:REFUGE_PARTNER,row:6,walk:false}]:[])];actors.sort((a,b)=>a.pos.y-b.pos.y);for(const a of actors)draw(a.a,a.pos,a.row,a.walk);
   }
   raf=win.requestAnimationFrame(paint);

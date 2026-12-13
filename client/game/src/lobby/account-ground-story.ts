@@ -18,10 +18,10 @@ const ROOT="/dungeon/awakening/";
 const WIDTH=240,HEIGHT=160;
 /** Wide camera uses the full source map, like the awakening viewer.
  * Integer physical-pixel zoom; never scale X and Y independently. */
-export function fitAccountGroundCamera(viewWidth:number,viewHeight:number,dpr:number,mapWidth:number,mapHeight:number,cx:number,cy:number){
+export function fitAccountGroundCamera(viewWidth:number,viewHeight:number,dpr:number,mapWidth:number,mapHeight:number,cx:number,cy:number,visibleHeight=HEIGHT){
  const ratio=Number.isFinite(dpr)&&dpr>0?dpr:1;
  const w=Math.max(1,Math.round(viewWidth*ratio)),h=Math.max(1,Math.round(viewHeight*ratio));
- const scale=Math.max(1,Math.ceil(Math.max(w/mapWidth,h/mapHeight,h/HEIGHT)));
+ const scale=Math.max(1,Math.ceil(Math.max(w/mapWidth,h/mapHeight,h/Math.max(HEIGHT,visibleHeight))));
  const width=Math.min(mapWidth,Math.ceil(w/scale)),height=Math.min(mapHeight,Math.ceil(h/scale));
  const left=Math.max(0,Math.min(mapWidth-width,Math.round(cx-width/2)));
  const top=Math.max(0,Math.min(mapHeight-height,Math.round(cy-height/2)));

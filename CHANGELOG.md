@@ -1,3 +1,9 @@
+## 2026-12-13 — Escala y desplazamiento en refugio y plaza
+
+- Refugio: cámara más alejada (256 píxeles de altura de referencia frente a 160), paso interpolado de 145 ms con ciclo de caminata continuo, sin reinicios por repetición del teclado.
+- Plaza: elimina la ampliación artificial hasta 8× de los sprites, mantiene tamaño nativo y pivote de celda, cámara y actor sincronizados a 150 ms; zoom de exploración reducido.
+- Movimiento por tecla mantenida, pad táctil y mando; solo consume intervalo cuando se envía una solicitud, conserva colisiones y posición autoritativas del servidor. Orden visual por fila.
+
 ## 2026-12-13 — Legibilidad del HUD de mazmorra
 
 - Panel de equipo ampliado de 190 a 300 px en escritorio (hasta 250 px en móvil), retratos y texto mayores, barras de PS/EXP/saciedad de 8 px.

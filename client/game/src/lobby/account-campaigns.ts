@@ -62,7 +62,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   clear();root.style.padding="0";
   const back=()=>showExpeditionResult(true);
   town=new DungeonTownPresenceView(document,language==="es"||language==="pt-BR"?language:"en",
-   command=>{if(command.action==="leave"&&pending){leaveAfterAck=true;return;}send("town",{command:JSON.stringify({...command,kind:"town-presence",version:1})});},
+   command=>{if(command.action==="leave"&&pending){leaveAfterAck=true;return false;}return send("town",{command:JSON.stringify({...command,kind:"town-presence",version:1})});},
    species=>"/dungeon/awakening/portrait/"+species+".webp",
    place=>place==="expeditions"?showExpeditionResult(true,true):back(),back,undefined,true);
   const exit=button(tr("Volver al refugio","Return to base","Voltar à base"),back);
@@ -76,7 +76,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   const pad=activeGamepad(window);
   const modal=document.querySelector<HTMLDialogElement>("dialog[open]");
   // Cutscenes and the refuge already own their input, as do native choice dialogs.
-  const menu=document.hasFocus()&&!frame&&!storyView&&!refugeView&&!defeatView&&!modal?root:null;
+  const menu=document.hasFocus()&&!frame&&!storyView&&!refugeView&&!defeatView&&!town&&!modal?root:null;
   gamepadMenu.sample(pad,menu,performance.now());
   return pad?null:DISCONNECTED_GAMEPAD_POLL_MS;
  });
