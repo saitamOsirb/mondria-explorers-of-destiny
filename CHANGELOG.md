@@ -1,3 +1,8 @@
+## Cueva Onda Trueno — variantes europeas del protagonista
+
+- Reutilizar proyección regional HERO_TALK_KIND para los pensamientos del despertar.
+- Añadir diagnóstico por registro y página al informe local; mantener rechazo de coincidencias ambiguas.
+
 ## Cueva Onda Trueno — corregir contexto de traducción
 
 - Reemplazar la escena genérica de amanecer por los pensamientos originales posteriores al sueño.

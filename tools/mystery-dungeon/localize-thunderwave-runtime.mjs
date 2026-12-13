@@ -6,6 +6,7 @@ import {createHash} from "node:crypto";
 import {extractGroundNavigation,decodeGroundScriptHeader} from "./ground-navigation-reader.mjs";
 import {collectMessageCandidates} from "./ground-b24p-first-base-messages.mjs";
 import {referenceTextKey,projectNativeText} from "./localize-base-runtime.mjs";
+import {projectRegionalHeroDefaults} from "./align-base-message-rows.mjs";
 const MD5="9837da1fdfe900c52f2109d9718d4e85";
 const LANGS=["es","de","fr","it"];
 // Reference GS180 g1/g3 and GS181 g1: hero/partner slots and geometry.
@@ -44,14 +45,15 @@ function key(text){
  return referenceTextKey(text?.replaceAll("{VALUE_0}","__FLOOR_ARGUMENT__"));
 }
 function args(text){return [...(text?.match(/\{(?:NAME_[012]|POKEMON_0|TEAM_NAME|VALUE_0)\}/g)??[])].sort().join("|");}
-export function localizePages(pages,scopes,language,{partnerVariant}={}){
+export function localizePages(pages,scopes,language,{partnerVariant,heroDefaults=false}={}){
  const matches=[];
  // A candidate must contain every reference page in the same actor/station
  // script, in order. A translated string repeated in another branch is
  // accepted only if the complete resulting sequence is identical.
  for(const scope of scopes){
   let states=[{next:0,pages:[],offsets:[]}];
-  const blocks=partnerVariant===undefined?scope.blocks:selectPartnerBranch(scope.blocks,partnerVariant);
+  const selected=partnerVariant===undefined?scope.blocks:selectPartnerBranch(scope.blocks,partnerVariant);
+  const blocks=heroDefaults?projectRegionalHeroDefaults(selected).projected:selected;
   for(const page of pages){
    const next=[];
    for(const state of states)for(let i=state.next;i<blocks.length;i++){
@@ -79,6 +81,19 @@ export function selectPartnerBranch(blocks,variant){
  return blocks.filter(b=>{
   if(![208,209].includes(b.op)||b.branch?.op!==207||b.branch.variable!==40||b.branch.speaker!==1)return true;
   return explicit.has(b.branch.offset)?b.op===208&&b.arg===variant:b.op===209;
+ });
+}
+// Diagnostic evidence only: no localized prose is exported to the audit.
+export function wakeEvidence(pages,scopes){
+ return scopes.map(scope=>{
+  const {projected,groups}=projectRegionalHeroDefaults(scope.blocks);
+  return {start:scope.start,context:scope.context??null,rawCount:scope.blocks.length,projectedCount:projected.length,heroGroups:groups,
+   records:projected.map(b=>{
+    const en=b.translations.find(t=>t.language==="en"),value=en&&nativeText(en.tokens);
+    return {offset:b.offset,op:b.op,arg:b.arg,nativeOp:b.nativeOp??b.op,branch:b.branch??null,
+     matchingPages:pages.flatMap((p,i)=>key(p.text)&&key(p.text)===key(value)?[i]:[]),
+     languageStatus:Object.fromEntries(b.translations.map(t=>[t.language,{unknown:t.unknownTokenCount,projectable:!!nativeText(t.tokens)}]))};
+   })};
  });
 }
 export function matchesMorningSector(s){
@@ -122,7 +137,7 @@ export function discoverThunderwaveScopes(rom,nav){
      }
     }else if(matchesWakeSector(s)){
      const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
-     scopes.wake.push(...records);diagnostics.push({kind:"wake",nativeMapId:id,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
+     scopes.wake.push(...records.map(r=>({...r,context:{nativeMapId:id,group:g.group,sector:s.sector}})));diagnostics.push({kind:"wake",nativeMapId:id,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
     }
    }
    if(kind==="exterior")scopes.exterior.push(...scriptBlocks(rom,h,starts));
@@ -138,13 +153,13 @@ async function main(){
  const pkg=JSON.parse(await readFile(join(folder,"thunderwave.json"),"utf8"));
  if(pkg.version!==3||pkg.scene!=="thunderwave-rescue"||pkg.entry?.length!==3)throw Error("Run gba:thunderwave:install-local first");
  const {scopes,diagnostics}=discoverThunderwaveScopes(rom,extractGroundNavigation(rom));
- const audit={version:1,romMd5:MD5,timingVerified:false,diagnostics,scopes:Object.fromEntries(Object.entries(scopes).map(([k,v])=>[k,v.length])),languages:{}};
+ const audit={version:1,romMd5:MD5,timingVerified:false,diagnostics,scopes:Object.fromEntries(Object.entries(scopes).map(([k,v])=>[k,v.length])),languages:{},wakeEvidence:wakeEvidence(pkg.variants["1"][14],scopes.wake)};
  for(const language of LANGS){
   const entry=localizePages(pkg.entry,scopes.entry,language),variants={},report={entry:{installed:!!entry.pages,candidates:entry.candidates,distinct:entry.distinct},checkpoints:{}};
   for(const v of ["1","2","3"]){
    variants[v]={};
    for(const [step,kind] of [[11,"end"],[12,"rescue"],[13,"exterior"],[14,"wake"],[15,"morning"]]){
-    const result=localizePages(pkg.variants[v][step],scopes[kind],language,step===15?{partnerVariant:Number(v)}:{});
+    const result=localizePages(pkg.variants[v][step],scopes[kind],language,step===15?{partnerVariant:Number(v)}:step===14?{heroDefaults:true}:{});
     if(result.pages)variants[v][step]=result.pages;
     (report.checkpoints[step]??={})[v]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct,...(result.candidateOffsets?{candidateOffsets:result.candidateOffsets}:{})};
    }

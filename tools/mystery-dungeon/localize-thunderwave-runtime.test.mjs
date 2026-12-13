@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {localizePages,matchingSector,selectPartnerBranch,matchesMorningSector,matchesWakeSector} from "./localize-thunderwave-runtime.mjs";
+import {localizePages,matchingSector,selectPartnerBranch,matchesMorningSector,matchesWakeSector,wakeEvidence} from "./localize-thunderwave-runtime.mjs";
 const text=value=>({kind:"text",value});
 const block=(en,es,arg=2)=>({op:52,arg,translations:[{language:"en",unknownTokenCount:0,tokens:[text(en)]},{language:"es",unknownTokenCount:0,tokens:[text(es)]}]});
 const page=(text,speakerSlot=2)=>({text,speakerSlot});
@@ -51,4 +51,24 @@ test("morning and wake geometry distinguish script contexts",()=>{
  const page={text:"A",mode:"thought"};
  assert.equal(localizePages([page],[{start:1,blocks:[block("A","x")]}],"es").pages,null);
  assert.equal(localizePages([page],[{start:1,blocks:[{...block("A","x"),op:51,arg:0}]}],"es").pages[0].text,"x");
+});
+
+test("regional HERO_TALK_KIND defaults restore direct thought opcodes",()=>{
+ const branch={offset:100,op:207,variable:39,textType:1,speaker:0};
+ const native=(en,es,op,arg,offset)=>({...block(en,es),op,arg,offset,branch:[208,209].includes(op)?branch:null});
+ const scopes=[{start:76,blocks:[native("alternate one","a",208,1,124),native("alternate two","b",208,2,148),native("A","x",209,0,172),native("B","y",51,0,196),native("C","z",51,0,220),native("D","w",51,0,244)]}];
+ const pages=["A","B","C","D"].map(text=>({text,mode:"thought"}));
+ assert.equal(localizePages(pages,scopes,"es").pages,null);
+ assert.deepEqual(localizePages(pages,scopes,"es",{heroDefaults:true}).pages,pages.map((p,i)=>({...p,text:["x","y","z","w"][i]})));
+ const evidence=wakeEvidence(pages,scopes)[0];
+ assert.equal(evidence.projectedCount,4);
+ assert.deepEqual(evidence.records[0].matchingPages,[0]);
+ assert.equal(evidence.records[0].nativeOp,209);
+});
+test("regional projection never accepts unrelated variables or non-hero speaker",()=>{
+ const page={text:"A",mode:"thought"};
+ for(const [variable,speaker] of [[40,0],[39,1]]){
+  const b={...block("A","x"),op:209,arg:0,branch:{offset:100,op:207,variable,textType:1,speaker}};
+  assert.equal(localizePages([page],[{start:100,blocks:[b]}],"es",{heroDefaults:true}).pages,null);
+ }
 });
