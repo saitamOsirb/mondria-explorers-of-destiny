@@ -194,7 +194,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   }
   if(lastView.status==="cleared"&&!showLobby&&(storyComplete||lastView.dungeonId==="thunderwave-cave")){
    setMenuMusic(false);
-   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>showExpeditionResult(true,true),onTown:showTown,onClaimStorage:()=>send("claim-reunion-storage"),missionCleared:lastView.dungeonId==="thunderwave-cave"});return;
+   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>{if(lastView?.dungeonId==="tiny-woods"){if(send("next-expedition",{runId:lastView.runId})){autoEnter=true;loadingLobby(tr("Preparando Cueva Onda Trueno…","Preparing Thunderwave Cave…","Preparando Caverna Onda Trovoada…"));}}else showExpeditionResult(true,true);},onTown:showTown,onClaimStorage:()=>send("claim-reunion-storage"),missionCleared:lastView.dungeonId==="thunderwave-cave",firstDeparture:lastView.dungeonId==="tiny-woods"});return;
   }
   setMenuMusic(true);
   const view=lastView;
@@ -224,13 +224,17 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    }
   }});
  }
- function showStory(step:number,thunderwave=false){
+ function showStory(step:number,thunderwave=false,mailboxRead=false){
   if(thunderwave!== (lastView?.dungeonId==="thunderwave-cave")){fail(tr("Respuesta de historia inválida.","Invalid story response.","Resposta de história inválida."));return;}
   if(!selected||lastView?.status!=="cleared"||!Number.isInteger(step)||step<0||step>(thunderwave?ACCOUNT_THUNDERWAVE_TOTAL:ACCOUNT_STORY_TOTAL)){
    fail(tr("Respuesta de historia inválida.","Invalid story response.","Resposta de história inválida."));return;
   }
   if(thunderwave&&step===ACCOUNT_THUNDERWAVE_TOTAL){revisitStages=["tiny-woods","thunderwave-cave"];showExpeditionResult(true);return;}
   if(!thunderwave&&step===ACCOUNT_STORY_TOTAL){revisitStages=["tiny-woods"];showExpeditionResult(true);return;}
+  if(!thunderwave&&step===10&&!mailboxRead&&["en","es","de","fr","it"].includes(language)){
+   const save=selected;clear();root.style.padding="0";setMenuMusic(false);
+   refugeView=mountAccountRefuge(root,save,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:()=>false,onExpeditions:()=>{},onTown:()=>{},firstMailbox:()=>showStory(10,false,true)});return;
+  }
   if(!storyView){
    clear();root.style.padding="0";setMenuMusic(false);
    storyView=mountAccountStory(root,selected,language,(expectedStep,teamName)=>thunderwave?send("thunderwave-story",{expectedStep:expectedStep-ACCOUNT_STORY_TOTAL}):teamName===undefined?send("rescue-story",{expectedStep}):send("name-team",{teamName}),settings?.().musicVolume??.7,()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},settings?.().effectsVolume??.85);

@@ -1,3 +1,8 @@
+## 2026-12-13 — Buzón interactivo y primera salida de rescate
+
+- Tras la llegada de Pelipper, el checkpoint 10 requiere caminar al buzón y abrir la carta; el compañero muestra su recordatorio extraído de GS9 g19.
+- Aceptada la carta, la salida sur inicia Onda Trueno sin presentar el tablón multijugador ni accesos de ciudad/reserva. Se mantienen los checkpoints y validación del servidor; la selección de destino y entrada cinematográfica original aún no están reproducidas.
+
 ## 2026-12-13 — Secuencia original de la primera mañana
 
 - Los checkpoints 3–10 en idiomas originales no pueden progresar mediante resúmenes inventados cuando falta el paquete local; muestran diagnóstico y conservan el checkpoint.

@@ -121,3 +121,7 @@ Admisión Go condicionada a story=11, cave=5 y Cueva Onda Trueno completada. El 
 ## Corte 19 — eliminar sustituciones silenciosas de la primera mañana
 
 La prueba del jugador detecta una adaptación a partir de la segunda misión. Se exige paquete local de origen para checkpoints 3–10 en lenguas B24P; faltantes no avanzan. Paquete v3 proyecta modos y tramos de mensaje, cambia toma al link 14 y usa posiciones GS9 g18/g20; recordatorio del buzón GS9 g19 extraído (todavía falta conectar su interacción). Se verificó el compilador contra los encabezados fijados; cobertura española y ejecución real dependen del cartucho local. No se certifica el reloj concurrente ni el recorrido a la entrada GS180 g1. No se cambia el esquema ni se retroceden partidas.
+
+## Corte 20 — recuperar interacción de primera misión
+
+GS9 g18 CALL_STATION(19,0), recordatorio g19 s0 y evento de carta g20. La campaña monta una fase de exploración restringida antes de la carta, sin avanzar checkpoint hasta la decisión. Tras aceptarla, la ruta sur inicia la segunda misión y oculta accesos online. Colisiones locales aún conservadoras, posiciones de exploración representativas y salida directa provisional (falta selector de destinos nativo y GS180 g1). No se reproduce la lógica entera de GBA. Pruebas de navegador y localización real pendientes.

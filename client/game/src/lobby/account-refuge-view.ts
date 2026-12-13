@@ -1,3 +1,4 @@
+import {loadAccountBasePackage,mailboxPages} from "./account-base-pages.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import {fitAccountGroundCamera} from "./account-ground-story.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
@@ -11,7 +12,7 @@ type ActorArt={idle:HTMLImageElement;meta:Meta;walk?:HTMLImageElement;walkMeta?:
 type Quiz={wakeSprites:Record<string,Meta>;walkSprites?:Record<string,Meta>};
 const ROOT="/dungeon/awakening/";
 export interface AccountRefugeView {dispose():void}
-export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,language:string,options:{musicVolume:number;effectsVolume:number;onBack:()=>void;onName:(name:string)=>boolean;onExpeditions:()=>void;onTown:()=>void;onClaimStorage?:()=>boolean;missionCleared?:boolean}):AccountRefugeView{
+export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,language:string,options:{musicVolume:number;effectsVolume:number;onBack:()=>void;onName:(name:string)=>boolean;onExpeditions:()=>void;onTown:()=>void;onClaimStorage?:()=>boolean;missionCleared?:boolean;firstMailbox?:()=>void;firstDeparture?:boolean}):AccountRefugeView{
  const doc=host.ownerDocument,win=doc.defaultView!,t=(es:string,en:string,pt:string)=>language==="es"?es:language==="pt-BR"?pt:en;
  ensureExplorersDialogStyle(doc);
  const section=doc.createElement("section");section.dataset.accountRefuge="true";section.tabIndex=0;
@@ -39,7 +40,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  const top=doc.createElement("div");top.className="refuge-top";
  const label=doc.createElement("div");label.className="refuge-label";
  const button=(label:string,action:()=>void)=>{const b=doc.createElement("button");b.type="button";b.className="rpg-advance";b.textContent=label;b.onclick=action;return b;};
- const back=button(t("Volver a partidas","Back to saves","Voltar às partidas"),()=>options.onBack());const townLabel=t("Plaza Pokémon · Online","Pokémon Square · Online","Praça Pokémon · Online");const storage=button(t("Reserva de recompensas","Reward reserve","Reserva de recompensas"),()=>showStorage());top.append(label,storage,button(townLabel,options.onTown),back);
+ const back=button(t("Volver a partidas","Back to saves","Voltar às partidas"),()=>options.onBack());const townLabel=t("Plaza Pokémon · Online","Pokémon Square · Online","Praça Pokémon · Online");const storage=button(t("Reserva de recompensas","Reward reserve","Reserva de recompensas"),()=>showStorage());top.append(label);if(!options.firstMailbox&&!options.firstDeparture)top.append(storage,button(townLabel,options.onTown));top.append(back);
  const bottom=doc.createElement("div");bottom.className="refuge-bottom";
  const pad=doc.createElement("div");pad.className="refuge-pad";
  const hint=doc.createElement("div");hint.className="refuge-hint";hint.setAttribute("role","status");
@@ -58,8 +59,9 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  const close=button(t("Cerrar","Close","Fechar"),()=>hide());const confirm=button(t("Confirmar","Confirm","Confirmar"),()=>submitName());confirm.hidden=true;
  const claim=button(t("Recuperar objetos","Retrieve items","Recuperar itens"),()=>{if(options.onClaimStorage?.())claim.disabled=true;});claim.hidden=true;
  actions.append(close,confirm,claim);dialog.append(title,message,name,actions);section.append(style,canvas,night,top,bottom,dialog);host.replaceChildren(section);
- let active=true,ready=false,place:RefugePlace="outside",position={...REFUGE_SPAWN.outside},previous={...position},direction=0,moveTime=-Infinity,raf=0,restTimer=0,resting=false,loading=false;
+ let active=true,ready=false,place:RefugePlace="outside",position=options.firstMailbox?{x:276,y:292}:options.firstDeparture?{x:252,y:292}:{...REFUGE_SPAWN.outside},previous={...position},direction=0,moveTime=-Infinity,raf=0,restTimer=0,resting=false,loading=false;
  let map:HTMLImageElement|null=null,hero:ActorArt|null=null,partner:ActorArt|null=null;
+ const partnerPosition=options.firstMailbox?{x:276,y:260}:options.firstDeparture?{x:276,y:276}:REFUGE_PARTNER;
  const keys=new Set<string>();let lastMove=-Infinity,walkStartedAt=-Infinity,pressed=false,backPressed=false;
  const STEP_MS=145;
  const image=async(url:string)=>{const img=doc.createElement("img");img.src=url;await img.decode();return img;};
@@ -76,12 +78,13 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
    case "exit":return t("Salir al exterior","Go outside","Sair");
    case "town":return townLabel;
    case "route":return t("Ruta de expediciones","Expedition path","Rota de expedições");
-   default:return t("← ↑ ↓ → / WASD · Plaza al este · Enter para interactuar","Arrows / WASD · Square to the east · Enter to interact","Setas / WASD · Praça a leste · Enter para interagir");
+   default:if(options.firstMailbox)return t("Acércate al buzón y pulsa Enter.","Approach the mailbox and press Enter.","Aproxime-se da caixa de correio e pressione Enter.");if(options.firstDeparture)return t("Sigue el camino hacia el sur.","Follow the path south.","Siga pelo caminho ao sul.");return t("← ↑ ↓ → / WASD · Plaza al este · Enter para interactuar","Arrows / WASD · Square to the east · Enter to interact","Setas / WASD · Praça a leste · Enter para interagir");
   }
  }
+ function availableAction(){const a=refugeAction(place,position,partnerPosition);if(options.firstMailbox)return a==="mail"||a==="partner"?a:null;if(options.firstDeparture)return a==="route"||a==="partner"||a==="mail"?a:null;return a;}
  function refresh(){
   label.textContent=(save.teamName?t("Equipo ","Team ","Equipe ")+save.teamName:t("Equipo de rescate","Rescue team","Equipe de resgate"))+" · "+(place==="inside"?t("Interior","Inside","Interior"):t("Refugio","Base","Base"))+" · "+(Number.isSafeInteger(save.teamMoney)&&save.teamMoney!>=0?save.teamMoney:0)+" Poké";
-  const a=refugeAction(place,position);interact.disabled=!ready||loading||resting||!dialog.hidden||a===null;hint.textContent=loading?t("Cargando…","Loading…","Carregando…"):describe(a);
+  const a=availableAction();interact.disabled=!ready||loading||resting||!dialog.hidden||a===null;hint.textContent=loading?t("Cargando…","Loading…","Carregando…"):describe(a);
  }
  function hide(){claim.hidden=true;dialog.hidden=true;name.hidden=true;confirm.hidden=true;name.disabled=false;confirm.disabled=false;name.setCustomValidity("");keys.clear();refresh();section.focus({preventScroll:true});}
  function show(heading:string,text:string,ask=false){claim.hidden=true;keys.clear();title.textContent=heading;message.textContent=text;name.hidden=!ask;confirm.hidden=!ask;name.disabled=false;confirm.disabled=false;name.value="";dialog.hidden=false;refresh();(ask?name:close).focus({preventScroll:true});}
@@ -92,6 +95,15 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   show(t("Reserva de recompensas","Reward reserve","Reserva de recompensas"),items.length?items.map(item=>(names[item.kind]??item.kind)+" ×"+item.quantity).join(" · "):legacy?t("Recompensa antigua pendiente de entrega.","Previous reward awaiting delivery.","Recompensa anterior pendente."):t("No hay recompensas pendientes.","No rewards are waiting.","Não há recompensas pendentes."));
   claim.hidden=!items.length&&!legacy;claim.disabled=!options.onClaimStorage;
  }
+ async function showMailboxReminder(){
+  if(loading)return;loading=true;refresh();
+  try{
+   const pkg=await loadAccountBasePackage(10,language);if(!active)return;
+   const pages=mailboxPages(pkg,save);
+   show(save.partnerName,pages.map(p=>p.text).join("\n\n"));
+  }catch(error){if(active)show(t("Diálogo original no disponible","Original dialogue unavailable","Diálogo original indisponível"),t("Instala el paquete de historia original antes de avanzar.","Install the original story package before continuing.","Instale o pacote original antes de continuar."));}
+  finally{loading=false;if(active)refresh();}
+ }
  function submitName(){const v=name.value.trim();if(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(v)||[...v].length>16){name.setCustomValidity(t("Usa de 1 a 16 caracteres válidos.","Use 1–16 valid characters.","Use de 1 a 16 caracteres válidos."));name.reportValidity();return;}if(options.onName(v)){name.disabled=true;confirm.disabled=true;close.disabled=true;}}
  name.oninput=()=>name.setCustomValidity("");
  name.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();submitName();}};
@@ -99,7 +111,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   const now=win.performance.now();
   if(!active||!ready||loading||resting||!dialog.hidden||now-lastMove<STEP_MS)return;
   lastMove=now;audio.resume();
-  const next=refugeStep(place,position,dx,dy);
+  const next=refugeStep(place,position,dx,dy,partnerPosition);
   direction=dx===1?2:dx===-1?6:dy===-1?4:0;
   if(next===position)return;
   if(now-moveTime>STEP_MS*1.6)walkStartedAt=now;
@@ -109,12 +121,12 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   const bg=await cached(ROOT+"story-base/"+save.hero+"-"+next+".webp");if(!active)return;if(bg.naturalWidth<240||bg.naturalHeight<160)throw Error("invalid base map");
   map=bg;place=next;position=next==="inside"?{...REFUGE_SPAWN.inside}:{x:276,y:244};previous=position;direction=next==="inside"?4:0;moveTime=-Infinity;walkStartedAt=-Infinity;lastMove=-Infinity;
  }catch(e){if(active){console.warn("[Explorers refuge]",e);show(t("Escenario no disponible","Map unavailable","Mapa indisponível"),t("No se pudo cargar el mapa. Revisa los recursos locales e inténtalo de nuevo.","Could not load the map. Check local assets and try again.","Não foi possível carregar o mapa. Verifique os recursos locais e tente novamente."));}}finally{loading=false;if(active)refresh();}}
- function action(){if(!ready||loading||resting||!dialog.hidden)return;audio.resume();const a=refugeAction(place,position);if(!a)return;audio.cue(ACCOUNT_STORY_AUDIO.confirm);
+ function action(){if(!ready||loading||resting||!dialog.hidden)return;audio.resume();const a=availableAction();if(!a)return;audio.cue(ACCOUNT_STORY_AUDIO.confirm);
   switch(a){
    case "door":void change("inside");break;
    case "exit":void change("outside");break;
-   case "mail":show(t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite"),options.missionCleared?t("¡Los Magnemite están a salvo! Gracias por el rescate.","The Magnemite are safe! Thank you for the rescue.","Os Magnemite estão a salvo! Obrigado pelo resgate."):t("Dos Magnemite están atrapados en Cueva Onda Trueno. Necesitan ayuda. Sigue el camino hacia el sur para preparar la expedición.","Two Magnemite are trapped in Thunderwave Cave. They need help. Follow the southern path to prepare the expedition.","Dois Magnemite estão presos na Caverna Onda Trovoada. Precisam de ajuda. Siga para o sul para preparar a expedição."));break;
-   case "partner":if(!save.teamName)show(save.partnerName,t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let's name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else if(options.missionCleared)show(save.partnerName,t("¡Buen trabajo! Los Magnemite están a salvo.","Great work! The Magnemite are safe.","Bom trabalho! Os Magnemite estão a salvo."));else show(save.partnerName,t("¡Vamos, "+save.heroName+"! Revisa el buzón. Tenemos una misión de rescate.","Come on, "+save.heroName+"! Check the mailbox. We have a rescue mission.","Vamos, "+save.heroName+"! Veja a caixa de correio. Temos uma missão de resgate."));break;
+   case "mail":if(options.firstMailbox){options.firstMailbox();return;}if(options.firstDeparture){show(save.partnerName,t("La solicitud ya está aceptada.","The request is already accepted.","O pedido já foi aceito."));return;}show(t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite"),options.missionCleared?t("¡Los Magnemite están a salvo! Gracias por el rescate.","The Magnemite are safe! Thank you for the rescue.","Os Magnemite estão a salvo! Obrigado pelo resgate."):t("Dos Magnemite están atrapados en Cueva Onda Trueno. Necesitan ayuda. Sigue el camino hacia el sur para preparar la expedición.","Two Magnemite are trapped in Thunderwave Cave. They need help. Follow the southern path to prepare the expedition.","Dois Magnemite estão presos na Caverna Onda Trovoada. Precisam de ajuda. Siga para o sul para preparar a expedição."));break;
+   case "partner":if(options.firstMailbox){void showMailboxReminder();return;}if(options.firstDeparture){show(save.partnerName,t("La misión está aceptada. Sal por el camino del sur.","The mission is accepted. Head south.","A missão foi aceita. Siga pelo caminho ao sul."));return;}if(!save.teamName)show(save.partnerName,t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let's name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else if(options.missionCleared)show(save.partnerName,t("¡Buen trabajo! Los Magnemite están a salvo.","Great work! The Magnemite are safe.","Bom trabalho! Os Magnemite estão a salvo."));else show(save.partnerName,t("¡Vamos, "+save.heroName+"! Revisa el buzón. Tenemos una misión de rescate.","Come on, "+save.heroName+"! Check the mailbox. We have a rescue mission.","Vamos, "+save.heroName+"! Veja a caixa de correio. Temos uma missão de resgate."));break;
    case "bed":resting=true;section.dataset.resting="true";audio.setStep(6);refresh();restTimer=win.setTimeout(()=>{if(!active)return;resting=false;delete section.dataset.resting;audio.setStep(7);show(t("Un nuevo día","A new day","Um novo dia"),t("Has descansado. Tu último progreso de historia está guardado.","You rested. Your last story progress is saved.","Você descansou. Seu último progresso da história está salvo."));},900);break;
    case "town":options.onTown();break;
    case "route":if(!save.teamName)show(save.partnerName,t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let’s name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else options.onExpeditions();break;
@@ -145,7 +157,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
    Object.assign(canvas.style,{width:cam.cssWidth+"px",height:cam.cssHeight+"px",left:cam.cssLeft+"px",top:cam.cssTop+"px"});
    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cam.width,cam.height);ctx.drawImage(map,cam.left,cam.top,cam.width,cam.height,0,0,cam.width,cam.height);
    const draw=(a:ActorArt,pos:RefugePoint,row:number,walking:boolean)=>{const useWalk=walking&&a.walk&&a.walkMeta,meta=useWalk?a.walkMeta!:a.meta,img=useWalk?a.walk!:a.idle;const frame=dungeonAnimationFrameIndex(meta.durations,walking?Math.max(0,now-walkStartedAt):now);ctx.drawImage(img,frame*meta.width,(meta.sheetHeight/meta.height===8?row:0)*meta.height,meta.width,meta.height,Math.round(pos.x-cam.left-meta.width/2),Math.round(pos.y-cam.top-meta.height/2),meta.width,meta.height);};
-   const actors=[{a:hero,pos:p,row:direction,walk:progress<1},...(place==="outside"?[{a:partner,pos:REFUGE_PARTNER,row:6,walk:false}]:[])];actors.sort((a,b)=>a.pos.y-b.pos.y);for(const a of actors)draw(a.a,a.pos,a.row,a.walk);
+   const actors=[{a:hero,pos:p,row:direction,walk:progress<1},...(place==="outside"?[{a:partner,pos:partnerPosition,row:options.firstMailbox?4:6,walk:false}]:[])];actors.sort((a,b)=>a.pos.y-b.pos.y);for(const a of actors)draw(a.a,a.pos,a.row,a.walk);
   }
   raf=win.requestAnimationFrame(paint);
  }
