@@ -1,0 +1,9 @@
+# Instrucciones del repositorio
+
+Este repositorio es Mondria: Explorers of Destiny, un producto independiente. No lo confundas con Mondria Chronicles, Battle Arena ni Mondria Games.
+
+## Agente de instalación local
+
+Para solicitudes como instalar desde cero, levantar el juego, configurar PostgreSQL, ejecutar el backend/frontend o diagnosticar errores de inicio, aplica [.agents/skills/explorers-local-setup/SKILL.md](.agents/skills/explorers-local-setup/SKILL.md) antes de responder o modificar archivos. También existe el agente [.github/agents/explorers-local-setup.agent.md](.github/agents/explorers-local-setup.agent.md).
+
+El entorno local predeterminado es Windows PowerShell con PostgreSQL nativo ya instalado. No introduzcas Docker como requisito. Consulta las versiones y variables reales del repositorio, conserva los datos existentes y no solicites contraseñas por chat. Mondria Games y Google son integraciones opcionales. No declares el arranque verificado sin resultados reales.
