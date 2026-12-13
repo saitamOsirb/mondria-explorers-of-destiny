@@ -20,7 +20,7 @@ Para arrancar con el cliente ya compilado:
 npm run start:fast
 ```
 
-Usa el arranque normal tras cambiar el cliente. El lanzador respeta una cadena de conexión explícita en `MONDRIA_EXPLORERS_DATABASE_URL`; por defecto usa PostgreSQL en 127.0.0.1:5432, base `mondria_explorers` y usuario `explorers`. No crea bases ni cambia propietarios automáticamente. Para usar otra base, por ejemplo la base limpia `explorers`, ejecuta `npm start -- -PgDatabase explorers`. Para cambiar el rol, usa `-PgUser` (solo un rol con los permisos necesarios). No almacena contraseñas ni cambia el PATH global. Para otro puerto local: `npm start -- -PgPort 5433`. Google es opcional; consulta la sección Google OAuth local para configurarlo una sola vez. Para hot reload, mantén el servidor activo y ejecuta en otra terminal:
+Usa el arranque normal tras cambiar el cliente. El lanzador respeta una cadena de conexión explícita en `MONDRIA_EXPLORERS_DATABASE_URL`; por defecto usa PostgreSQL en 127.0.0.1:5432, base `mondria_explorers` y usuario `explorers`. No crea bases ni cambia propietarios automáticamente. Para usar otra base, por ejemplo la base limpia `explorers`, ejecuta `npm start -- -PgDatabase explorers`. Para cambiar el rol, usa `-PgUser` (solo un rol con los permisos necesarios). No almacena contraseñas ni cambia el PATH global. Para otro puerto local: `npm start -- -PgPort 5433`. Google es opcional; consulta la sección de configuración independiente para configurarlo una sola vez. Para hot reload, mantén el servidor activo y ejecuta en otra terminal:
 
 ```powershell
 $pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
@@ -29,16 +29,37 @@ $pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
 
 Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa Go 1.27.5, Node 24 como referencia y pnpm 10: instala y compila con `pnpm --dir client install --frozen-lockfile` y `pnpm --dir client build`, configura el DSN y ejecuta `go run ./server` desde la raíz. Para recuperar partidas anteriores consulta la sección Platform opcional.
 
-## Google OAuth local
+## Configuracion independiente de cliente y servidor
 
-El registro local funciona sin Google. El botón Google solo aparece si el cliente web recibe un Client ID al compilar. Para habilitarlo:
+Cada componente tiene su propio archivo, ignorado por Git:
 
-1. Usa el `.env` existente en la raíz; si no existe, copia `.env.example` a `.env`. También se admite `.env.local` como configuración de mayor prioridad.
-2. Configura `GOOGLE_CLIENT_ID=TU_ID.apps.googleusercontent.com` con el Client ID OAuth de tipo aplicación web existente de Mondria. No uses el client secret.
-3. En Google Cloud autoriza el origen JavaScript exacto `http://localhost:4001` (y `http://localhost:5173` si usas Vite). No incluyas rutas ni barras finales.
-4. Ejecuta `npm start` para recompilar y abre `http://localhost:4001/`. No uses start:fast al cambiar el Client ID.
+```powershell
+if (-not (Test-Path client/.env)) { Copy-Item client/.env.example client/.env }
+if (-not (Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
+```
 
-El lanzador busca primero GOOGLE_CLIENT_ID en el entorno del proceso, después en .env.local y finalmente en .env de la raíz. En cada archivo admite VITE_GOOGLE_CLIENT_ID como alternativa. Copia el ID seleccionado a ambas variables para Go y Vite e indica su origen en la consola sin imprimir el valor. Los archivos locales no se versionan. Para Vite en otra terminal, configura VITE_GOOGLE_CLIENT_ID con el mismo ID antes de iniciar el cliente. Google valida el ID token y Explorers crea su propia sesión; no requiere Mondria Games.
+- `client/.env`: configuracion publica de Vite, incluido VITE_GOOGLE_CLIENT_ID, VITE_MONDRIA_SSO y el override opcional de iconografia. Nunca poner contrasenas, DSN, secretos ni tokens en variables VITE_*.
+- `server/.env`: GOOGLE_CLIENT_ID, PostgreSQL (MONDRIA_EXPLORERS_DATABASE_URL y PGPASSWORD si se necesita), escucha, directorio web, origenes autorizados e integracion opcional Platform. Para `npm start` se puede omitir el DSN y la contrasena: usa la base local mondria_explorers y el prompt existente. Con un DSN personalizado, configura sus credenciales en el servidor o en el entorno de proceso.
+- Vite carga sus archivos nativamente. Go carga server/.env y server/.env.local al arrancar desde la raiz; el entorno de proceso tiene prioridad. Los archivos del servidor admiten KEY=value y comillas simples o dobles alrededor de valores literales, sin interpolacion ni comentarios al final de una asignacion.
+- El lanzador lee ambos archivos y comprueba que los Client IDs coincidan antes de compilar. Las variables de servidor leidas del archivo se aplican despues del build del cliente. Para produccion sigue siendo posible inyectar variables de entorno sin archivos.
+
+### Google OAuth local
+
+Configura el mismo Web Client ID existente de Mondria en los dos archivos:
+
+```dotenv
+# client/.env
+VITE_GOOGLE_CLIENT_ID=TU_ID.apps.googleusercontent.com
+```
+
+```dotenv
+# server/.env
+GOOGLE_CLIENT_ID=TU_ID.apps.googleusercontent.com
+```
+
+No hace falta client secret. Conserva los origenes JavaScript autorizados en Google Cloud: `http://localhost:4001` y `http://localhost:5173` para Vite. Ejecuta `npm start` (no start:fast) al cambiar el ID y abre `http://localhost:4001/`. Si los dos IDs estan vacios, el login local sigue funcionando. Si no coinciden, el lanzador informa del error sin imprimir los valores.
+
+Para migrar una configuracion anterior, copia los valores de OAuth del .env raiz a sus archivos respectivos sin sobrescribir archivos existentes. El lanzador conserva un fallback temporal de OAuth desde la raiz solo para componentes sin archivo propio; no carga secretos ni otros valores desde la raiz. Cuando ambos archivos esten configurados, deja de usar el archivo raiz para el juego. Para Vite directo usa client/.env; para Go directo usa server/.env y configura un DSN valido. Las variables de proceso prevalecen sobre los archivos; .env.local prevalece sobre .env, y Vite admite sus overrides de modo de produccion.
 
 ## Despliegue y pruebas
 
