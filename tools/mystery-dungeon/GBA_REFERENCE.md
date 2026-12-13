@@ -13,7 +13,7 @@ node tools/mystery-dungeon/fetch-pmd-red.mjs
 
 La herramienta verifica el SHA y se niega a modificar una copia existente
 que esté en otra revisión. Coloca el árbol en
-`tools/mystery-dungeon/reference/pmd-red/`, ruta ignorada por Git. No
+`tools/mystery-dungeon/reference/pmd-red-<SHA>/`, ruta ignorada por Git. Si la copia histórica `reference/pmd-red/` ya tiene el SHA correcto y está limpia, se reutiliza. Si tiene otra revisión o cambios locales se conserva y se instala una copia independiente. Los compiladores de historia descubren la misma ruta. No
 descarga ROMs, no extrae recursos y no hace cambios en las reglas del mundo
 de Mondria. Para compilar el proyecto externo, `pret/pmd-red` exige una ROM
 propia compatible según su `INSTALL.md`; **no es necesaria para consultar el

@@ -3,8 +3,7 @@
 import {readFile,mkdir,writeFile,rename,rm} from "node:fs/promises";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
-import {spawnSync} from "node:child_process";
-const REF="ce5a84a02e9bc5101977908da470fa85fc59e5ff";
+import {PMD_RED_COMMIT as REF,storyReferencePath,assertStoryReference} from "./pmd-red-story-reference.mjs";
 function block(source,name){
  const value=source.match(new RegExp("static const struct ScriptCommand "+name+"\\[\\]\\s*=\\s*\\{([\\s\\S]*?)\\n\\};"))?.[1];
  if(!value)throw Error("Missing "+name);
@@ -43,9 +42,8 @@ export function compileDefeat(source){
  return {version:1,scene:"tiny-woods-defeat",sourceCommit:REF,timingVerified:false,variants};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const checkout=resolve(process.argv[2]??fileURLToPath(new URL("./reference/pmd-red",import.meta.url)));
- const git=spawnSync("git",["-C",checkout,"rev-parse","HEAD"],{encoding:"utf8"});
- if(git.status!==0||git.stdout.trim()!==REF)throw Error("Run npm run gba:reference first (pinned checkout required)");
+ const checkout=resolve(process.argv[2]??storyReferencePath());
+ assertStoryReference(checkout);
  const data=compileDefeat(await readFile(resolve(checkout,"src/data/ground/ground_data_d01p01_station.h"),"utf8"));
  const out=fileURLToPath(new URL("../../client/public/dungeon/story-local/defeat.json",import.meta.url));
  await mkdir(dirname(out),{recursive:true});

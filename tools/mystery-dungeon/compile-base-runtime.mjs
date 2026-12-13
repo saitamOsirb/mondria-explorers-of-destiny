@@ -3,8 +3,7 @@
 import {readFile,mkdir,writeFile,rename,rm} from "node:fs/promises";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
-import {spawnSync} from "node:child_process";
-const REF="ce5a84a02e9bc5101977908da470fa85fc59e5ff";
+import {PMD_RED_COMMIT as REF,storyReferencePath,assertStoryReference} from "./pmd-red-story-reference.mjs";
 function block(source,name){
  const value=source.match(new RegExp("static const struct ScriptCommand "+name+"\\[\\]\\s*=\\s*\\{([\\s\\S]*?)\\n\\};"))?.[1];
  if(!value)throw Error("Missing "+name);
@@ -107,9 +106,8 @@ export function compileBase(outside,inside){
  return {version:3,scene:"first-base-morning",sourceCommit:REF,timingVerified:false,choicePath:"interactive",variants,choices,mailbox};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const checkout=resolve(process.argv[2]??fileURLToPath(new URL("./reference/pmd-red",import.meta.url)));
- const git=spawnSync("git",["-C",checkout,"rev-parse","HEAD"],{encoding:"utf8"});
- if(git.status!==0||git.stdout.trim()!==REF)throw Error("Pinned reference required: npm run gba:reference");
+ const checkout=resolve(process.argv[2]??storyReferencePath());
+ assertStoryReference(checkout);
  const src=resolve(checkout,"src/data/ground");
  const data=compileBase(...await Promise.all(["ground_data_b01p01a_station.h","ground_data_b01p02a_station.h"].map(name=>readFile(resolve(src,name),"utf8"))));
  const out=fileURLToPath(new URL("../../client/public/dungeon/story-local/base.json",import.meta.url));

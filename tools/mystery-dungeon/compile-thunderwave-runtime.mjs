@@ -2,9 +2,8 @@
 import {readFile,mkdir,writeFile,rename,rm} from "node:fs/promises";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
-import {spawnSync} from "node:child_process";
+import {PMD_RED_COMMIT as REF,storyReferencePath,assertStoryReference} from "./pmd-red-story-reference.mjs";
 import {readBasePages} from "./compile-base-runtime.mjs";
-const REF="ce5a84a02e9bc5101977908da470fa85fc59e5ff";
 function block(source,name){
  const value=source.match(new RegExp("static const struct ScriptCommand "+name+"\\[\\]\\s*=\\s*\\{([\\s\\S]*?)\\n\\};"))?.[1];
  if(!value)throw Error("Missing "+name);
@@ -44,9 +43,8 @@ export function compileThunderwave(entry,end,outside,inside){
  return {version:2,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const checkout=resolve(process.argv[2]??fileURLToPath(new URL("./reference/pmd-red",import.meta.url)));
- const git=spawnSync("git",["-C",checkout,"rev-parse","HEAD"],{encoding:"utf8"});
- if(git.status!==0||git.stdout.trim()!==REF)throw Error("Pinned reference required");
+ const checkout=resolve(process.argv[2]??storyReferencePath());
+ assertStoryReference(checkout);
  const src=resolve(checkout,"src/data/ground");
  const data=compileThunderwave(...await Promise.all(["ground_data_d02p01_station.h","ground_data_d02p02_station.h","ground_data_b01p01a_station.h","ground_data_b01p02a_station.h"].map(name=>readFile(resolve(src,name),"utf8"))));
  const out=fileURLToPath(new URL("../../client/public/dungeon/story-local/thunderwave.json",import.meta.url));

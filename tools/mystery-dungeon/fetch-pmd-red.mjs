@@ -7,11 +7,11 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { PMD_RED_COMMIT, storyReferencePath, assertStoryReference } from "./pmd-red-story-reference.mjs";
 
 export const PMD_RED_URL = "https://github.com/pret/pmd-red.git";
-export const PMD_RED_COMMIT = "ce5a84a02e9bc5101977908da470fa85fc59e5ff";
-const target = fileURLToPath(new URL("./reference/pmd-red", import.meta.url));
+export { PMD_RED_COMMIT };
+const target = storyReferencePath();
 
 function git(args) {
   const result = spawnSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -29,7 +29,8 @@ if (existsSync(target)) {
     throw new Error("The local pmd-red checkout is at " + current +
       "; expected " + PMD_RED_COMMIT + ". Review or relocate it manually.");
   }
-  console.log("pmd-red reference already present at " + PMD_RED_COMMIT);
+  assertStoryReference(target);
+  console.log("pmd-red reference already present at " + PMD_RED_COMMIT + " (" + target + ")");
 } else {
   mkdirSync(dirname(target), { recursive: true });
   const staging = mkdtempSync(join(dirname(target), ".pmd-red-install-"));
@@ -41,8 +42,9 @@ if (existsSync(target)) {
     if (git(["-C", staging, "rev-parse", "HEAD"]) !== PMD_RED_COMMIT) {
       throw new Error("The downloaded reference does not match the pinned commit.");
     }
+    assertStoryReference(staging);
     renameSync(staging, target);
-    console.log("pmd-red checked out locally at " + PMD_RED_COMMIT);
+    console.log("pmd-red checked out locally at " + PMD_RED_COMMIT + " (" + target + ")");
   } catch (error) {
     // Keep the staging folder for inspection; do not delete a partial download.
     console.error("Reference download failed; inspect " + staging);

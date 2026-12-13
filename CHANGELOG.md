@@ -1,3 +1,8 @@
+## 2026-12-13 — Revisiones locales independientes de la referencia GBA
+
+- El instalador de historia deja intacta la copia de pmd-red 69fd3c11 utilizada por las extracciones anteriores e instala ce5a84a en una carpeta identificada por SHA. Reutiliza una copia histórica solo si coincide y está limpia.
+- Compiladores de base, derrota y Onda Trueno resuelven la misma ruta y validan revisión limpia. Prueba de selección de ruta añadida. No requiere mover manualmente la decompilación ni cambiar los catálogos.
+
 ## 2026-12-13 — Vista de misión de Monte Acero
 
 - El tablón y su miniatura utilizan la entrada original `MT_STEEL_ENTRY` (D03P01) en WebP, no el atlas de terrenos. Si falta el recurso se informa en lugar de mostrar un atlas.
