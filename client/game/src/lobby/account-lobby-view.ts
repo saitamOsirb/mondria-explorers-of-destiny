@@ -48,6 +48,7 @@ const BASE=`
 [data-account-lobby] .account-roster-actions button{min-height:42px}
 [data-account-lobby] .mondria-dungeon__feature-illustration{width:100%;display:block;object-fit:contain;object-position:center;image-rendering:pixelated;background:#102f29}
 [data-account-lobby] img[data-stage-art-missing]{visibility:hidden}
+[data-account-lobby] .account-stage-art-warning{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff0c3;pointer-events:none}
 @media(max-width:1020px){[data-account-lobby] .mondria-dungeon__layout--lobby>.mondria-dungeon__roster{display:flex;flex-direction:column}}
 @media(max-width:760px){[data-account-lobby] .mondria-dungeon__header-actions{gap:5px}}
 `;
@@ -84,17 +85,17 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
  const v=o.view,completed=v.status==="cleared",mainStage:Stage=v.dungeonId==="mt-steel"||v.dungeonId==="thunderwave-cave"&&completed&&!o.campaignReplay?"mt-steel":v.dungeonId==="thunderwave-cave"||completed&&!o.campaignReplay?"thunderwave-cave":"tiny-woods";
  const stageName=(stage:Stage)=>stage==="mt-steel"?t("Monte Acero","Mt. Steel","Monte Aço"):stage==="thunderwave-cave"?t("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"):t("Bosque Menudo","Tiny Woods","Floresta Pequena");
  // Reuse the original entrance scenes from the local Awakening pipeline.
- // Both variants share one small lossless WebP per destination; no generic art fallback.
+ // Main feature and thumbnail share one small lossless entrance WebP; never show a terrain atlas.
  const stageArt:Record<Stage,string>={
   "tiny-woods":"/dungeon/awakening/awakening-wide.webp",
   "thunderwave-cave":"/dungeon/awakening/story-maps/thunderwave-entry.webp",
-  "mt-steel":"/dungeon/awakening/mt-steel-39-atlas.webp"
+  "mt-steel":"/dungeon/awakening/story-maps/mt-steel-entry.webp"
  };
  function setStageArt(img:HTMLImageElement,stage:Stage,thumbnail=false):void{
   img.alt=thumbnail?"":stageName(stage);
   img.decoding="async";
   img.loading=thumbnail?"lazy":"eager";
-  img.addEventListener("error",()=>{img.dataset.stageArtMissing="true";},{once:true});
+  img.addEventListener("error",()=>{img.dataset.stageArtMissing="true";if(!thumbnail&&stage==="mt-steel"){const warning=make("span","account-stage-art-warning",t("Falta instalar la entrada original de Monte Acero.","Install the original Mt. Steel entrance.","Instale a entrada original do Monte Aço."));img.parentElement?.append(warning);}},{once:true});
   img.src=stageArt[stage];
  }
  const workbench=make("div","mondria-dungeon__stage-workbench");board.append(workbench);
@@ -116,7 +117,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    status.textContent=t("Rescate completado · disponible para explorar","Rescue completed · available to explore","Resgate concluído · disponível para explorar");
    content.append(status,button(t("Iniciar exploración","Start exploration","Iniciar exploração"),"mondria-dungeon__start",()=>o.onRevisit?.(target)));
   }else{
-   status.textContent=action==="resume"?t("Expedición guardada","Saved expedition","Expedição salva")+" · B"+v.floorNumber+"F · "+t("Turno","Turn","Turno")+" "+v.turn:action==="complete"?(v.dungeonId==="mt-steel"?t("¡Diglett rescatado!","Diglett rescued!","Diglett resgatado!"):v.dungeonId==="thunderwave-cave"?t("¡Magnemite rescatados!","Magnemite rescued!","Magnemite resgatados!"):t("¡Caterpie rescatado!","Caterpie rescued!","Caterpie resgatado!")):v.status==="fainted"?t("Tu equipo se ha debilitado. Puedes volver a intentarlo.","Your team fainted. You can try again.","Sua equipe desmaiou. Tente novamente."):t("Expedición abandonada.","Expedition abandoned.","Expedição abandonada.");
+   status.textContent=action==="complete"&&stage!==v.dungeonId&&!o.campaignReplay?t("Nuevo rescate disponible","New rescue available","Novo resgate disponível"):action==="resume"?t("Expedición guardada","Saved expedition","Expedição salva")+" · B"+v.floorNumber+"F · "+t("Turno","Turn","Turno")+" "+v.turn:action==="complete"?(v.dungeonId==="mt-steel"?t("¡Diglett rescatado!","Diglett rescued!","Diglett resgatado!"):v.dungeonId==="thunderwave-cave"?t("¡Magnemite rescatados!","Magnemite rescued!","Magnemite resgatados!"):t("¡Caterpie rescatado!","Caterpie rescued!","Caterpie resgatado!")):v.status==="fainted"?t("Tu equipo se ha debilitado. Puedes volver a intentarlo.","Your team fainted. You can try again.","Sua equipe desmaiou. Tente novamente."):t("Expedición abandonada.","Expedition abandoned.","Expedição abandonada.");
    content.append(status);
    if(action!=="complete")content.append(button(action==="resume"?t("Continuar expedición","Continue expedition","Continuar expedição"):t("Reintentar rescate","Retry rescue","Tentar resgate novamente"),"mondria-dungeon__start",o.onPlay));
    else if(v.dungeonId==="tiny-woods"||v.dungeonId==="thunderwave-cave")content.append(button(t("Iniciar rescate","Start rescue","Iniciar resgate"),"mondria-dungeon__start",o.onPlay));
