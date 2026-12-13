@@ -2356,7 +2356,7 @@ var rules = (() => {
   function redLearnedBetween(catalog, pmdId, fromLevel, toLevel, iq) {
     if (!int(fromLevel, 0, 100) || !int(toLevel, fromLevel, 100) || !int(iq, 0, 999))
       throw Error("invalid-red-learn-range");
-    return catalog.learnset(pmdId).levelUp.filter((row) => row.level > fromLevel && row.level <= toLevel && canLearn(catalog, row.moveId, iq));
+    return JSON.parse(nativeRedLearnedBetween(pmdId, fromLevel, toLevel, iq));
   }
 
   // expeditions/engine/red-move-learning.js
@@ -4357,6 +4357,7 @@ var rules = (() => {
     }
     return {
       version: 1,
+      ...run.redMovePilot ? {originalMovesEnabled:true} : {},
       ...((_e = run.redMovePilot) == null ? void 0 : _e.wallActorsEnabled) ? { wallActorsEnabled: true } : {},
       runId: run.runId,
       dungeonId: run.dungeonId,
@@ -4394,14 +4395,14 @@ var rules = (() => {
   // identity/campaign-expedition.js
   function beginCampaignExpedition(save, seed = randomInt2(0, 2147483647), runId = randomUUID2(), existing) {
     const red = existing ? existing.redProgression ? requireRedCatalog(existing.redProgression) : void 0 : configuredRedCatalog();
-    return withStoryCompanion({ ...beginSkyDungeon({ runId, seed, stageId: "tiny-woods", pokemon: { individualId: save.id, speciesId: save.hero } }, red), totalFloors: 4 }, save.partner);
+    return prepareCampaignCombat(withStoryCompanion({ ...beginSkyDungeon({ runId, seed, stageId: "tiny-woods", pokemon: { individualId: save.id, speciesId: save.hero } }, red), totalFloors: 4 }, save.partner));
   }
   function beginThunderwaveExpedition(save, previous, seed = randomInt2(0, 2147483647), runId = randomUUID2()) {
     if (previous.dungeonId !== "tiny-woods" || previous.status !== "cleared" || previous.hero.individualId !== save.id || previous.hero.speciesId !== save.hero)
       throw Error("invalid-campaign-predecessor");
     const prior = withStoryCompanion(previous, save.partner);
     const next = beginSkyDungeon({ runId, seed, stageId: "thunderwave-cave", pokemon: { individualId: save.id, speciesId: save.hero } }, prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0);
-    return ensureStoryCompanionCombat({ ...next, totalFloors: 6, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
+    return prepareCampaignCombat(ensureStoryCompanionCombat({ ...next, totalFloors: 6, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0), prior);
   }
   function beginMtSteelExpedition(save, previous, seed = randomInt2(0, 2147483647), runId = randomUUID2()) {
     if (!previous || previous.hero.individualId !== save.id || previous.hero.speciesId !== save.hero ||
@@ -4411,13 +4412,70 @@ var rules = (() => {
     const prior = withStoryCompanion(previous, save.partner);
     const red = prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0;
     const next = beginSkyDungeon({runId,seed,stageId:"mt-steel",pokemon:{individualId:save.id,speciesId:save.hero}},red);
-    return ensureStoryCompanionCombat({...next,hero:{...prior.hero,x:next.hero.x,y:next.hero.y,hp:prior.hero.maxHp,moves:prior.hero.moves.map(move=>({...move,pp:move.maxPp}))},bag:prior.bag,...prior.companionProgress?{companionProgress:prior.companionProgress}:{}},red);
+    return prepareCampaignCombat(ensureStoryCompanionCombat({...next,hero:{...prior.hero,x:next.hero.x,y:next.hero.y,hp:prior.hero.maxHp,moves:prior.hero.moves.map(move=>({...move,pp:move.maxPp}))},bag:prior.bag,...prior.companionProgress?{companionProgress:prior.companionProgress}:{}},red), prior);
+  }
+  // The first production combat profile deliberately enables only the recovered
+  // ordinary move/AI pilot. Later speed, charge, terrain and weather gates stay off.
+  let campaignCombatCache;
+  function campaignCombatContext(run, admission = false) {
+    if (!run.redProgression || !admission && !run.redMovePilot) return void 0;
+    const env = process.env;
+    const complete = env.MONDRIA_PMD_MOVES_JSON && env.MONDRIA_PMD_COMBAT_TYPES_JSON && env.MONDRIA_PMD_COMBAT_WEIGHTS_JSON;
+    if (!complete) {
+      if (run.redMovePilot) throw Error("missing-red-move-pilot-context");
+      return void 0;
+    }
+    if (!campaignCombatCache) {
+      const d = JSON.parse(nativeRedCombatDigests());
+      const moveRows = new Map(), learnRows = new Map(), typeRows = new Map();
+      const lookup = (cache, id, load) => {
+        if (!cache.has(id)) cache.set(id, JSON.parse(load(id)));
+        return cache.get(id);
+      };
+      campaignCombatCache = {
+        moves: { digest: d.moves, move: id => lookup(moveRows,id,nativeRedMove), learnset: id => lookup(learnRows,id,nativeRedLearnset) },
+        types: { digest: d.types, speciesDigest: d.species, byPmd: id => lookup(typeRows,id,nativeRedTypes) },
+        weights: { digest: d.weights, speciesDigest: d.species, byPmd: id => nativeRedWeight(id) },
+        enemyMovesEnabled: true
+      };
+    }
+    return campaignCombatCache;
+  }
+  function prepareCampaignCombat(run, previous) {
+    const context = campaignCombatContext(previous && previous.redMovePilot ? previous : run, true);
+    if (!context) return run;
+    const red = requireRedCatalog(run.redProgression);
+    if (run.turn !== 0 || run.revision !== 0 || run.floorNumber !== 1 || run.status !== "active") throw Error("red-combat-admission-required");
+    if (previous && previous.redMovePilot) {
+      verify(previous, red, context);
+      const pilot = previous.redMovePilot;
+      const slots = pilot.companionLearning?.slots.map(s => ({...s,pp:s.maxPp}));
+      const carried = {...run, redMovePilot:{...pilot,...slots?{companionLearning:{...pilot.companionLearning,slots}}:{}},
+        hero:{...run.hero,moves:previous.hero.moves.map(m=>({...m,pp:m.maxPp}))}};
+      verify(carried,red,context);
+      return initializeRedEnemySlots(carried,context);
+    }
+    const id = red.byDex(run.hero.speciesId).pmdId;
+    // A fresh level-five protagonist uses the original first four learned moves.
+    // An existing progression-only save is upgraded only on entry to a new run;
+    // its level and XP remain untouched. Later learned moves follow the recovered
+    // queue policy rather than overwriting slots.
+    const slots = JSON.parse(nativeRedInitialMoves(id));
+    const initialized = {...run,hero:{...run.hero,moves:slots.map(s=>displayMove(context,s.moveId,s.pp,s.maxPp))},
+      redMovePilot:{moveDigest:context.moves.digest,typeDigest:context.types.digest,weightDigest:context.weights.digest,
+        heroMoveIds:slots.map(s=>s.moveId),heroLearning:{pending:[],deferred:[]},enemyMovesEnabled:true}};
+    verify(initialized,red,context);
+    const base = {...initialized,hero:{...initialized.hero,dungeonLevel:5}};
+    const learned = progressRedPilotLearning(base,initialized.hero,initialized.companionProgress,red,context);
+    return initializeRedEnemySlots({...initialized,hero:learned.hero,redMovePilot:learned.pilot},context);
   }
   function campaignExpeditionView(run) {
     return projectDungeonClientView(run);
   }
   function applyCampaignExpedition(run, command) {
     const requestId = command.requestId;
+    const context = campaignCombatContext(run);
+    if (run.redMovePilot) requireRedMovePilot(run,requireRedCatalog(run.redProgression),context);
     if (command.action === "state")
       return { run, event: { version: 1, kind: "session", requestId, view: campaignExpeditionView(run) } };
     if (command.action === "abandon") {
@@ -4426,7 +4484,7 @@ var rules = (() => {
       const next = { ...run, status: "abandoned", revision: run.revision + 1 };
       return { run: next, event: { version: 1, kind: "abandon", requestId, status: "abandoned", revision: next.revision } };
     }
-    const result = shareStoryExperience(run, stepSkyDungeon(run, command.turn, { rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {} }));
+    const result = shareStoryExperience(run, stepSkyDungeon(run, command.turn, { rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
     return { run: result.run, event: {
       version: 1,
       kind: "turn",
@@ -4453,16 +4511,18 @@ var rules = (() => {
       throw Error("invalid-revisit-identity");
     const prior = withStoryCompanion(main, save.partner);
     const next = beginSkyDungeon({ runId, seed, stageId: stage, pokemon: { individualId: save.id, speciesId: save.hero } }, prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0);
-    return ensureStoryCompanionCombat({ ...next, campaignRevisit: true, totalFloors: stage === "tiny-woods" ? 4 : 6, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
+    const prepared = ensureStoryCompanionCombat({ ...next, campaignRevisit: true, totalFloors: stage === "tiny-woods" ? 4 : 6, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
+    return prior.redMovePilot ? prepareCampaignCombat(prepared,prior) : prepared;
   }
   function finishCampaignRevisit(main, revisit) {
     var _a;
     if (main.redProgression !== revisit.redProgression || revisit.status !== "cleared" || main.hero.individualId !== revisit.hero.individualId || main.hero.speciesId !== revisit.hero.speciesId || revisit.hero.dungeonExperience < main.hero.dungeonExperience)
       throw Error("invalid-revisit-result");
     const { hero } = revisit;
+    if (!!main.redMovePilot !== !!revisit.redMovePilot) throw Error("invalid-revisit-combat-profile");
     const vitals = revisit.storyCompanionVitals;
     const merged = vitals ? growCompanionVitals((_a = main.storyCompanionVitals) != null ? _a : { hp: vitals.maxHp, maxHp: vitals.maxHp }, vitals.maxHp) : main.storyCompanionVitals;
-    return { ...main, ...merged ? { storyCompanionVitals: merged } : {}, revision: main.revision + 1, hero: { ...hero, x: main.hero.x, y: main.hero.y, hp: Math.min(hero.maxHp, main.hero.hp + Math.max(0, hero.maxHp - main.hero.maxHp)), moves: main.hero.moves }, bag: revisit.bag, ...revisit.companionProgress ? { companionProgress: revisit.companionProgress } : {} };
+    return { ...main, ...merged ? { storyCompanionVitals: merged } : {}, revision: main.revision + 1, hero: { ...hero, x: main.hero.x, y: main.hero.y, hp: Math.min(hero.maxHp, main.hero.hp + Math.max(0, hero.maxHp - main.hero.maxHp)), moves: revisit.redMovePilot ? hero.moves.map(move=>({...move,pp:move.maxPp})) : main.hero.moves }, ...revisit.redMovePilot ? {redMovePilot:{...revisit.redMovePilot,companionLearning:revisit.redMovePilot.companionLearning ? {...revisit.redMovePilot.companionLearning,slots:revisit.redMovePilot.companionLearning.slots.map(s=>({...s,pp:s.maxPp}))} : void 0}} : {}, bag: revisit.bag, ...revisit.companionProgress ? { companionProgress: revisit.companionProgress } : {} };
   }
   function normalizeCampaignRevisit(run) {
     const floor = run.floorNumber === run.totalFloors ? withDungeonExitTile(run.floor) : run.floor;
