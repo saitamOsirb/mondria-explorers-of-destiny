@@ -7,6 +7,10 @@ description: Instala, configura, ejecuta y diagnostica Mondria Explorers of Dest
 
 Usa esta guía para instalar o ejecutar este repositorio, configurar su base de datos, solucionar errores de arranque o enseñar a un desarrollador nuevo. Responde en español y proporciona comandos PowerShell listos para copiar. No supongas que la instalación local ya se ejecutó.
 
+## Arranque recomendado (Windows)
+
+Con Go, Node y PostgreSQL instalados, y el rol/base explorers creados, la vía predeterminada es `npm start` desde la raíz. El lanzador `start.ps1` comprueba dependencias, solicita la contraseña sin guardarla, instala pnpm 10 aislado, compila el cliente y ejecuta Go. No requiere Corepack, PATH global de pnpm ni npm install en la raíz. Para reutilizar el cliente compilado, usa `npm run start:fast`. Consulta `/health` y prueba el registro local. Usa los pasos manuales de esta guía solo si falta la base o hay un fallo que diagnosticar.
+
 ## Reglas del agente
 
 - Antes de dar comandos, revisa README.md, go.mod, client/package.json, client/vite.config.ts, server/main.go, server/schema.sql y server/auth.go en la revisión actual. Si cambian versiones, rutas, puertos o variables, prevalece el código actual.
@@ -14,7 +18,7 @@ Usa esta guía para instalar o ejecutar este repositorio, configurar su base de 
 - Mantén Explorers independiente: no requieras Mondria Chronicles, Mondria Games ni Google para registro local. No reutilices bases de otros juegos.
 - No pidas contraseñas en el chat; usa el prompt de psql y Read-Host -AsSecureString localmente. No guardes secretos en Git, archivos de ejemplo, logs o comandos literales. No uses DROP, TRUNCATE, reset de Git, cambios de pg_hba.conf a trust o cambios de firewall como solución automática.
 - Entrega el flujo completo en una respuesta, con puntos de comprobación, sin pedir confirmaciones repetidas. Si solo puedes leer el repositorio remoto, distingue instrucciones de acciones realmente ejecutadas.
-- No asumas que Go carga .env: la versión actual lee variables del proceso mediante os.Getenv. No inventes scripts de pnpm en la raíz.
+- No asumas que Go carga .env: la versión actual lee variables del proceso mediante os.Getenv. Usa los scripts existentes de package.json raíz para el arranque; las dependencias del cliente siguen en client.
 
 ## 1. Comprobar herramientas y obtener el código
 
@@ -26,7 +30,7 @@ pnpm --version
 Get-Service *postgres* | Format-Table Name, Status
 ```
 
-Para herramientas faltantes: instala Git, Go y Node mediante winget (Git.Git, GoLang.Go, OpenJS.NodeJS.LTS), verificando después versiones contra go.mod y el Dockerfile. En la revisión de referencia se usan Go 1.27.5, Node 24 y pnpm 10. Si falta pnpm, usa npm install -g pnpm@10 con Node instalado. Si Go instalado es anterior, comprueba GOTOOLCHAIN con go env GOTOOLCHAIN y el error real antes de sugerir una actualización. No afirmes que una versión está disponible sin verificarlo.
+Para herramientas faltantes: instala Git, Go y Node mediante winget (Git.Git, GoLang.Go, OpenJS.NodeJS.LTS), verificando después versiones contra go.mod y el Dockerfile. En la revisión de referencia se usan Go 1.27.5, Node 24 y pnpm 10. Si falta pnpm o aparece MODULE_NOT_FOUND de corepack/dist/pnpm.js o EEXIST de pnpm.cmd, usa npm start: instala una copia aislada sin tocar los shims globales. Para diagnóstico manual usa la ruta explícita $env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd. Si Go instalado es anterior, comprueba GOTOOLCHAIN con go env GOTOOLCHAIN y el error real antes de sugerir una actualización. No afirmes que una versión está disponible sin verificarlo.
 
 ```powershell
 cd "$HOME\OneDrive\Escritorio\developer"
@@ -101,7 +105,7 @@ pnpm --dir client build
 Test-Path client/dist/index.html
 ```
 
-Detente ante cualquier código de salida distinto de cero; no arranques un build obsoleto. No instales pnpm en la raíz: no hay package.json raíz en la revisión de referencia.
+Detente ante cualquier código de salida distinto de cero; no arranques un build obsoleto. No instales dependencias en la raíz: package.json raíz solo contiene scripts de arranque.
 
 ## 4. Servidor Go (terminal 1, raíz)
 
