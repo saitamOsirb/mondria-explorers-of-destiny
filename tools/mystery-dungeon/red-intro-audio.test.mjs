@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtemp,writeFile,rm} from "node:fs/promises";
+import {mkdtemp,mkdir,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {wavSongId,wavRange,indexIntroAudio,INTRO_AUDIO} from "./red-intro-audio.mjs";
@@ -62,5 +62,27 @@ test("Mt. Steel song 120 is discoverable as WAV and WebM; explicit requests are 
   const ids=new Set([120,999]);
   assert.deepEqual([...((await indexIntroAudio(dir,{requireIntro:false,ids})).keys())].sort((a,b)=>a-b),[120,999]);
   assert.deepEqual([...((await indexWebmAudio(dir,{ids})).keys())].sort((a,b)=>a-b),[120,999]);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("exporter finds nested numeric WAV/WebM sources without guessing titles",async()=>{
+ const {indexWebmAudio}=await import("./red-intro-audio.mjs");
+ const dir=await mkdtemp(join(tmpdir(),"mondria-nested-audio-"));
+ try{
+  const wav=Buffer.alloc(44);wav.write("RIFF",0);wav.write("WAVE",8);
+  const webm=Buffer.alloc(64);webm.writeUInt32BE(0x1a45dfa3);
+  const nested=join(dir,"export","songs");await mkdir(nested,{recursive:true});
+  await writeFile(join(nested,"120 - 0120.wav"),wav);
+  await writeFile(join(nested,"120 - 0120.webm"),webm);
+  await writeFile(join(nested,"120 - 0121.wav"),"invalid");
+  await writeFile(join(nested,"Mt Steel.webm"),"invalid");
+  await writeFile(join(nested,"12.webm"),"invalid unrelated");
+  const ids=new Set([120]);
+  assert.equal((await indexIntroAudio(dir,{requireIntro:false,ids})).size,0);
+  assert.equal((await indexWebmAudio(dir,{ids,depth:0})).size,0);
+  assert.equal((await indexIntroAudio(dir,{requireIntro:false,ids,depth:2})).get(120).path,join(nested,"120 - 0120.wav"));
+  assert.equal((await indexWebmAudio(dir,{ids,depth:2})).get(120).path,join(nested,"120 - 0120.webm"));
+  await writeFile(join(dir,"0120.webm"),webm);
+  await assert.rejects(indexWebmAudio(dir,{ids,depth:2}),/Duplicate WebM/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });

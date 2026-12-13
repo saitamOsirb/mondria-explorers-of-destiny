@@ -11,21 +11,36 @@ export const INTRO_AUDIO = Object.freeze({
 const IDS=new Set(Object.values(INTRO_AUDIO));
 import {DUNGEON_CUES} from "./red-tiny-woods-combat.mjs";
 export const SCENE_AUDIO_IDS=new Set([...IDS,1,10,14,101,103,120,125,450,457,463,465,466,468,469,470,482,503,505,...Object.values(DUNGEON_CUES)]);
-export function wavSongId(name){
-  const match=/^(\d{1,4})(?:\s*-\s*(\d{1,4}))?\.wav$/i.exec(name);
-  if(!match)return null;
+function numberedSongId(name,extension){
+  const match=/^(\d{1,4})(?:\s*-\s*(\d{1,4}))?\.(wav|webm)$/i.exec(name);
+  if(!match||match[3].toLowerCase()!==extension)return null;
   const id=Number(match[1]);
   return match[2]!==undefined&&Number(match[2])!==id?null:id;
 }
-export async function indexIntroAudio(folder,{requireIntro=true,ids=SCENE_AUDIO_IDS}={}){
-  const root=resolve(folder), entries=await readdir(root,{withFileTypes:true});
+export const wavSongId=name=>numberedSongId(name,"wav");
+// Bounded traversal of an explicitly selected local source only. Do not follow
+// symlinks or search unrelated directories on the owner machine.
+async function* numberedAudioFiles(folder,depth){
+  if(!Number.isInteger(depth)||depth<0||depth>3)throw Error("Invalid audio search depth");
+  const queue=[{root:resolve(folder),level:0}];let visited=0;
+  while(queue.length){
+    const {root,level}=queue.shift();
+    if(++visited>128)throw Error("Audio source contains too many directories; select a more specific --audio folder");
+    for(const entry of await readdir(root,{withFileTypes:true})){
+      const path=join(root,entry.name);
+      if(entry.isFile())yield {name:entry.name,path};
+      else if(level<depth&&entry.isDirectory()&&!entry.isSymbolicLink())queue.push({root:path,level:level+1});
+    }
+  }
+}
+export async function indexIntroAudio(folder,{requireIntro=true,ids=SCENE_AUDIO_IDS,depth=0}={}){
+  const root=resolve(folder);
   const files=new Map();
-  for(const entry of entries){
-    if(!entry.isFile())continue;
+  for await(const entry of numberedAudioFiles(root,depth)){
     const id=wavSongId(entry.name);
     if(!ids.has(id))continue;
     if(files.has(id))throw Error("Duplicate WAV for original song "+id);
-    const path=join(root,entry.name),handle=await open(path,"r");
+    const path=entry.path,handle=await open(path,"r");
     try{
       const header=Buffer.alloc(12);
       const {bytesRead}=await handle.read(header,0,12,0);
@@ -62,12 +77,10 @@ export function serveIntroWav(req,res,file){
   res.on("close",()=>stream.destroy());
 }
 
-export async function indexWebmAudio(folder,{ids=SCENE_AUDIO_IDS}={}){
+export async function indexWebmAudio(folder,{ids=SCENE_AUDIO_IDS,depth=0}={}){
  const root=resolve(folder),files=new Map();
- for(const entry of await readdir(root,{withFileTypes:true})){
-  if(!entry.isFile())continue;
-  const match=/^(\d{1,4})\.webm$/i.exec(entry.name);if(!match)continue;
-  const id=Number(match[1]);if(!SCENE_AUDIO_IDS.has(id))continue;
+ for await(const entry of numberedAudioFiles(root,depth)){
+  const id=numberedSongId(entry.name,"webm");if(!ids.has(id))continue;
   if(files.has(id))throw Error("Duplicate WebM "+id);
   const path=join(root,entry.name),handle=await open(path,"r");
   try{const header=Buffer.alloc(4);const {bytesRead}=await handle.read(header,0,4,0);const {size}=await handle.stat();

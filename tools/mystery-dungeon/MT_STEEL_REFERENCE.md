@@ -41,3 +41,15 @@ falta PMDO; Idle es una pose estática derivada, no animación certificada.
   filtraban por una lista que omitía el ID 120, aunque el reparador lo pedía.
   Se corrige el catálogo y se permite indexar exactamente los IDs solicitados.
   La presencia del WAV original en el equipo todavía debe confirmarse.
+
+## Tercera ejecución local: diagnóstico de pista 120
+Cuatro pruebas del índice pasaron, pero la quinta detectó que indexWebmAudio
+seguía usando SCENE_AUDIO_IDS en vez del parámetro ids. Se corrige esa
+condición y se añade búsqueda acotada de dos niveles en las carpetas de
+audio conocidas, con diagnóstico de rutas y de IDs encontrados. Se aceptan
+nombres numéricos exactos también en WebM (120.webm, 120 - 0120.webm).
+No se interpreta un título ni se asume que existe la fuente original.
+Si la pista falta, puede extraerse de la ROM local con agbplay
+(https://github.com/ipatix/agbplay/releases): abrir B24P, seleccionar
+song 120, exportar WAV, guardar como 120.wav en la carpeta de audio local.
+El proyecto no descarga música ni instala sustitutos.

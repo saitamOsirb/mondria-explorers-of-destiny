@@ -22,7 +22,10 @@ try{
  }
  if(ids.length){
   const sound=await exportAwakeningAudio({ids,audio:await resolvePmdAudioFolder(arg("--audio",process.env.MONDRIA_PMD_AUDIO)),webmFolder:arg("--audio-webm",process.env.MONDRIA_PMD_AUDIO_WEBM||join(here,"local-rom-assets/intro-audio-webm")),stage,put,ffmpeg:arg("--ffmpeg","ffmpeg"),legacy:args.includes("--mp3-fallback")});
-  if(sound.missing.length)throw Error("Missing original audio IDs: "+sound.missing.join(", ")+". Supply --audio with the numbered WAV folder or --audio-webm with numbered WebM files.");
+  if(sound.missing.length){
+   console.error(JSON.stringify({missingOriginalIds:sound.missing,checkedSources:sound.checkedSources,searchDepth:2},null,2));
+   throw Error("Missing original audio IDs: "+sound.missing.join(", ")+". No exact numbered source was found. Export the missing song from your own GBA ROM (e.g. 120.wav for Mt. Steel), then use --audio <folder>. No replacement music was installed.");
+  }
   Object.assign(quiz.audioFormats,sound.audioFormats);
  }
  await put("quiz.json",Buffer.from(JSON.stringify(quiz)));

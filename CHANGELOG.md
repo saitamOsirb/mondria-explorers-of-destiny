@@ -1,3 +1,9 @@
+## 2026-12-13 — Corrección y diagnóstico del índice WebM
+
+- Respeta los IDs solicitados también en WebM, incluidos nombres numéricos dobles, y evita validar archivos ajenos a la solicitud.
+- Busca fuentes numéricas en subcarpetas acotadas de las carpetas de exportación; informa rutas consultadas y pistas ausentes. No introduce música de reemplazo.
+- Regresión adicional para carpetas anidadas y duplicados.
+
 ## 2026-12-13 — Corrige descubrimiento de audio 120
 
 - Ambos índices locales WAV/WebM aceptan Monte Acero (ID 120).
