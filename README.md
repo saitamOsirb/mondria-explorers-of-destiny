@@ -76,7 +76,7 @@ El punto de entrada es `go run ./server/src` desde la raíz. El servidor está o
 - `config`: lectura de configuración del servidor.
 - `protocol`: mensajes y validaciones compartidas.
 
-Las pruebas no se mezclan con el código productivo: `server/test/unit/` replica los contextos y `server/test/integration/app/` contiene las pruebas HTTP/WebSocket/PostgreSQL. Usa `go test ./server/test/unit/...` para las unitarias y `go test ./server/test/...` para todas. Las pruebas importan los paquetes de `server/src/` como consumidores externos. Los assets embebidos están junto al paquete propietario. El esquema y las reglas no cambian en esta reorganización. `server/.env` sigue siendo privado y separado de `client/.env`.
+Las pruebas no se mezclan con el código productivo: `server/test/unit/` replica los contextos y `server/test/integration/app/` contiene las pruebas HTTP/WebSocket/PostgreSQL. Usa `go test ./server/test/unit/...` para las unitarias y `go test ./server/test/...` para todas las pruebas Go. Las pruebas importan los paquetes de `server/src/` como consumidores externos. Los assets embebidos están junto al paquete propietario. El esquema y las reglas no cambian en esta reorganización. `server/.env` sigue siendo privado y separado de `client/.env`.
 
 ## Despliegue y pruebas
 
@@ -95,13 +95,13 @@ Las cuentas locales y de Google creadas aquí pertenecen a Explorers. Las sesion
 Para reconocer una cookie compartida válida al iniciar sesión, configura `MONDRIA_PLATFORM_INTERNAL_URL` con la URL HTTPS de Platform o su dirección local HTTP. Explorers valida la identidad y emite su propia sesión. Para recuperar partidas antiguas debes importar las dos tablas de campaña en la base dedicada y acceder con la identidad original. Registrar un nombre igual o usar Google directamente crea una identidad independiente. El servidor no copia credenciales entre juegos.
 ## Pruebas históricas de Explorers
 
-Las pruebas de `tests/compat/test` conservan referencias históricas de las reglas propias de Explorers. Sus módulos de apoyo se encuentran en `tests/compat/src` y se usan únicamente en esta suite. Las pruebas del servidor Go se ejecutan con `go test ./...`.
+La suite `server/test/compat/` conserva el motor histórico TypeScript y sus pruebas de referencia: combate, movimientos, IA, rescates, progresión, plaza, cooperativo y persistencia. Sus módulos de `src/`, migraciones SQL y fixtures pertenecen exclusivamente a esa suite; no son un segundo servidor ni migraciones de producción. Las pruebas históricas prueban principalmente esa implementación de referencia, no certifican por sí solas la paridad del backend Go. Se conservan para orientar la migración y evitar perder casos conocidos de Pokémon Mystery Dungeon: Red Rescue Team. No se instalan ni se cargan al ejecutar `npm start` ni se incluyen en la distribución del servidor. No existe una carpeta de pruebas versionada en la raíz. Las pruebas nativas Go se ejecutan con `go test ./server/test/...`.
 
-Con Node 24 y pnpm 10, ejecuta desde la raíz
+Con Node 24 y pnpm 10, ejecuta desde la raíz. Si el pnpm global está dañado en Windows, usa la copia aislada de `npm start` (`$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd`) en lugar de pnpm. Para los catálogos ROM opcionales, usa rutas absolutas.
 
 ```sh
-pnpm --dir tests/compat install --frozen-lockfile
-pnpm --dir tests/compat test
+pnpm --dir server/test/compat install --frozen-lockfile
+pnpm --dir server/test/compat test
 ```
 
 Usa una base desechable en `DUNGEON_TEST_DATABASE_URL` para las pruebas SQL. Las pruebas que requieren catálogos locales se omiten cuando faltan sus archivos. El flujo de GitHub Actions crea su propia base PostgreSQL temporal.

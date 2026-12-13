@@ -10,7 +10,7 @@ FROM golang:1.27.5 AS backend
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
-COPY server/ server/
+COPY server/src/ server/src/
 RUN CGO_ENABLED=0 go build -o /explorers ./server/src
 
 FROM gcr.io/distroless/static-debian12:nonroot

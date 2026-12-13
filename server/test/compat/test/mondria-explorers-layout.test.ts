@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
-const server = new URL("../../../server/", import.meta.url);
+const server = new URL("../../../", import.meta.url);
 const src = new URL("src/", server);
 const tests = new URL("test/", server);
 
@@ -24,13 +24,14 @@ test("Explorers separates production source and tests by context", () => {
       if (item.isDirectory()) count += inspect(new URL(item.name + "/", dir), testOnly);
       else if (item.name.endsWith(".go")) {
         assert.equal(item.name.endsWith("_test.go"), testOnly, item.name);
-        assert.doesNotMatch(readFileSync(new URL(item.name, dir), "utf8"), /tests\/compat|mondria-chronicles\//);
+        assert.doesNotMatch(readFileSync(new URL(item.name, dir), "utf8"), /(?:tests\/compat|server\/test\/compat)|mondria-chronicles\//);
         count++;
       }
     }
     return count;
   }
   assert.ok(inspect(src, false) > 0);
+  assert.ok(readdirSync(new URL("compat/", tests)).includes("package.json"));
   assert.ok(inspect(new URL("unit/", tests), true) > 0);
   assert.ok(inspect(new URL("integration/", tests), true) > 0);
 });

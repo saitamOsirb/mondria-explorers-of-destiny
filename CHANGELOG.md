@@ -1,3 +1,9 @@
+## 2026-12-13 — Pruebas históricas integradas en la estructura del servidor
+
+- Se traslada la suite TypeScript de referencia, con sus fixtures, migraciones y pruebas, desde `tests/compat/` a `server/test/compat/`, sin eliminar sus casos históricos.
+- Se actualizan CI, documentación y prueba de arquitectura. La distribución del backend copia únicamente `server/src/` y excluye `server/test/`.
+- Se elimina la carpeta de pruebas versionada en la raíz; el arranque local no cambia.
+
 ## 2026-12-13 — Separacion de codigo fuente y pruebas Go
 
 - Todo el codigo del servidor vive en `server/src/`; las pruebas se separan en `server/test/unit/` y `server/test/integration/`, manteniendo los contextos.

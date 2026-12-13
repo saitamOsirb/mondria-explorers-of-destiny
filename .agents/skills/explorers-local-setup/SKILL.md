@@ -175,11 +175,11 @@ El codigo productivo vive exclusivamente en server/src; los tests unitarios y de
 
 ```powershell
 go test ./server/test/...
-pnpm --dir tests/compat install --frozen-lockfile
-pnpm --dir tests/compat test
+pnpm --dir server/test/compat install --frozen-lockfile
+pnpm --dir server/test/compat test
 ```
 
-Usa EXPLORERS_TEST_DATABASE_URL y DUNGEON_TEST_DATABASE_URL solo con bases de prueba desechables, nunca la base de juego. Algunas pruebas históricas necesitan catálogos locales. No exijas ROM ni extracción de assets para el primer arranque salvo que el código o un error real lo requiera.
+Usa EXPLORERS_TEST_DATABASE_URL y DUNGEON_TEST_DATABASE_URL solo con bases de prueba desechables, nunca la base de juego. La suite histórica TypeScript en server/test/compat es independiente del arranque y no sustituye las pruebas Go. Algunas pruebas históricas necesitan catálogos locales; usa rutas absolutas. No exijas ROM ni extracción de assets para el primer arranque salvo que el código o un error real lo requiera.
 
 - connection refused / timeout: estado del servicio, puerto, Test-NetConnection y psql.
 - password authentication failed (28P01): usuario, contraseña local, PGPASSWORD y conexión psql; no relajes autenticación.
