@@ -35,6 +35,39 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  [data-account-refuge] .refuge-night{position:absolute;inset:0;background:#0c1731;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s}
  [data-account-refuge][data-resting="true"] .refuge-night{opacity:.8}
  @media(max-width:650px){[data-account-refuge] .refuge-label{font-size:11px}[data-account-refuge] .refuge-hint{font-size:10px;max-width:38vw}[data-account-refuge] .refuge-pad{grid-template-columns:repeat(3,34px)}[data-account-refuge] .refuge-pad button{min-height:34px}}
+ /* Use the illustrated expedition buttons, applied synchronously with this view. */
+ [data-account-refuge] .refuge-top{justify-content:flex-end;gap:8px;flex-wrap:wrap}
+ [data-account-refuge] .refuge-label{margin-right:auto}
+ [data-account-refuge] .refuge-top>button.rpg-advance,
+ [data-account-refuge] .refuge-bottom>button.rpg-advance,
+ [data-account-refuge] .refuge-pad>button.rpg-advance{
+  box-sizing:border-box;appearance:none;pointer-events:auto;cursor:pointer;
+  color:#fff5d8;font-family:inherit;font-weight:700;text-shadow:0 2px #073944;
+  background:#153f49;border:1px solid #d6af66;border-radius:0;box-shadow:none;
+  border-image-source:url('/ui/mystery-dungeon/expedition/button-teal.webp');
+  border-image-slice:60 88 fill;border-image-width:15px 22px;border-image-repeat:stretch;
+ }
+ [data-account-refuge] .refuge-top>button.rpg-advance,
+ [data-account-refuge] .refuge-bottom>button.rpg-advance{min-height:42px;padding:8px 26px;font-size:13px;line-height:1.25;white-space:normal}
+ [data-account-refuge] .refuge-bottom>button.rpg-advance:not(:disabled){
+  border-image-source:url('/ui/mystery-dungeon/expedition/button-gold.webp');
+  border-image-slice:60 124 fill;border-image-width:15px 31px;
+  background:#946130;color:#fff5d8;text-shadow:0 2px #5d321d;padding-inline:34px;
+ }
+ [data-account-refuge] .refuge-pad>button.rpg-advance{border-image-width:10px 10px;padding:0;font-size:19px;line-height:1;min-width:0}
+ [data-account-refuge] :is(.refuge-top,.refuge-bottom,.refuge-pad)>button.rpg-advance:not(:disabled):hover,
+ [data-account-refuge] :is(.refuge-top,.refuge-bottom,.refuge-pad)>button.rpg-advance:not(:disabled):active{filter:brightness(1.15)}
+ [data-account-refuge] :is(.refuge-top,.refuge-bottom,.refuge-pad)>button.rpg-advance:focus-visible{outline:2px dashed #f8d98b;outline-offset:2px}
+ [data-account-refuge] .refuge-bottom>button.rpg-advance:disabled{opacity:.7;cursor:default}
+ @media(max-width:650px){
+  [data-account-refuge] .refuge-top{gap:5px;justify-content:flex-start}
+  [data-account-refuge] .refuge-label{flex-basis:100%;max-width:100%;margin-right:0}
+  [data-account-refuge] .refuge-top>button.rpg-advance,[data-account-refuge] .refuge-bottom>button.rpg-advance{min-height:36px;font-size:11px;padding:6px 16px;border-image-width:12px 13px}
+  [data-account-refuge] .refuge-bottom>button.rpg-advance:not(:disabled){padding-inline:18px;border-image-width:12px 17px}
+  [data-account-refuge] .refuge-bottom{flex-wrap:wrap;gap:6px}
+  [data-account-refuge] .refuge-hint{max-width:calc(100% - 120px)}
+ }
+
  `;
  const canvas=doc.createElement("canvas"),ctx=canvas.getContext("2d");
  const top=doc.createElement("div");top.className="refuge-top";

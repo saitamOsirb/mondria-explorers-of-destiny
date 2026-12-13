@@ -1,3 +1,8 @@
+## 2026-12-13 — Reutilizar los botones ilustrados del tablón en el refugio
+
+- La vista monta sincrónicamente su skin local con los mismos WebP y cortes nine-slice del tablón: turquesa para navegación y dorado para interacción disponible. Se agrupan los accesos y se mantienen controles táctiles y foco. Se retira la regla externa anterior que no resolvió el reporte visual.
+- Solo cambia el literal CSS de la vista; geometría del escenario, canvas, cámara, DOM y lógica intactos. Comprobación aislada con Chromium en cinco tamaños: 1920×1080, 1280×720, 390×844, 360×640 y 844×390; geometría de sección/canvas sin cambios, ocho botones dentro de límites y estilos calculados correctos. La prueba no carga los WebP reales ni ejecuta la campaña; validación visual local pendiente.
+
 ## 2026-12-13 — Aplicar únicamente la skin de botones al refugio
 
 - Los controles grises del refugio reutilizan el atlas WebP del gremio mediante selectores CSS exclusivos de sus botones. Sin cambios en TypeScript, estructura DOM, cámara, canvas, contenedor del escenario, eventos de entrada ni servidor. Comprobación visual en la campaña local pendiente.
