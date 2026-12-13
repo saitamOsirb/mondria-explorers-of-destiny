@@ -66,6 +66,20 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	engine=expedition.New()
 	request("expedition","state",nil)
 	if pp()!=float64(21){t.Fatal("PP lost after restore")}
+	// Disable both companion techniques through the actual authenticated
+	// command path, then verify the AI never emits a special-move event.
+	beforeTurn:=run["turn"]
+	for _,id:=range []int{154,217}{
+		cmd:=map[string]any{"type":"companion-move-enabled","moveId":id,"enabled":false,"expectedRevision":run["revision"]}
+		if request("expedition","turn",cmd)["accepted"]!=true||run["turn"]!=beforeTurn{t.Fatal("AI setting consumed a turn")}
+		if request("expedition","turn",cmd)["accepted"]!=false{t.Fatal("stale AI setting accepted")}
+	}
+	event=request("expedition","turn",map[string]any{"type":"wait","expectedRevision":run["revision"]})
+	if event["accepted"]!=true{t.Fatal("wait rejected")}
+	for _,e:=range event["events"].([]any){if e.(map[string]any)["type"]=="companion-move"{t.Fatal("disabled move used by AI")}}
+	engine=expedition.New()
+	memberView:=request("expedition","state",nil)["view"].(map[string]any)["moveLearning"].([]any)[1].(map[string]any)
+	for _,slot:=range memberView["slots"].([]any){if slot.(map[string]any)["enabled"]!=false{t.Fatal("AI setting lost")}}
 	// Persisted synthetic learning offer: exercise the actual command and
 	// projection path, independently from automatic level-up queue generation.
 	hero=run["hero"].(map[string]any)
