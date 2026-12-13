@@ -165,7 +165,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
    case "route":if(!save.teamName)show(save.partnerName,t("Antes de partir, pongamos un nombre a nuestro equipo.","Before we leave, let’s name our team.","Antes de partir, vamos dar um nome à nossa equipe."),true);else options.onExpeditions();break;
   }
  }
- const key=(e:KeyboardEvent)=>{if(e.altKey||e.ctrlKey||e.metaKey||!active||!doc.hasFocus())return;audio.resume();const k=e.key.toLowerCase();if(!dialog.hidden){if(k==="escape"&&name!==doc.activeElement){e.preventDefault();hide();}return;}if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return;}if((k==="enter"||k==="z"||k===" ")&&!e.repeat&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();action();}};
+ const key=(e:KeyboardEvent)=>{if(e.altKey||e.ctrlKey||e.metaKey||!active||!doc.hasFocus()||doc.querySelector("dialog[open]")){keys.clear();return;}audio.resume();const k=e.key.toLowerCase();if(!dialog.hidden){if(k==="escape"&&name!==doc.activeElement){e.preventDefault();hide();}return;}if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return;}if((k==="enter"||k==="z"||k===" ")&&!e.repeat&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();action();}};
  const keyup=(e:KeyboardEvent)=>keys.delete(e.key.toLowerCase());const blur=()=>keys.clear();
  win.addEventListener("keydown",key);win.addEventListener("keyup",keyup);win.addEventListener("blur",blur);
  section.addEventListener("pointerdown",()=>audio.resume());
@@ -173,10 +173,11 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   if(!active)return;
   const gamepad=doc.hasFocus()?activeGamepad(win):null;
   const down=!!gamepad?.buttons[0]?.pressed, cancel=!!gamepad?.buttons[1]?.pressed;
-  if(down&&!pressed){if(!dialog.hidden){if(!name.hidden&&doc.activeElement!==name)submitName();else if(name.hidden)hide();}else action();}
-  if(cancel&&!backPressed&&!dialog.hidden)hide();
+  const modalOpen=!!doc.querySelector("dialog[open]");if(modalOpen)keys.clear();
+  if(!modalOpen&&down&&!pressed){if(!dialog.hidden){if(!name.hidden&&doc.activeElement!==name)submitName();else if(name.hidden)hide();}else action();}
+  if(!modalOpen&&cancel&&!backPressed&&!dialog.hidden)hide();
   pressed=down;backPressed=cancel;
-  if(now-lastMove>=STEP_MS&&dialog.hidden&&!resting){const has=(...a:string[])=>a.some(k=>keys.has(k));let dx=0,dy=0;
+  if(!modalOpen&&now-lastMove>=STEP_MS&&dialog.hidden&&!resting){const has=(...a:string[])=>a.some(k=>keys.has(k));let dx=0,dy=0;
    if(has("arrowup","w")||gamepad?.buttons[12]?.pressed||(gamepad?.axes[1]??0)<-.55)dy=-1;
    else if(has("arrowdown","s")||gamepad?.buttons[13]?.pressed||(gamepad?.axes[1]??0)>.55)dy=1;
    else if(has("arrowleft","a")||gamepad?.buttons[14]?.pressed||(gamepad?.axes[0]??0)<-.55)dx=-1;

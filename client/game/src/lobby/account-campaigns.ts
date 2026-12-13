@@ -182,7 +182,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   const dialog=document.createElement("dialog");dialog.className="explorers-rpg-window";dialog.dataset.firstDestination="true";
   const title=document.createElement("h2");title.className="rpg-title";title.textContent=tr("Mazmorras","Dungeons","Masmorras");
   const choices=document.createElement("div");choices.className="rpg-choices";
-  const close=()=>{unbind();dialog.close();dialog.remove();};
+  const close=()=>{unbind();dialog.close();dialog.remove();root.querySelector<HTMLElement>('[data-account-refuge]')?.focus({preventScroll:true});};
   const cave=button(tr("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"),()=>{close();showThunderwaveArrival();});
   const back=button(tr("Volver","Back","Voltar"),close);
   choices.append(cave,back);dialog.append(title,choices);root.append(dialog);
