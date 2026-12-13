@@ -131,6 +131,7 @@ kbd{font:700 14px system-ui;padding:5px 8px;min-width:28px;text-align:center;bac
 </main>
 <script type="module">
 import {portraitFrame} from "./pmd-portrait.mjs";
+import {awakeningFrame,supportsAwakeningTimeline,AWAKENING_CUES} from "../../dungeon-runtime/awakening-timeline.mjs";
 import {SPECIES,newIntroState,resumeIntroState,introView,advanceIntroState,createIntroHistory,gamepadLabels,gamepadActions,fitIntroViewport,fitIntroBackdrop} from "./model.mjs";
 const el=id=>document.getElementById(id),text=el("text"),status=el("status"),choices=el("choices"),portraits=el("portraits"),screen=el("screen");
 import {LOCALES,localizeQuiz,withBuiltinDialoguePacks} from "./i18n.mjs";
@@ -426,11 +427,17 @@ const wakeMusic=quiz.wakeMusic?makeAudio(quiz.wakeMusic,true):null;
 const troubleMusic=quiz.troubleMusic?makeAudio(quiz.troubleMusic,true):null;
 let music=introMusic;
 const effects=Object.fromEntries(["navigate","confirm","back","text"].filter(k=>tracks[k]).map(k=>[k,makeAudio(tracks[k])]));
+const sceneEffects=Object.fromEntries(AWAKENING_CUES.filter(id=>quiz.audioFormats?.[id]?.length).map(id=>[id,makeAudio(id)]));
+function sceneCue(id){
+ const a=sceneEffects[id];if(!a||!activated||muted)return;
+ a.volume=Number(effectsVolume.value)/100;try{a.currentTime=0;}catch{}
+ a.play().catch(()=>{localizedStatus("audio-status","audioBlocked");});
+}
 let muted=false,activated=true,musicWanted=false,musicPending=false,lastMenuCue=-Infinity,lastTextCue=-Infinity;
 localizedStatus("audio-status",Object.keys(quiz.audioFormats??{}).length?"audioReady":"audioMissing");
 function volumes(){
  for(const track of [introMusic,wakeMusic,troubleMusic])if(track)track.volume=muted?0:Number(musicVolume.value)/100;
- for(const a of Object.values(effects))a.volume=muted?0:Number(effectsVolume.value)/100;
+ for(const a of [...Object.values(effects),...Object.values(sceneEffects)])a.volume=muted?0:Number(effectsVolume.value)/100;
  el("music-value").textContent=musicVolume.value+"%";el("effects-value").textContent=effectsVolume.value+"%";
  el("audio-toggle").textContent=awakeningText(muted?"unmute":"mute");
 }
@@ -459,7 +466,7 @@ function cue(name){
  try{a.currentTime=0;}catch{}a.play().catch(()=>{localizedStatus("audio-status","audioBlocked");});
 }
 document.addEventListener("pointerdown",activateAudio,{capture:true});
-window.addEventListener("pagehide",()=>{musicWanted=false;for(const a of [introMusic,wakeMusic,troubleMusic,...Object.values(effects)])a?.pause();});
+window.addEventListener("pagehide",()=>{musicWanted=false;for(const a of [introMusic,wakeMusic,troubleMusic,...Object.values(effects),...Object.values(sceneEffects)])a?.pause();});
 document.addEventListener("keydown",activateAudio,{capture:true});
 el("audio-toggle").addEventListener("click",toggleAudio);
 volumes();
@@ -521,7 +528,8 @@ const observer=new ResizeObserver(fit);observer.observe(stage);observer.observe(
 window.addEventListener("resize",fit);
 fit();
 let nav,view,selected=0,activePad=null,padHeld=new Set(),padIndex=null;
-let arrivalStart=null,arrivalKey=null,actors=[];
+let sceneStart=0,sceneKey=null,actors=[],playedSceneCues=new Set(),introSent=false;
+let arrivalStart=null,arrivalKey=null; // compatibility for older local quiz packages
 const actorImages=new Map();
 let sceneRenderer=null,rendererGeneration=0;
 const rendererSelect=el("renderer"),nativeHost=el("native-scene");
@@ -551,54 +559,65 @@ function choose(i,focus=false,sound=true){
 }
 function renderActors(){
  const layer=el("actors");layer.replaceChildren();actors=[];
- if(view.mode!=="wake-woods"){arrivalStart=null;arrivalKey=null;text.style.visibility="visible";portraits.style.visibility="visible";el("confirm").disabled=Boolean(view.finished);return;}
- const key=nav.state.sceneIndex;
+ const waking=view.mode.startsWith("wake-"),key=waking?(view.finished?"exit":nav.state.sceneIndex):null;
+ if(key!==sceneKey){sceneKey=key;sceneStart=performance.now();playedSceneCues.clear();for(const audio of Object.values(sceneEffects))audio.pause();}
+ if(view.mode!=="wake-woods"){arrivalStart=null;arrivalKey=null;updateAwakening(performance.now());return;}
  if(view.arrival&&arrivalKey!==key){arrivalKey=key;arrivalStart=performance.now();}
  if(!view.arrival){arrivalKey=null;arrivalStart=null;}
  const roles=[["hero",nav.state.result.species],["partner",nav.state.partner]];
  if(view.butterfree)roles.push(["butterfree",12]);
+ function imageFor(url){if(!actorImages.has(url)){const image=new Image();image.src=url;actorImages.set(url,image);}return actorImages.get(url);}
  for(const [role,id] of roles){
   const sprite=quiz.wakeSprites[id],at=quiz.wakeActors[role];
   if(!sprite){status.textContent+=" · Sprite local ausente: "+(SPECIES[id]?.[0]??"Butterfree");continue;}
-  const actor=document.createElement("span");
+  const actor=document.createElement("span"),idleUrl="./awakening-sprite/"+id+".webp";
+  const walk=quiz.walkSprites?.[id],walkUrl="./tiny-woods-walk/"+id+".webp";
   const row=view.butterfree&&role!=="butterfree"?4:at.row;
-  Object.assign(actor.style,{width:sprite.width/quiz.wakeArt.fullWidth*100+"%",height:sprite.height/quiz.wakeArt.fullHeight*100+"%",
-   backgroundImage:"url(./awakening-sprite/"+id+".webp)",
-   backgroundSize:sprite.sheetWidth/sprite.width*100+"% "+sprite.sheetHeight/sprite.height*100+"%"});
-  layer.append(actor);if(!actorImages.has(id)){const image=new Image();image.src="./awakening-sprite/"+id+".webp";actorImages.set(id,image);}actors.push({actor,role,sprite,at,row,image:actorImages.get(id),frame:0,facing:row});
+  layer.append(actor);actors.push({actor,role,sprite,at,row,image:imageFor(idleUrl),idle:sprite,idleUrl,
+   idleImage:imageFor(idleUrl),walk,walkUrl,walkImage:walk?imageFor(walkUrl):null,frame:0,facing:row});
  }
- animateActors(performance.now());
+ updateAwakening(performance.now());
 }
-function animateActors(now){
- const path=quiz.butterfreePath;
- let arriving=false;
+function updateAwakening(now){
+ if(!view?.mode.startsWith("wake-")){
+  text.style.visibility="visible";portraits.style.visibility="visible";el("confirm").disabled=false;return;
+ }
+ const supported=supportsAwakeningTimeline(quiz);
+ const state=awakeningFrame(quiz,nav.state.sceneIndex,Math.max(0,now-sceneStart),view.finished);
+ let blocked=state.blocked;
+ for(const e of state.cues)if(!playedSceneCues.has(e.key)){playedSceneCues.add(e.key);sceneCue(e.id);}
  for(const entry of actors){
-  const {actor,role,sprite,at,row}=entry;
-  let x=at.x,y=at.y,facing=row;
-  if(role==="butterfree"&&arrivalStart!==null){
-   // Original waypoints, preview speed (not GBA native timing).
-   let remaining=(now-arrivalStart)*.065;
-   for(let i=1;i<path.length;i++){
-    const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
-    if(remaining<length){
-     x=a.x+dx*remaining/length;y=a.y+dy*remaining/length;
-     facing=(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8;
-     arriving=true;break;
-    }
-    remaining-=length;
-   }
+  const {actor,role,at,row}=entry;
+  let pos=state.actors[role]??{...at,row,walking:false};
+  if(!supported&&role==="butterfree"&&arrivalStart!==null){
+   // Older locally exported packages retain their original arrival behavior.
+   const path=quiz.butterfreePath;let remaining=(now-arrivalStart)*.065;
+   for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+    if(length>0&&remaining<length){pos={x:a.x+dx*remaining/length,y:a.y+dy*remaining/length,row:(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8,walking:true};blocked=true;break;}remaining-=length;}
   }
+  const walking=pos.walking&&entry.walkImage?.complete&&entry.walkImage.naturalWidth>0;
+  const sprite=walking?entry.walk:entry.idle,url=walking?entry.walkUrl:entry.idleUrl;
+  entry.sprite=sprite;entry.image=walking?entry.walkImage:entry.idleImage;
   const durations=sprite.durations,cycle=durations.reduce((a,b)=>a+b,0);
   let tick=Math.floor(now*60/1000)%cycle,frame=0;
   while(frame<durations.length-1&&tick>=durations[frame])tick-=durations[frame++];
-  const rows=sprite.sheetHeight/sprite.height;
-  entry.frame=frame;entry.facing=rows===8?facing:0;
-  actor.style.left=x/quiz.wakeArt.fullWidth*100+"%";actor.style.top=y/quiz.wakeArt.fullHeight*100+"%";
-  actor.style.backgroundPosition=(durations.length>1?frame/(durations.length-1)*100:0)+" "+(rows===8?facing/7*100:0)+"%";
+  const rows=sprite.sheetHeight/sprite.height,facing=rows===8?pos.row:0;
+  entry.frame=frame;entry.facing=facing;
+  Object.assign(actor.style,{width:sprite.width/quiz.wakeArt.fullWidth*100+"%",height:sprite.height/quiz.wakeArt.fullHeight*100+"%",
+   backgroundImage:"url("+url+")",backgroundSize:sprite.sheetWidth/sprite.width*100+"% "+sprite.sheetHeight/sprite.height*100+"%",
+   left:pos.x/quiz.wakeArt.fullWidth*100+"%",top:pos.y/quiz.wakeArt.fullHeight*100+"%",
+   backgroundPosition:(durations.length>1?frame/(durations.length-1)*100:0)+" "+(rows===8?facing/7*100:0)+"%"});
  }
- text.style.visibility=arriving?"hidden":"visible";portraits.style.visibility=arriving?"hidden":"visible";
- el("confirm").disabled=Boolean(arriving);
- return arriving;
+ const transitioning=supported&&view.finished;
+ text.style.visibility=blocked||transitioning?"hidden":"visible";portraits.style.visibility=blocked||transitioning?"hidden":"visible";
+ el("confirm").disabled=Boolean(blocked||introSent);el("back").disabled=Boolean(blocked||transitioning||!nav.canBack);
+ if(transitioning&&state.done&&!introSent)completeIntro();
+}
+function completeIntro(){
+ if(!integrated||introSent)return;
+ introSent=true;el("confirm").disabled=true;el("back").disabled=true;
+ music?.pause();musicWanted=false;
+ parent.postMessage({kind:"mondria-explorers-intro-complete",language:langSelect.value,hero:nav.state.result.species,partner:nav.state.partner,heroName:nav.state.heroName,partnerName:nav.state.nickname},location.origin);
 }
 function render(){
  view=introView(nav.state,quiz);selected=0;screen.dataset.mode=view.mode;status.textContent=view.label;text.textContent=view.text;
@@ -620,7 +639,7 @@ function render(){
   const input=document.createElement("input");input.maxLength=10;input.value=nav.state[key];
   if(view.heroName&&new URLSearchParams(location.search).get("heroName"))input.readOnly=true;input.setAttribute("aria-label",ui[langSelect.value][view.heroName?3:4]);input.addEventListener("input",()=>nav.replace({...nav.state,[key]:input.value}));choices.append(input);
  }
- el("back").disabled=!nav.canBack;
+ el("back").disabled=el("confirm").disabled||view.finished||!nav.canBack;
  el("back").lastChild.textContent=ui[langSelect.value][2];
  el("confirm-text").textContent=view.finished?(langSelect.value==="es"?"Entrar al Bosque Menudo":langSelect.value==="pt-BR"?"Entrar na Floresta Pequena":"Enter Tiny Woods"):ui[langSelect.value][view.options.length?1:0];
  el("movement").style.visibility=view.options.length?"visible":"hidden";
@@ -633,14 +652,16 @@ function render(){
 function confirm(){
  if(el("confirm").disabled)return;
  if(view.finished){
-  if(integrated){music?.pause();parent.postMessage({kind:"mondria-explorers-intro-complete",language:langSelect.value,hero:nav.state.result.species,partner:nav.state.partner,heroName:nav.state.heroName,partnerName:nav.state.nickname},location.origin);return;}
+  if(integrated){completeIntro();return;}
 
  }
  const option=view.options[selected];
  if(nav.forward(advanceIntroState(nav.state,quiz,option?.value))){cue(view.options.length||view.nickname||view.heroName?"confirm":"text");render();}
 }
-function back(){if(nav.back()){cue("back");render();}}
+function back(){if(!el("back").disabled&&nav.back()){cue("back");render();}}
 function reset(){
+ if(introSent)return;
+ sceneKey=null;playedSceneCues.clear();
  const params=new URLSearchParams(location.search),hero=Number(params.get("hero")),heroName=params.get("heroName")??"";
  nav=createIntroHistory(SPECIES[hero]?resumeIntroState(quiz,hero,heroName):newIntroState(quiz));render();
 }
@@ -708,7 +729,7 @@ function animate(now){
  if(!ready(lastReadyFrame))lastReadyFrame=frames.find(ready)??null;
  const target=root.dataset.display==="original"?el("background"):wideBackground;
  if(root.dataset.scene!=="wake"&&lastReadyFrame&&target.src!==lastReadyFrame.src)target.src=lastReadyFrame.src;
- if(view?.mode==="wake-woods")animateActors(now);
+ if(view?.mode.startsWith("wake-"))updateAwakening(now);
  drawNative(lastReadyFrame);pollPad();requestAnimationFrame(animate);
 }
 reset();void startRenderer();requestAnimationFrame(animate);

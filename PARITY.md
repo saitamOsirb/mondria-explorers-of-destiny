@@ -30,6 +30,16 @@ Cada cambio debe declarar qué archivo productivo consume el dato y cómo llega 
 
 El servidor admite MONDRIA_PMD_SPECIES_JSON, MONDRIA_PMD_MOVES_JSON, MONDRIA_PMD_MOVEMENT_JSON, MONDRIA_PMD_COMBAT_TYPES_JSON y MONDRIA_PMD_COMBAT_WEIGHTS_JSON en server/.env. El arranque comprueba existencia de los archivos y registra su presencia. La lectura confirmada de especies en rules.js sigue siendo un piloto; el resto de claves son configuración disponible, no una declaración de integración. No se habilitan catálogos automáticamente. La migración de guardados y la comprobación de hashes permanecen sujetas a los contratos del motor.
 
+## Corte 1 — despertar: integración parcial
+
+**Evidencia inspeccionada:** pret/pmd-red, commit ce5a84a02e9bc5101977908da470fa85fc59e5ff, `src/data/ground/ground_data_d01p01_station.h`, GS178 g1 s0/s1. Se contrastaron las 38 entradas de diálogo del paquete existente con el orden de extracción de readAwakening. El script muestra WAIT, ROTATE_TO, FANFARE_PLAY2, WALK_GRID, AWAIT_CUE y NEXT_DUNGEON. No se ha leído la ROM europea local durante este bloque.
+
+**Integración productiva:** `client/public/dungeon-runtime/awakening-timeline.mjs` es consumido directamente por el iframe de Nueva Partida. Implementa una presentación parcial de esperas explícitas, cambios de orientación, cues numerados disponibles, llegada animada de Butterfree y salida de héroe/compañero por enlaces 8–13 hacia la primera mazmorra. Usa las hojas Walk locales si existen. La finalización usa el mensaje de campaña existente y no altera los guardados de PostgreSQL. Se conserva la plantilla de reimportación alineada y se recalcula el manifiesto.
+
+**Estado:** integrado parcialmente. Se verificaron la estructura de quiz.json, sintaxis y ocho comprobaciones del módulo con el paquete actual mediante evaluación JS; se añaden pruebas Node y verificación HTTP en CI. Falta ejecutar la nueva suite y comprobar visualmente en navegador y ROM. Los WAIT explícitos se reproducen a 60 ticks/s como aproximación; no se han resuelto esperas concurrentes, funciones de sueño/despertar, retratos/expresiones, efectos, giros intermedios, fade/cámara, semántica exacta de velocidad WALK_GRID ni todas las variantes PARTNER_TALK_KIND. La salida espera los dos recorridos completos, no reproduce todavía el disparo nativo de NEXT_DUNGEON durante el recorrido. Los seis cues identificados son opcionales hasta importar y verificar los audios locales. No se marca esta escena como verificada.
+
+Para incorporar únicamente los efectos originales disponibles, sin reimportar mapas o sprites: `npm run gba:awakening:cues -- "RUTA_AUDIO_NUMERADO"`. Después ejecutar `npm start` para reconstruir el paquete servido. Los archivos nuevos derivados del audio permanecen locales; no confirmar cambios generados de quiz/manifest que describan recursos privados. Las pruebas de producción se ejecutan con `npm run test:gba:awakening`.
+
 ## Siguiente corte vertical
 
 Despertar → conversación → aparición de Butterfree → entrada a Bosque Menudo, con pruebas del cliente real y comparación del cartucho. Después validar la mazmorra y la reunión. Mantener cada bloque integrado en producción, no desarrollar una segunda historia en herramientas.

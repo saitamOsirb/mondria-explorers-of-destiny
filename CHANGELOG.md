@@ -1,3 +1,9 @@
+## 2026-12-13 — Primer corte jugable del despertar GBA
+
+- El cliente productivo ejecuta esperas, orientaciones, llegada de Butterfree y salida de ambos protagonistas basadas en GS178. Conserva el contrato de creación de campaña existente y reporta los límites de fidelidad en PARITY.md.
+- Se conecta la reproducción de cues identificados y se añade un sincronizador local de audio que conserva mapas, retratos y sprites. Se actualiza la plantilla y el manifiesto de despertar.
+- Se añaden pruebas del módulo servido y verificación HTTP en CI. No se declara paridad visual ni sonora con la ROM europea hasta comprobarla.
+
 ## 2026-12-13 — Agente de desarrollo con paridad GBA
 
 - Se añade el agente y skill explorers-gba-parity, con alcance obligatorio desde el despertar, integración productiva, comparación con ROM y registro de evidencias por bloque.

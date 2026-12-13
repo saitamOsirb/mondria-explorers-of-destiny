@@ -1,0 +1,78 @@
+// GS178 g1 s0/s1: reference pret/pmd-red ce5a84a02e9bc5101977908da470fa85fc59e5ff,
+// src/data/ground/ground_data_d01p01_station.h. Indexes match readAwakening's
+// 38 default-variant messages. This is a partial presentation adapter, not a
+// native script interpreter. WAIT operands are frames; spin and path timing
+// remain approximations until compared with the owner-local European ROM.
+export const FRAME_MS=1000/60;
+export const AWAKENING_CUES=[450,466,468,469,470,482];
+// Explicit WAIT operands before each message; concurrent cue waits, name UI,
+// function scripts and audio waits are not included in these lower bounds.
+const WAITS={0:100,5:1,11:30,12:90,14:30,15:105,17:70,19:20,20:30,
+ 22:10,23:40,25:150,26:30,27:20,28:20,29:10,30:12,33:10,34:10,37:60};
+const CUES={12:[[0,468],[24,468],[48,468]],17:[[30,469],[70,482]],
+ 25:[[51,470]],26:[[0,466]],27:[[0,450]]};
+const ROTATIONS={
+ 12:[[0,2],[24,6],[48,2]],25:[[30,0],[96,2]],26:[[0,6]],27:[[0,4]],37:[[60,2]]
+};
+// Sprite row convention: S, SE, E, NE, N, NW, W, SW.
+const PARTNER_ROTATIONS={26:[[0,6]],27:[[0,4]],37:[[60,6]]};
+export const EXIT_LINKS=Object.freeze({
+ hero:[{x:164,y:196},{x:108,y:196},{x:52,y:196}],
+ partner:[{x:188,y:196},{x:132,y:196},{x:76,y:196}]
+});
+export function supportsAwakeningTimeline(quiz){
+ const s=quiz?.awakening;
+ return Array.isArray(s)&&s.length===38&&s.slice(0,10).every(x=>x.scene==="dark")&&
+ s.slice(10).every(x=>x.scene==="woods")&&s[22].nameInput===true&&
+ s[27].arrival===true&&s[28].speaker==="butterfree"&&
+ s[37].speaker==="partner"&&Array.isArray(quiz.butterfreePath)&&quiz.butterfreePath.length===9;
+}
+export function pathDistance(path){
+ let n=0;for(let i=1;i<path.length;i++)n+=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);return n;
+}
+export function samplePath(path,distance,finalRow){
+ let remaining=Math.max(0,distance);
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+  if(length>0&&remaining<length)return {x:a.x+dx*remaining/length,y:a.y+dy*remaining/length,
+   row:(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8,walking:true};
+  remaining-=length;
+ }
+ return {...path.at(-1),row:finalRow,walking:false};
+}
+const arrivalSpeed=.065; // retained presentation speed; native fixed-point conversion unverified
+const exitSpeed=arrivalSpeed*384/256;
+function direction(role,step,tick,initial){
+ const table=role==="hero"?ROTATIONS:PARTNER_ROTATIONS;
+ let row=initial;
+ for(const [key,events] of Object.entries(table)){
+  if(Number(key)>step)break;
+  for(const [at,next] of events)if(Number(key)<step||at<=tick)row=next;
+ }
+ return row;
+}
+export function awakeningFrame(quiz,step,elapsed,finished=false){
+ const tick=Math.max(0,elapsed)/FRAME_MS;
+ const supported=supportsAwakeningTimeline(quiz);
+ const result={blocked:false,done:false,cues:[],actors:{}};
+ if(!supported)return result;
+ const start=quiz.wakeActors;
+ if(finished){
+  const walkingTime=Math.max(0,elapsed-11*FRAME_MS);
+  for(const role of ["hero","partner"])result.actors[role]=elapsed<11*FRAME_MS?{...start[role],row:direction(role,37,Infinity,start[role].row),walking:false}:samplePath([start[role],...EXIT_LINKS[role]],walkingTime*exitSpeed,6);
+  result.actors.butterfree={...start.butterfree,row:0,walking:false};
+  result.done=elapsed>=11*FRAME_MS&&!result.actors.hero.walking&&!result.actors.partner.walking;
+  result.blocked=!result.done;return result;
+ }
+ const rotationFrames=step===12?12:step===25?12:step===26?4:step===27?10:step===37?4:0;
+ const minFrames=(WAITS[step]??0)+rotationFrames;
+ result.blocked=tick<minFrames;
+ result.cues=(CUES[step]??[]).filter(([at])=>tick>=at).map(([at,id])=>({key:step+":"+at+":"+id,id}));
+ if(step<10)return result;
+ for(const role of ["hero","partner"])result.actors[role]={...start[role],row:direction(role,step,tick,start[role].row),walking:false};
+ if(step>=27){
+  result.actors.butterfree=step===27?samplePath(quiz.butterfreePath,elapsed*arrivalSpeed,0):{...start.butterfree,row:0,walking:false};
+  result.blocked||=result.actors.butterfree.walking;
+ }
+ return result;
+}

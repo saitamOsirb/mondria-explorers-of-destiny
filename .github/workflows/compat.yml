@@ -46,6 +46,8 @@ jobs:
           node-version: 24
       - name: Run ROM-independent extractor and cinematic tests
         run: npm run test:gba:tools
+      - name: Verify the production awakening timeline and asset manifest
+        run: npm run test:gba:awakening
   distribution:
     runs-on: ubuntu-latest
     env:
@@ -59,6 +61,10 @@ jobs:
           curl -fsS --retry 12 --retry-all-errors --retry-delay 2 "$base/health"
           curl -fsS "$base/" -o index.html
           grep -q '/assets/' index.html
+          curl -fsS "$base/dungeon/awakening/index.html" -o awakening.html
+          grep -q 'awakening-timeline.mjs' awakening.html
+          curl -fsS "$base/dungeon-runtime/awakening-timeline.mjs" -o awakening-timeline.mjs
+          grep -q 'export function awakeningFrame' awakening-timeline.mjs
           curl -fsS -c cookies -H "Origin: $base" -H 'Content-Type: application/json' \
             --data '{"username":"smokeplayer","password":"test-only-password","register":true}' "$base/auth/local" -o /dev/null
           curl -fsS -b cookies -H "Origin: $base" --data '{}' "$base/auth/session" -o /dev/null

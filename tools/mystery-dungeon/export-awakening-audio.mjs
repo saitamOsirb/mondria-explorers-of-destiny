@@ -3,7 +3,7 @@ import {DUNGEON_CUES} from "./red-tiny-woods-combat.mjs";
 import {audioArgs,runConversion} from "../assets/media-profiles.mjs";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
-export const AWAKENING_AUDIO_IDS=[12,101,10,301,302,303,305];
+export const AWAKENING_AUDIO_IDS=[12,101,10,301,302,303,305,450,466,468,469,470,482];
 export const ACCOUNT_STORY_AUDIO_IDS=[103,1,302,303,305,52,14];
 export async function exportAwakeningAudio({audio,webmFolder,stage,put,ffmpeg="ffmpeg",legacy=false,includeDungeon=false,ids}){
  const wav=audio?await indexIntroAudio(audio,{requireIntro:false}):new Map();

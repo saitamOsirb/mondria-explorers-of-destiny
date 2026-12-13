@@ -58,3 +58,7 @@ Requiere la referencia local y, según la escena, los assets fuente opcionales. 
 ## Criterio de aceptación de futuras escenas
 
 Usar el cartucho y las referencias versionadas para offsets, scripts, diálogo, secuencias concurrentes, duración, animaciones, colisiones, música y efectos. Separar las adaptaciones multijugador de la campaña original. Registrar resultados de la ROM real y mantener como pendiente lo que no se haya observado. No declarar una escena completa por existir una herramienta o un test sintético.
+
+## Integración productiva del despertar
+
+El iframe real consume `client/public/dungeon-runtime/awakening-timeline.mjs`. Consulta `PARITY.md` para las esperas y movimientos ya integrados y las divergencias pendientes. No sustituir el HTML productivo por una versión QA antigua. Para sincronizar únicamente los cues 450, 466, 468, 469, 470 y 482 desde los archivos numerados locales sin reimportar las imágenes, usa `npm run gba:awakening:cues -- "RUTA_AUDIO_NUMERADO"` con el servidor detenido y después `npm start`. El sincronizador exige un manifiesto coherente, conserva archivos existentes y reporta ausentes. Ejecuta `npm run test:gba:awakening` antes de sincronizar recursos privados. Los cambios locales de quiz/manifest no deben subirse a Git.
