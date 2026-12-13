@@ -12,6 +12,9 @@ import (
 )
 
 func TestOriginalCampaignProgressionAndCompanion(t *testing.T) {
+	t.Setenv("MONDRIA_PMD_MOVES_JSON", "")
+	t.Setenv("MONDRIA_PMD_COMBAT_TYPES_JSON", "")
+	t.Setenv("MONDRIA_PMD_COMBAT_WEIGHTS_JSON", "")
 	path:=filepath.Join(t.TempDir(),"species.json")
 	if err:=os.WriteFile(path,fixture.Catalog(),0600);err!=nil {t.Fatal(err)}
 	t.Setenv("MONDRIA_PMD_SPECIES_JSON",path)
