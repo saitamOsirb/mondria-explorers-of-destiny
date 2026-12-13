@@ -18,7 +18,7 @@ Con Go, Node y PostgreSQL instalados, y el rol explorers y la base mondria_explo
 - Mantén Explorers independiente: no requieras Mondria Chronicles, Mondria Games ni Google para registro local. Reutiliza la base existente mondria_explorers; no crees otra si ya existe ni reutilices bases de otros juegos.
 - No pidas contraseñas en el chat; usa el prompt de psql y Read-Host -AsSecureString localmente. No guardes secretos en Git, archivos de ejemplo, logs o comandos literales. No uses DROP, TRUNCATE, reset de Git, cambios de pg_hba.conf a trust o cambios de firewall como solución automática.
 - Entrega el flujo completo en una respuesta, con puntos de comprobación, sin pedir confirmaciones repetidas. Si solo puedes leer el repositorio remoto, distingue instrucciones de acciones realmente ejecutadas.
-- No asumas que Go carga .env: la versión actual lee variables del proceso mediante os.Getenv. Usa los scripts existentes de package.json raíz para el arranque; las dependencias del cliente siguen en client.
+- Go carga server/.env y server/.env.local desde la raíz, sin reemplazar variables del proceso. Vite carga sus propios archivos en client. Nunca mezcles secretos del servidor en archivos del cliente. Usa los scripts existentes de package.json raíz para el arranque; las dependencias del cliente siguen en client.
 
 ## 1. Comprobar herramientas y obtener el código
 
@@ -143,7 +143,6 @@ $env:MONDRIA_EXPLORERS_DATABASE_URL = "host=127.0.0.1 port=$PgPort user=explorer
 $env:EXPLORERS_ADDR = "127.0.0.1:4001"
 $env:EXPLORERS_WEB_DIR = "client/dist"
 Remove-Item Env:MONDRIA_PLATFORM_INTERNAL_URL -ErrorAction SilentlyContinue
-Remove-Item Env:GOOGLE_CLIENT_ID -ErrorAction SilentlyContinue
 go run ./server
 ```
 
@@ -168,7 +167,7 @@ pnpm --dir client dev --host 127.0.0.1 --port 5173 --strictPort
 
 Abre http://127.0.0.1:5173/. Vite reenvía /auth/ y /explorers-campaign hacia 127.0.0.1:4001. Conserva un único hostname para evitar mezclar cookies de localhost y 127.0.0.1. Si cambias el puerto del backend, también debes ajustar el proxy.
 
-Google opcional: si no aparece el botón, revisa la configuración del Client ID antes de cambiar código. En el arranque recomendado, reutiliza .env en la raíz (o copia .env.example a .env si no existe) y configura GOOGLE_CLIENT_ID con el Web Client ID existente de Mondria. No guardes el client secret. npm start busca el ID en el entorno del proceso, .env.local y .env, en ese orden; acepta también VITE_GOOGLE_CLIENT_ID en los archivos y sincroniza ambas variables. La consola identifica el origen del ID sin mostrarlo. npm start recompila; no uses start:fast después de cambiarlo. Para arranque manual, configura GOOGLE_CLIENT_ID en la terminal Go y VITE_GOOGLE_CLIENT_ID en la terminal que compila o ejecuta Vite, usando el mismo ID web. Registra el origen exacto en Google Cloud; Google exige localhost para HTTP salvo otros orígenes expresamente admitidos. Para Google usa http://localhost:4001 o http://localhost:5173 y mantén ese hostname para toda la sesión. No hace falta un client secret en el frontend. Reinicia Go/Vite o recompila el frontend. Platform sigue siendo opcional.
+Google opcional: usa client/.env con VITE_GOOGLE_CLIENT_ID y server/.env con GOOGLE_CLIENT_ID, ambos con el mismo Web Client ID existente de Mondria. Copia las plantillas por componente si faltan los archivos; no sobrescribas archivos existentes. El lanzador valida ambos IDs antes de compilar y admite el .env raíz solo como fallback temporal de OAuth para componentes sin archivo propio. No guardes el client secret ni contraseñas en el frontend. Las variables del proceso tienen prioridad, luego los overrides locales de cada componente. Usa npm start tras modificar OAuth, no start:fast. Registra http://localhost:4001 y http://localhost:5173 como orígenes autorizados de JavaScript en Google Cloud. Para Vite directo, usa client/.env; para Go directo, usa server/.env y un DSN válido. Platform sigue siendo opcional.
 
 ## 6. Pruebas y diagnóstico
 
