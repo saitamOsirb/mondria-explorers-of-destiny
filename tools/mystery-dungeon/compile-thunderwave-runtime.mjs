@@ -19,7 +19,9 @@ export function compileThunderwave(entry,end,outside,inside){
  const exit=block(end,"s_gs181_g1_s0_lives0_dlg0");
  if(!rescue.includes("SPECIAL_TEXT(SPECIAL_TEXT_ITEM_REWARD, 3, 1)")||!rescue.includes("SPECIAL_TEXT(SPECIAL_TEXT_UNK_2C, 58, 1)")||!rescue.includes("SPECIAL_TEXT(SPECIAL_TEXT_UNK_2C, 63, 1)")||!exit.includes("WALK_GRID(256, 0)"))throw Error("Unexpected rescue structure");
  const home=block(outside,"s_gs9_g23_s0_lives0_dlg0");
- const dawn=block(inside,"s_gs12_g6_s0_station_sref_script");
+ // EVENT_M01E02B_L001 runs GS12 g2, dream map 162 g1, then GS12 g19.
+ const dawn=block(inside,"s_gs12_g19_s0_lives0_dlg0");
+ if(!dawn.includes("CALL_SCRIPT(WAKEUP_FUNC)"))throw Error("Unexpected post-Magnemite awakening");
  const nextDay=block(outside,"s_gs9_g25_s0_lives0_dlg0");
  const variants={};
  for(const variant of [1,2,3]){
@@ -44,8 +46,8 @@ export function compileThunderwave(entry,end,outside,inside){
    15:readBasePages(nextDay,variant,1),
   };
  }
- if(Object.values(variants).some(v=>v[13].length!==5||v[14].length!==1||v[15].length!==9))throw Error("Unexpected post-rescue checkpoint count");
- return {version:2,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
+ if(Object.values(variants).some(v=>v[13].length!==5||v[14].length!==4||v[15].length!==9))throw Error("Unexpected post-rescue checkpoint count");
+ return {version:3,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??storyReferencePath());
@@ -55,5 +57,5 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const out=fileURLToPath(new URL("../../client/public/dungeon/story-local/thunderwave.json",import.meta.url));
  await mkdir(dirname(out),{recursive:true});
  try{await writeFile(out+".tmp",JSON.stringify(data));await rename(out+".tmp",out);}finally{await rm(out+".tmp",{force:true});}
- console.log(JSON.stringify({scene:data.scene,variants:3,pagesPerVariant:21,entryPages:3,timingVerified:false}));
+ console.log(JSON.stringify({scene:data.scene,variants:3,pagesPerVariant:24,entryPages:3,timingVerified:false}));
 }

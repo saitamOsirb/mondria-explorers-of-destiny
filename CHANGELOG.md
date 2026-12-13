@@ -1,3 +1,9 @@
+## Cueva Onda Trueno — corregir contexto de traducción
+
+- Reemplazar la escena genérica de amanecer por los pensamientos originales posteriores al sueño.
+- Seleccionar el contexto de actor y la rama real del compañero; diagnóstico de offsets para ambigüedades.
+- Paquete local v3; sin cambios de guardados.
+
 ## Cueva Onda Trueno — entrada y localización original
 
 - Selector de salida de campaña y cinemática de llegada antes de iniciar la expedición.

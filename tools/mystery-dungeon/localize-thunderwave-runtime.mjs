@@ -44,35 +44,55 @@ function key(text){
  return referenceTextKey(text?.replaceAll("{VALUE_0}","__FLOOR_ARGUMENT__"));
 }
 function args(text){return [...(text?.match(/\{(?:NAME_[012]|POKEMON_0|TEAM_NAME|VALUE_0)\}/g)??[])].sort().join("|");}
-export function localizePages(pages,scopes,language){
+export function localizePages(pages,scopes,language,{partnerVariant}={}){
  const matches=[];
  // A candidate must contain every reference page in the same actor/station
  // script, in order. A translated string repeated in another branch is
  // accepted only if the complete resulting sequence is identical.
  for(const scope of scopes){
-  let states=[{next:0,pages:[]}];
+  let states=[{next:0,pages:[],offsets:[]}];
+  const blocks=partnerVariant===undefined?scope.blocks:selectPartnerBranch(scope.blocks,partnerVariant);
   for(const page of pages){
    const next=[];
-   for(const state of states)for(let i=state.next;i<scope.blocks.length;i++){
-    const b=scope.blocks[i],en=b.translations.find(t=>t.language==="en"),target=b.translations.find(t=>t.language===language);
+   for(const state of states)for(let i=state.next;i<blocks.length;i++){
+    const b=blocks[i],en=b.translations.find(t=>t.language==="en"),target=b.translations.find(t=>t.language===language);
     if(!en||!target||en.unknownTokenCount||target.unknownTokenCount)continue;
     if(page.speakerSlot!==undefined&&(b.op!==52||b.arg!==page.speakerSlot))continue;
+    if(page.mode==="thought"&&(b.op!==51||b.arg!==0))continue;
     const source=nativeText(en.tokens),value=nativeText(target.tokens);
     if(!value||!key(page.text)||key(source)!==key(page.text)||args(page.text)!==args(value))continue;
-    next.push({next:i+1,pages:[...state.pages,{...page,text:value}]});
+    next.push({next:i+1,pages:[...state.pages,{...page,text:value}],offsets:[...state.offsets,b.offset??null]});
     if(next.length>256)throw Error("Ambiguous Thunderwave alignment");
    }
    states=next;if(!states.length)break;
   }
-  for(const state of states)matches.push({start:scope.start,pages:state.pages});
+  for(const state of states)matches.push({start:scope.start,pages:state.pages,offsets:state.offsets});
  }
  const unique=new Map(matches.map(m=>[JSON.stringify(m.pages),m.pages]));
- return {pages:unique.size===1?unique.values().next().value:null,candidates:matches.length,distinct:unique.size};
+ return {pages:unique.size===1?unique.values().next().value:null,candidates:matches.length,distinct:unique.size,...(unique.size!==1?{candidateOffsets:matches.map(m=>({start:m.start,offsets:m.offsets}))}: {})};
+}
+// B24P owner evidence establishes PARTNER_TALK_KIND=40 and MSG_VAR=207.
+// Each conditional group selects its explicit variant, otherwise its default;
+// consecutive messages of the chosen case stay in source order.
+export function selectPartnerBranch(blocks,variant){
+ const explicit=new Set(blocks.filter(b=>b.op===208&&b.arg===variant&&b.branch?.op===207&&b.branch.variable===40&&b.branch.speaker===1).map(b=>b.branch.offset));
+ return blocks.filter(b=>{
+  if(![208,209].includes(b.op)||b.branch?.op!==207||b.branch.variable!==40||b.branch.speaker!==1)return true;
+  return explicit.has(b.branch.offset)?b.op===208&&b.arg===variant:b.op===209;
+ });
+}
+export function matchesMorningSector(s){
+ const a=s?.lives;
+ return a?.length===2&&a[0].kind===0&&a[1].kind===34&&a[0].position?.xTiles===31&&a[0].position?.yTiles===36&&a[1].position?.xTiles===34&&a[1].position?.yTiles===50&&s.stations?.length===1;
+}
+export function matchesWakeSector(s){
+ const a=s?.lives;
+ return a?.length===1&&a[0].kind===0&&a[0].position?.xTiles===30&&a[0].position?.yTiles===29&&s.stations?.length===1;
 }
 export function discoverThunderwaveScopes(rom,nav){
  const table=nav.scriptMapTable;
  if(table?.profile!=="B24P-split-town-and-base"||table.commandStride!==24||!Number.isInteger(table.offset))throw Error("B24P navigation table not verified");
- const scopes={entry:[],rescue:[],end:[],exterior:[],interior:[]};
+ const scopes={entry:[],rescue:[],end:[],exterior:[],wake:[],morning:[]};
  const diagnostics=[];
  // Same bounded table window used by ground-post-rescue-discovery.mjs.
  const headers=new Set();
@@ -94,10 +114,18 @@ export function discoverThunderwaveScopes(rom,nav){
    const h=nav.maps?.find(m=>m.nativeMapId===id);if(!h||!table.bindings.some(b=>b.nativeMapId===id&&b.headerOffset===h.headerOffset))continue;
    const starts=[];
    for(const g of h.groups)for(const s of g.sectors){
-    if(kind==="exterior")starts.push(...(s.lives??[]).filter(a=>a.kind===0).map(a=>a.scriptOffsets[0]));
-    else starts.push(...(s.stations??[]).map(r=>r.scriptOffset));
+    if(kind==="exterior"){
+     starts.push(...(s.lives??[]).filter(a=>a.kind===0).map(a=>a.scriptOffsets[0]));
+     if(matchesMorningSector(s)){
+      const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
+      scopes.morning.push(...records);diagnostics.push({kind:"morning",nativeMapId:id,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
+     }
+    }else if(matchesWakeSector(s)){
+     const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
+     scopes.wake.push(...records);diagnostics.push({kind:"wake",nativeMapId:id,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
+    }
    }
-   scopes[kind].push(...scriptBlocks(rom,h,starts));
+   if(kind==="exterior")scopes.exterior.push(...scriptBlocks(rom,h,starts));
   }
  }
  return {scopes,diagnostics};
@@ -108,17 +136,17 @@ async function main(){
  if(rom.toString("ascii",0xac,0xb0)!=="B24P"||createHash("md5").update(rom).digest("hex")!==MD5)throw Error("Verified B24P01 ROM required");
  const folder=fileURLToPath(new URL("../../client/public/dungeon/story-local/",import.meta.url));
  const pkg=JSON.parse(await readFile(join(folder,"thunderwave.json"),"utf8"));
- if(pkg.version!==2||pkg.scene!=="thunderwave-rescue"||pkg.entry?.length!==3)throw Error("Run gba:thunderwave:install-local first");
+ if(pkg.version!==3||pkg.scene!=="thunderwave-rescue"||pkg.entry?.length!==3)throw Error("Run gba:thunderwave:install-local first");
  const {scopes,diagnostics}=discoverThunderwaveScopes(rom,extractGroundNavigation(rom));
  const audit={version:1,romMd5:MD5,timingVerified:false,diagnostics,scopes:Object.fromEntries(Object.entries(scopes).map(([k,v])=>[k,v.length])),languages:{}};
  for(const language of LANGS){
   const entry=localizePages(pkg.entry,scopes.entry,language),variants={},report={entry:{installed:!!entry.pages,candidates:entry.candidates,distinct:entry.distinct},checkpoints:{}};
   for(const v of ["1","2","3"]){
    variants[v]={};
-   for(const [step,kind] of [[11,"end"],[12,"rescue"],[13,"exterior"],[14,"interior"],[15,"exterior"]]){
-    const result=localizePages(pkg.variants[v][step],scopes[kind],language);
+   for(const [step,kind] of [[11,"end"],[12,"rescue"],[13,"exterior"],[14,"wake"],[15,"morning"]]){
+    const result=localizePages(pkg.variants[v][step],scopes[kind],language,step===15?{partnerVariant:Number(v)}:{});
     if(result.pages)variants[v][step]=result.pages;
-    (report.checkpoints[step]??={})[v]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct};
+    (report.checkpoints[step]??={})[v]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct,...(result.candidateOffsets?{candidateOffsets:result.candidateOffsets}:{})};
    }
   }
   const complete=Object.values(report.checkpoints).every(v=>Object.values(v).every(r=>r.installed));

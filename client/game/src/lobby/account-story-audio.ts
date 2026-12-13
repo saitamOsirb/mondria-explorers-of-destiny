@@ -2,7 +2,7 @@
 export const ACCOUNT_STORY_AUDIO={rescue:103,base:1,confirm:302,back:303,text:305,reward:52} as const;
 export function accountStoryMusic(step:number):number|null{
  if(step===16)return 14; // GS180 g1 BGM_SWITCH(MUS_THUNDERWAVE_CAVE)
- return !Number.isInteger(step)||step<0||step>=16||step===6||step===14?null:step<3||(step>=11&&step<13)?ACCOUNT_STORY_AUDIO.rescue:ACCOUNT_STORY_AUDIO.base;
+ return !Number.isInteger(step)||step<0||step>=16||step===6?null:step<3||(step>=11&&step<13)?ACCOUNT_STORY_AUDIO.rescue:ACCOUNT_STORY_AUDIO.base;
 }
 type AudioStatus={kind:"blocked"|"missing"|"ready";id:number;channel:"music"|"effect"};
 export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,report:(status:AudioStatus)=>void,makeAudio:()=>HTMLAudioElement=()=>new Audio()){

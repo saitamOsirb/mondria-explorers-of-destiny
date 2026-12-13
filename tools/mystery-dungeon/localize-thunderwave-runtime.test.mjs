@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {localizePages,matchingSector} from "./localize-thunderwave-runtime.mjs";
+import {localizePages,matchingSector,selectPartnerBranch,matchesMorningSector,matchesWakeSector} from "./localize-thunderwave-runtime.mjs";
 const text=value=>({kind:"text",value});
 const block=(en,es,arg=2)=>({op:52,arg,translations:[{language:"en",unknownTokenCount:0,tokens:[text(en)]},{language:"es",unknownTokenCount:0,tokens:[text(es)]}]});
 const page=(text,speakerSlot=2)=>({text,speakerSlot});
@@ -24,4 +24,31 @@ test("entry fingerprint requires both dynamic actors and four positions",()=>{
  const sector={lives,stations:[{}]};
  assert.equal(matchingSector(sector,"entry"),true);
  assert.equal(matchingSector(sector,"rescue"),false);
+});
+
+test("B24P partner branch selects explicit cases or default, never both",()=>{
+ const branch={offset:100,op:207,variable:40,speaker:1};
+ const conditional=(arg,op)=>({op,arg,branch});
+ const a=conditional(1,208),b=conditional(1,208),d=conditional(0,209),e=conditional(2,208);
+ assert.deepEqual(selectPartnerBranch([a,b,d,e],1),[a,b]);
+ assert.deepEqual(selectPartnerBranch([a,b,d,e],2),[e]);
+ assert.deepEqual(selectPartnerBranch([a,b,d,e],3),[d]);
+});
+test("same English in an unselected partner case does not make translation ambiguous",()=>{
+ const branch={offset:100,op:207,variable:40,speaker:1};
+ const a={...block("A","x"),op:208,arg:1,branch,offset:124};
+ const b={...block("A","y"),op:209,arg:0,branch,offset:148};
+ const pages=[{text:"A"}],scopes=[{start:100,blocks:[a,b]}];
+ assert.equal(localizePages(pages,scopes,"es").pages,null);
+ assert.equal(localizePages(pages,scopes,"es",{partnerVariant:1}).pages[0].text,"x");
+ assert.equal(localizePages(pages,scopes,"es",{partnerVariant:3}).pages[0].text,"y");
+});
+test("morning and wake geometry distinguish script contexts",()=>{
+ const actor=(kind,xTiles,yTiles)=>({kind,position:{xTiles,yTiles}});
+ assert.equal(matchesMorningSector({lives:[actor(0,31,36),actor(34,34,50)],stations:[{}]}),true);
+ assert.equal(matchesMorningSector({lives:[actor(0,31,36),actor(34,34,44)],stations:[{}]}),false);
+ assert.equal(matchesWakeSector({lives:[actor(0,30,29)],stations:[{}]}),true);
+ const page={text:"A",mode:"thought"};
+ assert.equal(localizePages([page],[{start:1,blocks:[block("A","x")]}],"es").pages,null);
+ assert.equal(localizePages([page],[{start:1,blocks:[{...block("A","x"),op:51,arg:0}]}],"es").pages[0].text,"x");
 });
