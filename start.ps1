@@ -143,7 +143,7 @@ try {
         Write-Host 'Game: http://localhost:4001/'
         Write-Host 'Health: http://localhost:4001/health'
     }
-    Invoke-Checked $go.Source @('run','./server')
+    Invoke-Checked $go.Source @('run','./server/src')
 } finally {
     foreach ($key in $saved.Keys) {
         [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process')

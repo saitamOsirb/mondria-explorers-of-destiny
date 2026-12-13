@@ -27,7 +27,7 @@ $pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
 & $pnpm --dir client dev --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa Go 1.27.5, Node 24 como referencia y pnpm 10: instala y compila con `pnpm --dir client install --frozen-lockfile` y `pnpm --dir client build`, configura el DSN y ejecuta `go run ./server` desde la raíz. Para recuperar partidas anteriores consulta la sección Platform opcional.
+Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa Go 1.27.5, Node 24 como referencia y pnpm 10: instala y compila con `pnpm --dir client install --frozen-lockfile` y `pnpm --dir client build`, configura el DSN y ejecuta `go run ./server/src` desde la raíz. Para recuperar partidas anteriores consulta la sección Platform opcional.
 
 ## Configuracion independiente de cliente y servidor
 
@@ -63,7 +63,7 @@ No existe un archivo .env ni una plantilla .env.example en la raiz del repositor
 
 ## Arquitectura del servidor Go
 
-El punto de entrada sigue siendo `go run ./server` desde la raíz. El servidor está organizado por contexto bajo `server/internal`, con paquetes Go reales:
+El punto de entrada es `go run ./server/src` desde la raíz. El servidor está organizado por contexto bajo `server/src`, con paquetes Go reales:
 
 - `app`: arranque, composición, HTTP y transporte WebSocket.
 - `auth`: cuentas locales, Google, sesiones y validación de identidad de Platform.
@@ -76,13 +76,13 @@ El punto de entrada sigue siendo `go run ./server` desde la raíz. El servidor e
 - `config`: lectura de configuración del servidor.
 - `protocol`: mensajes y validaciones compartidas.
 
-Las pruebas unitarias acompañan al paquete correspondiente. Las pruebas de integración HTTP/WebSocket/PostgreSQL viven en `app`. Los assets embebidos están junto al paquete propietario. El esquema y las reglas no cambian en esta reorganización. `server/.env` sigue siendo privado y separado de `client/.env`.
+Las pruebas no se mezclan con el código productivo: `server/test/unit/` replica los contextos y `server/test/integration/app/` contiene las pruebas HTTP/WebSocket/PostgreSQL. Usa `go test ./server/test/unit/...` para las unitarias y `go test ./server/test/...` para todas. Las pruebas importan los paquetes de `server/src/` como consumidores externos. Los assets embebidos están junto al paquete propietario. El esquema y las reglas no cambian en esta reorganización. `server/.env` sigue siendo privado y separado de `client/.env`.
 
 ## Despliegue y pruebas
 
-Compila con `go build -o explorers ./server` y distribuye el ejecutable con `client/dist`. Configura `EXPLORERS_WEB_DIR` para cambiar esa ruta, `EXPLORERS_ADDR` para cambiar la escucha y `MONDRIA_PUBLIC_ORIGINS` con los orígenes autorizados separados por comas. Registra el origen web en Google. Para Platform remoto usa HTTPS. El proxy frontal debe admitir WebSocket en `/explorers-campaign`. `/health` verifica PostgreSQL. La plaza mantiene los visitantes en memoria en una única instancia.
+Compila con `go build -o explorers ./server/src` y distribuye el ejecutable con `client/dist`. Configura `EXPLORERS_WEB_DIR` para cambiar esa ruta, `EXPLORERS_ADDR` para cambiar la escucha y `MONDRIA_PUBLIC_ORIGINS` con los orígenes autorizados separados por comas. Registra el origen web en Google. Para Platform remoto usa HTTPS. El proxy frontal debe admitir WebSocket en `/explorers-campaign`. `/health` verifica PostgreSQL. La plaza mantiene los visitantes en memoria en una única instancia.
 
-`go test ./...` valida las reglas de expedición y la plaza. Define `EXPLORERS_TEST_DATABASE_URL` únicamente con una base desechable para ejecutar también la prueba WebSocket con Platform simulado y PostgreSQL real.
+`go test ./server/test/...` valida el servidor; `go test ./...` también funciona desde la raíz. Define `EXPLORERS_TEST_DATABASE_URL` únicamente con una base desechable para ejecutar también la prueba WebSocket con Platform simulado y PostgreSQL real.
 
 ## Servicio independiente
 

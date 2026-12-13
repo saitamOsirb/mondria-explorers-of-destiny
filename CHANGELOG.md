@@ -1,3 +1,9 @@
+## 2026-12-13 — Separacion de codigo fuente y pruebas Go
+
+- Todo el codigo del servidor vive en `server/src/`; las pruebas se separan en `server/test/unit/` y `server/test/integration/`, manteniendo los contextos.
+- Los tests externos importan APIs reales de los paquetes; no se duplican implementaciones ni se cambia el esquema de PostgreSQL.
+- Se actualizan el lanzador, Dockerfile, CI y documentacion al nuevo punto de entrada `go run ./server/src`. La distribucion usa una ruta web absoluta.
+
 ## 2026-12-13 — Backend Go organizado por contexto
 
 - Separación en paquetes internos de aplicación, autenticación, campañas, expediciones, generación de pisos, combate, plaza, persistencia, configuración y protocolo.

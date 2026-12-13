@@ -11,11 +11,11 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY server/ server/
-RUN CGO_ENABLED=0 go build -o /explorers ./server
+RUN CGO_ENABLED=0 go build -o /explorers ./server/src
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=backend /explorers /explorers
 COPY --from=web /client/dist /client/dist
-ENV EXPLORERS_ADDR=:4001
+ENV EXPLORERS_ADDR=:4001 EXPLORERS_WEB_DIR=/client/dist
 EXPOSE 4001
 ENTRYPOINT ["/explorers"]

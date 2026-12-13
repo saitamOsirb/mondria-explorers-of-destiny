@@ -3,26 +3,34 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 const server = new URL("../../../server/", import.meta.url);
+const src = new URL("src/", server);
+const tests = new URL("test/", server);
 
-test("Explorers runs from the Go entrypoint independently of compatibility fixtures", () => {
-  const files = readdirSync(server);
-  assert.ok(files.includes("main.go"));
-  assert.ok(!files.some(file => file.endsWith(".ts")));
-  const entry = readFileSync(new URL("main.go", server), "utf8");
+test("Explorers separates production source and tests by context", () => {
+  assert.ok(readdirSync(server).includes("src"));
+  assert.ok(readdirSync(server).includes("test"));
+  assert.ok(!readdirSync(server).some(file => file.endsWith(".go") || file.endsWith(".ts")));
+  const entry = readFileSync(new URL("main.go", src), "utf8");
   assert.match(entry, /func main\(\)/);
   assert.match(entry, /app\.Run\(\)/);
-  assert.match(readFileSync(new URL("internal/app/http.go", server), "utf8"), /GET \/explorers-campaign/);
-  assert.match(readFileSync(new URL("internal/app/bootstrap.go", server), "utf8"), /ListenAndServe\(\)/);
+  assert.match(readFileSync(new URL("app/http.go", src), "utf8"), /GET \/explorers-campaign/);
+  assert.match(readFileSync(new URL("app/bootstrap.go", src), "utf8"), /ListenAndServe\(\)/);
   for (const name of ["auth", "campaign", "config", "dungeon/layout", "dungeon/combat", "expedition", "persistence", "protocol", "town"]) {
-    assert.ok(readdirSync(new URL("internal/" + name + "/", server)).some(file => file.endsWith(".go")), name);
+    assert.ok(readdirSync(new URL(name + "/", src)).some(file => file.endsWith(".go")), name);
   }
-  function inspect(dir: URL): void {
+  function inspect(dir: URL, testOnly: boolean): number {
+    let count = 0;
     for (const item of readdirSync(dir, { withFileTypes: true })) {
-      if (item.isDirectory()) inspect(new URL(item.name + "/", dir));
+      if (item.isDirectory()) count += inspect(new URL(item.name + "/", dir), testOnly);
       else if (item.name.endsWith(".go")) {
+        assert.equal(item.name.endsWith("_test.go"), testOnly, item.name);
         assert.doesNotMatch(readFileSync(new URL(item.name, dir), "utf8"), /tests\/compat|mondria-chronicles\//);
+        count++;
       }
     }
+    return count;
   }
-  inspect(server);
+  assert.ok(inspect(src, false) > 0);
+  assert.ok(inspect(new URL("unit/", tests), true) > 0);
+  assert.ok(inspect(new URL("integration/", tests), true) > 0);
 });
