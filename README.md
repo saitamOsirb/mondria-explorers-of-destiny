@@ -61,6 +61,23 @@ No hace falta client secret. Conserva los origenes JavaScript autorizados en Goo
 
 No existe un archivo .env ni una plantilla .env.example en la raiz del repositorio. El lanzador no lee configuracion desde la raiz. Si tienes archivos antiguos en tu copia local, traslada cada variable a su componente sin sobrescribir valores existentes, valida el arranque y archiva los archivos antiguos fuera del repositorio. Git no puede retirar archivos locales ignorados. Para Vite directo usa client/.env; para Go directo usa server/.env y configura un DSN valido. Las variables de proceso prevalecen sobre los archivos; .env.local prevalece sobre .env, y Vite admite sus overrides de modo de produccion.
 
+## Arquitectura del servidor Go
+
+El punto de entrada sigue siendo `go run ./server` desde la raíz. El servidor está organizado por contexto bajo `server/internal`, con paquetes Go reales:
+
+- `app`: arranque, composición, HTTP y transporte WebSocket.
+- `auth`: cuentas locales, Google, sesiones y validación de identidad de Platform.
+- `campaign`: campañas, selección, persistencia de expediciones y progresión narrativa.
+- `expedition`: validación de comandos y runtime Goja con las reglas existentes.
+- `dungeon/layout`: generación determinista de pisos y líquidos.
+- `dungeon/combat`: cálculo de daño nativo.
+- `town`: plaza, terreno, NPC, presencia, movimiento y chat.
+- `persistence`: esquema PostgreSQL embebido.
+- `config`: lectura de configuración del servidor.
+- `protocol`: mensajes y validaciones compartidas.
+
+Las pruebas unitarias acompañan al paquete correspondiente. Las pruebas de integración HTTP/WebSocket/PostgreSQL viven en `app`. Los assets embebidos están junto al paquete propietario. El esquema y las reglas no cambian en esta reorganización. `server/.env` sigue siendo privado y separado de `client/.env`.
+
 ## Despliegue y pruebas
 
 Compila con `go build -o explorers ./server` y distribuye el ejecutable con `client/dist`. Configura `EXPLORERS_WEB_DIR` para cambiar esa ruta, `EXPLORERS_ADDR` para cambiar la escucha y `MONDRIA_PUBLIC_ORIGINS` con los orígenes autorizados separados por comas. Registra el origen web en Google. Para Platform remoto usa HTTPS. El proxy frontal debe admitir WebSocket en `/explorers-campaign`. `/health` verifica PostgreSQL. La plaza mantiene los visitantes en memoria en una única instancia.

@@ -1,4 +1,4 @@
-package main
+package combat
 
 import (
 	"errors"
@@ -22,14 +22,14 @@ func TestDungeonDamageLegacyParity(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			damage, base, err := calculateDungeonDamage(tc.raw, tc.attack, tc.defense, 14, tc.effect, tc.modifier,
+			damage, base, err := CalculateDamage(tc.raw, tc.attack, tc.defense, 14, tc.effect, tc.modifier,
 				tc.variance, tc.member, tc.stab, tc.waterSport, tc.critical)
 			if err != nil || damage != tc.damage || base != tc.base {
 				t.Fatalf("damage=%d base=%d err=%v, want damage=%d base=%d", damage, base, err, tc.damage, tc.base)
 			}
 		})
 	}
-	if _, _, err := calculateDungeonDamage(1, 4, 50994, 1, 65536, 256, 0, true, false, false, false); !errors.Is(err, errDungeonFixedOverflow) {
+	if _, _, err := CalculateDamage(1, 4, 50994, 1, 65536, 256, 0, true, false, false, false); !errors.Is(err, errDungeonFixedOverflow) {
 		t.Fatalf("expected overflow protection, got %v", err)
 	}
 }

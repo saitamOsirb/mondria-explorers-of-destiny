@@ -1,4 +1,4 @@
-package main
+package expedition
 
 import (
 	"crypto/rand"
@@ -7,19 +7,24 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
-	"github.com/dop251/goja"
-	"github.com/google/uuid"
 	"math/big"
 	"os"
+	"github.com/dop251/goja"
+	"github.com/google/uuid"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/internal/dungeon/combat"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/internal/dungeon/layout"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/internal/protocol"
 )
+
+type object = protocol.Object
 
 //go:embed rules.js
 var source string
 var program = goja.MustCompile("rules.js", source, false)
 
-type engine struct{ vm *goja.Runtime }
+type Engine struct{ vm *goja.Runtime }
 
-func newEngine() *engine {
+func New() *Engine {
 	vm := goja.New()
 	encodeJSON := func(value any) string {
 		data, err := json.Marshal(value)
@@ -29,20 +34,20 @@ func newEngine() *engine {
 		return string(data)
 	}
 	vm.Set("nativeDungeonLayout", func(seed int64, number int, dungeonID string, roomChance float64) string {
-		return encodeJSON(generateDungeonLayout(seed, number, dungeonID, roomChance))
+		return encodeJSON(layout.Generate(seed, number, dungeonID, roomChance))
 	})
-	vm.Set("nativeTinyWoodsRescueLayout", func() string { return encodeJSON(tinyWoodsRescueLayout()) })
+	vm.Set("nativeTinyWoodsRescueLayout", func() string { return encodeJSON(layout.TinyWoodsRescue()) })
 	vm.Set("nativeDungeonLiquid", func(raw string, seed int64, tileset, density int, kind string) string {
-		var layout dungeonLayout
-		if err := json.Unmarshal([]byte(raw), &layout); err != nil {
+		var floor layout.Layout
+		if err := json.Unmarshal([]byte(raw), &floor); err != nil {
 			panic(vm.NewGoError(err))
 		}
-		return encodeJSON(planDungeonLiquid(layout, seed, tileset, density, kind))
+		return encodeJSON(layout.PlanLiquid(floor, seed, tileset, density, kind))
 	})
 	vm.Set("nativeDungeonDamage", func(rawAttack, attack, defense, level, multiplier, modifier, variance int64,
 		teamMember, stab, waterSport, critical bool,
 	) object {
-		damage, base, err := calculateDungeonDamage(rawAttack, attack, defense, level, multiplier, modifier, variance,
+		damage, base, err := combat.CalculateDamage(rawAttack, attack, defense, level, multiplier, modifier, variance,
 			teamMember, stab, waterSport, critical)
 		if err != nil {
 			return object{"overflow": true}
@@ -85,9 +90,9 @@ func newEngine() *engine {
 	if _, err := vm.RunProgram(program); err != nil {
 		panic(err)
 	}
-	return &engine{vm}
+	return &Engine{vm}
 }
-func (runtime *engine) call(name string, args ...any) (object, error) {
+func (runtime *Engine) call(name string, args ...any) (object, error) {
 	data, err := json.Marshal(args)
 	if err != nil {
 		return nil, err
@@ -104,13 +109,13 @@ func (runtime *engine) call(name string, args ...any) (object, error) {
 	err = json.Unmarshal([]byte(result.String()), &value)
 	return value, err
 }
-func (runtime *engine) expedition(save, cmd, main, first, revisit object) (object, object, object, object, error) {
-	invalid := func(code string) (object, object, object, object, error) { return failure(code), nil, nil, nil, nil }
+func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (object, object, object, object, error) {
+	invalid := func(code string) (object, object, object, object, error) { return protocol.Failure(code), nil, nil, nil, nil }
 	failed := func(err error) (object, object, object, object, error) { return nil, nil, nil, nil, err }
-	kind := str(cmd, "kind")
+	kind := protocol.Str(cmd, "kind")
 	request := object{"kind": "expedition", "version": 1, "requestId": cmd["requestId"], "action": "state"}
 	if kind == "expedition" {
-		decoded := decodeExpeditionCommand(str(cmd, "command"))
+		decoded := decodeExpeditionCommand(protocol.Str(cmd, "command"))
 		if decoded == nil {
 			return invalid("INVALID_COMMAND")
 		}
@@ -130,7 +135,7 @@ func (runtime *engine) expedition(save, cmd, main, first, revisit object) (objec
 		return invalid("REVISIT_LOCKED")
 	}
 	stages := []string{}
-	done := save["story"] == float64(11) && str(save, "teamName") != ""
+	done := save["story"] == float64(11) && protocol.Str(save, "teamName") != ""
 	caveDone := save["cave"] == float64(5)
 	if main != nil && !(main["status"] == "cleared" && ((main["dungeonId"] == "tiny-woods" && !done) || (main["dungeonId"] == "thunderwave-cave" && !caveDone))) {
 		if done && ((main["dungeonId"] == "tiny-woods" && main["status"] == "cleared") || first["status"] == "cleared") {

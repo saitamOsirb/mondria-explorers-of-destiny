@@ -1,10 +1,11 @@
-package main
+package expedition
 
 import (
 	"encoding/json"
 	"math"
 	"regexp"
 	"unicode/utf16"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/internal/protocol"
 )
 
 var expeditionRequestID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,48}$`)
@@ -16,10 +17,10 @@ func decodeExpeditionCommand(raw string) object {
 	var command object
 	if json.Unmarshal([]byte(raw), &command) != nil ||
 		command["version"] != float64(1) || command["kind"] != "expedition" ||
-		!expeditionRequestID.MatchString(str(command, "requestId")) {
+		!expeditionRequestID.MatchString(protocol.Str(command, "requestId")) {
 		return nil
 	}
-	switch str(command, "action") {
+	switch protocol.Str(command, "action") {
 	case "state":
 		if len(command) == 4 {
 			return command
@@ -41,13 +42,13 @@ func validExpeditionTurn(turn object) bool {
 	if !integerInRange(turn["expectedRevision"], 0, 1999999998) {
 		return false
 	}
-	switch str(turn, "type") {
+	switch protocol.Str(turn, "type") {
 	case "wait", "stairs":
 		return len(turn) == 2
 	case "scene-next":
 		return len(turn) == 3 && integerInRange(turn["expectedStep"], 0, 2)
 	case "use-item":
-		item := str(turn, "kind")
+		item := protocol.Str(turn, "kind")
 		return len(turn) == 3 && (item == "ration" || item == "healing-herb" || item == "pp-tonic")
 	case "walk", "attack":
 		return len(turn) == 4 && validExpeditionDirection(turn)

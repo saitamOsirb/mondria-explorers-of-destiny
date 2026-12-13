@@ -11,3 +11,5 @@ El entorno local predeterminado es Windows PowerShell con PostgreSQL nativo ya i
 Usa `npm start` como arranque local predeterminado. La base existente es `mondria_explorers` en PostgreSQL; conserva sus datos y revisa respaldo y permisos antes de aplicar migraciones. No crees una base duplicada si la original existe.
 
 La configuracion se separa en `client/.env` (solo valores publicos VITE_*) y `server/.env` (backend y PostgreSQL). Conserva las plantillas por componente, no publiques secretos y verifica que los IDs OAuth coincidan. No crear, versionar ni cargar archivos .env o plantillas .env.example en la raiz; no hay fallback a la raiz.
+
+El backend usa paquetes por contexto en `server/internal`: app, auth, campaign, expedition, dungeon/layout, dungeon/combat, town, persistence, config y protocol. Mantén `server/main.go` como punto de entrada mínimo. Ubica nuevos archivos, assets y tests en el paquete propietario; evita volver al paquete main monolítico o crear dependencias circulares.

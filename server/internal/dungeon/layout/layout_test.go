@@ -1,4 +1,4 @@
-package main
+package layout
 
 import (
 	"bytes"
@@ -13,15 +13,15 @@ func TestDungeonLayoutLegacyParity(t *testing.T) {
 	// Hashes captured from the JavaScript generator at e7be2b3.
 	cases := []struct {
 		name   string
-		layout dungeonLayout
+		layout Layout
 		hash   string
 	}{
-		{"deepwood", generateDungeonLayout(0, 1, defaultDungeonID, 0.73), "f3a0bf5ed8d363165c3dd9492ebb9c7ed98a1eb44c811bdeb08ca413ec693a97"},
-		{"tiny woods", generateDungeonLayout(1, 2, "tiny-woods", 0.76), "ad20c585bf8a53a77e7741a93399acbad7e662d1a6939265b3b12b547b5bf21d"},
-		{"thunderwave", generateDungeonLayout(12345, 5, "thunderwave-cave", 0.67), "045142e3bf517ee65ef49b861dba76ff79349f577ca2bb5f6d7688df8f6ac42f"},
-		{"negative seed", generateDungeonLayout(-1, 100, "mt-steel", 0.66), "513526f32abbfe00c74eecd5ac31364ab58359ca96f32953758a7d307fdca05b"},
-		{"wide seed", generateDungeonLayout(9007199254740991, 9, "mt-steel", 0.66), "5ab5dd4a7e145e01211bc8ebea2f54f33784f7fbfc2205ee74124f0c56b47cad"},
-		{"rescue chamber", tinyWoodsRescueLayout(), "4189d74e543fb23dbdd209c75523b0140bd4974f50fecb8bfe914db8e71cff9d"},
+		{"deepwood", Generate(0, 1, defaultDungeonID, 0.73), "f3a0bf5ed8d363165c3dd9492ebb9c7ed98a1eb44c811bdeb08ca413ec693a97"},
+		{"tiny woods", Generate(1, 2, "tiny-woods", 0.76), "ad20c585bf8a53a77e7741a93399acbad7e662d1a6939265b3b12b547b5bf21d"},
+		{"thunderwave", Generate(12345, 5, "thunderwave-cave", 0.67), "045142e3bf517ee65ef49b861dba76ff79349f577ca2bb5f6d7688df8f6ac42f"},
+		{"negative seed", Generate(-1, 100, "mt-steel", 0.66), "513526f32abbfe00c74eecd5ac31364ab58359ca96f32953758a7d307fdca05b"},
+		{"wide seed", Generate(9007199254740991, 9, "mt-steel", 0.66), "5ab5dd4a7e145e01211bc8ebea2f54f33784f7fbfc2205ee74124f0c56b47cad"},
+		{"rescue chamber", TinyWoodsRescue(), "4189d74e543fb23dbdd209c75523b0140bd4974f50fecb8bfe914db8e71cff9d"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -49,8 +49,8 @@ func TestDungeonLiquidLegacyParity(t *testing.T) {
 		{"magma-cavern", "lava", 5, 46, 0.54, []floorPoint{{3, 27}, {4, 27}, {5, 27}}},
 	} {
 		t.Run(tc.dungeon, func(t *testing.T) {
-			floor := generateDungeonLayout(42, tc.floor, tc.dungeon, tc.chance)
-			got := planDungeonLiquid(floor, 42, tc.tileset, 0, tc.kind)
+			floor := Generate(42, tc.floor, tc.dungeon, tc.chance)
+			got := PlanLiquid(floor, 42, tc.tileset, 0, tc.kind)
 			want := make([]liquidCell, 0, len(tc.points))
 			for _, point := range tc.points {
 				want = append(want, liquidCell{point, tc.kind})

@@ -1,4 +1,4 @@
-package main
+package combat
 
 import (
 	"errors"
@@ -22,7 +22,7 @@ func multiplyDungeonQ16(a, b int64) (int64, error) {
 	return rounded, nil
 }
 
-func calculateDungeonDamage(rawAttack, attack, defense, level, typeMultiplier, moveModifier, variance int64,
+func CalculateDamage(rawAttack, attack, defense, level, typeMultiplier, moveModifier, variance int64,
 	teamMember, stab, waterSport, critical bool,
 ) (damage, base int64, err error) {
 	term := (attack-defense)*(q16/8) + rawAttack*q16/3

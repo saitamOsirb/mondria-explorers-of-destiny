@@ -1,4 +1,4 @@
-package main
+package layout
 
 import "sort"
 
@@ -7,7 +7,7 @@ type liquidCell struct {
 	Kind string `json:"kind"`
 }
 
-func planDungeonLiquid(floor dungeonLayout, seed int64, tileset, density int, kind string) []liquidCell {
+func PlanLiquid(floor Layout, seed int64, tileset, density int, kind string) []liquidCell {
 	cell := func(x, y int) byte {
 		if y < 0 || y >= len(floor.Rows) || x < 0 || x >= len(floor.Rows[y]) {
 			return 0

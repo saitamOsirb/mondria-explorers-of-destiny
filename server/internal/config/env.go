@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"bufio"
@@ -53,7 +53,7 @@ func readServerEnv(path string) (map[string]string, error) {
 	return values, scanner.Err()
 }
 
-func loadServerEnv(dir string) error {
+func Load(dir string) error {
 	// Local overrides are read first, without overriding process variables.
 	for _, name := range []string{".env.local", ".env"} {
 		values, err := readServerEnv(filepath.Join(dir, name))
@@ -69,4 +69,11 @@ func loadServerEnv(dir string) error {
 		}
 	}
 	return nil
+}
+
+func Value(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
 }

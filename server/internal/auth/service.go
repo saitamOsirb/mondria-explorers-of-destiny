@@ -1,4 +1,4 @@
-package main
+package auth
 
 import (
 	"context"
@@ -8,18 +8,28 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
-
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/internal/protocol"
 )
 
-const sessionName = "explorers_session"
+type object = protocol.Object
+
+type Service struct {
+	DB *pgxpool.Pool
+	Platform *url.URL
+	Allowed func(*http.Request) bool
+}
+
+const SessionName = "explorers_session"
 
 var username = regexp.MustCompile(`^[\pL\pN_.-]{3,24}$`)
 var loginSlots = make(chan struct{}, 4)
@@ -30,12 +40,12 @@ func digest(value string) []byte {
 	return sum[:]
 }
 
-func (app *service) session(r *http.Request, token string) (int64, error) {
+func (app *Service) session(r *http.Request, token string) (int64, error) {
 	if !tokenPattern.MatchString(token) {
 		return 0, nil
 	}
 	var id int64
-	err := app.db.QueryRow(r.Context(), "SELECT account_id FROM explorers_sessions WHERE digest=$1 AND expires_at>now()", digest(token)).Scan(&id)
+	err := app.DB.QueryRow(r.Context(), "SELECT account_id FROM explorers_sessions WHERE digest=$1 AND expires_at>now()", digest(token)).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	}
@@ -47,7 +57,7 @@ type credentials struct {
 	Register                       bool
 }
 
-func (app *service) login(ctx context.Context, google bool, c credentials) (int64, error) {
+func (app *Service) login(ctx context.Context, google bool, c credentials) (int64, error) {
 	var id int64
 	if google {
 		client := os.Getenv("GOOGLE_CLIENT_ID")
@@ -59,7 +69,7 @@ func (app *service) login(ctx context.Context, google bool, c credentials) (int6
 		if err != nil || token.Subject == "" {
 			return 0, nil
 		}
-		err = app.db.QueryRow(ctx, `INSERT INTO explorers_accounts(identity_key) VALUES($1)
+		err = app.DB.QueryRow(ctx, `INSERT INTO explorers_accounts(identity_key) VALUES($1)
  ON CONFLICT(identity_key) DO UPDATE SET identity_key=excluded.identity_key RETURNING id`, "google:"+token.Subject).Scan(&id)
 		return id, err
 	}
@@ -75,11 +85,11 @@ func (app *service) login(ctx context.Context, google bool, c credentials) (int6
 		if err != nil {
 			return 0, err
 		}
-		err = app.db.QueryRow(ctx, "INSERT INTO explorers_accounts(identity_key,password_hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id", key, string(hash)).Scan(&id)
+		err = app.DB.QueryRow(ctx, "INSERT INTO explorers_accounts(identity_key,password_hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id", key, string(hash)).Scan(&id)
 		return id, err
 	}
 	var hash string
-	err := app.db.QueryRow(ctx, "SELECT id,password_hash FROM explorers_accounts WHERE identity_key=$1", key).Scan(&id, &hash)
+	err := app.DB.QueryRow(ctx, "SELECT id,password_hash FROM explorers_accounts WHERE identity_key=$1", key).Scan(&id, &hash)
 	if err != nil {
 		return 0, err
 	}
@@ -89,10 +99,10 @@ func (app *service) login(ctx context.Context, google bool, c credentials) (int6
 	return id, nil
 }
 
-func (app *service) auth(w http.ResponseWriter, r *http.Request) {
+func (app *Service) Handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
-	if !app.allowed(r) {
+	if !app.Allowed(r) {
 		w.WriteHeader(403)
 		return
 	}
@@ -100,12 +110,12 @@ func (app *service) auth(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	var id int64
 	var err error
-	cookie := &http.Cookie{Name: sessionName, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(r.Header.Get("Origin"), "https://"), MaxAge: 604800}
-	old, _ := r.Cookie(sessionName)
+	cookie := &http.Cookie{Name: SessionName, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(r.Header.Get("Origin"), "https://"), MaxAge: 604800}
+	old, _ := r.Cookie(SessionName)
 	switch r.URL.Path {
 	case "/auth/logout":
 		if old != nil {
-			_, err = app.db.Exec(ctx, "DELETE FROM explorers_sessions WHERE digest=$1", digest(old.Value))
+			_, err = app.DB.Exec(ctx, "DELETE FROM explorers_sessions WHERE digest=$1", digest(old.Value))
 		}
 		if err != nil {
 			w.WriteHeader(503)
@@ -116,7 +126,7 @@ func (app *service) auth(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("{}"))
 		return
 	case "/auth/session":
-		id, err = app.account(r.WithContext(ctx))
+		id, err = app.Account(r.WithContext(ctx))
 	case "/auth/local", "/auth/google":
 		select {
 		case loginSlots <- struct{}{}:
@@ -151,7 +161,7 @@ func (app *service) auth(w http.ResponseWriter, r *http.Request) {
 		if old != nil {
 			previous = old.Value
 		}
-		_, err = app.db.Exec(ctx, `WITH expired AS (DELETE FROM explorers_sessions WHERE expires_at<=now() OR digest=$3)
+		_, err = app.DB.Exec(ctx, `WITH expired AS (DELETE FROM explorers_sessions WHERE expires_at<=now() OR digest=$3)
  INSERT INTO explorers_sessions(digest,account_id,expires_at) VALUES($1,$2,now()+interval '7 days')`, digest(cookie.Value), id, digest(previous))
 		if err != nil {
 			w.WriteHeader(503)
@@ -160,4 +170,48 @@ func (app *service) auth(w http.ResponseWriter, r *http.Request) {
 		http.SetCookie(w, cookie)
 	}
 	json.NewEncoder(w).Encode(object{"accountId": id})
+}
+var tokenPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
+var platformClient = http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+func (app *Service) Account(request *http.Request) (int64, error) {
+	if cookies := request.CookiesNamed(SessionName); len(cookies) > 0 {
+		if len(cookies) != 1 {
+			return 0, nil
+		}
+		return app.session(request, cookies[0].Value)
+	}
+	if app.Platform == nil {
+		return 0, nil
+	}
+	cookies := request.CookiesNamed("mondria_session")
+	if len(cookies) != 1 || !tokenPattern.MatchString(cookies[0].Value) {
+		return 0, nil
+	}
+	check, err := http.NewRequestWithContext(request.Context(), "POST", app.Platform.JoinPath("auth/session").String(), strings.NewReader("{}"))
+	if err != nil {
+		return 0, err
+	}
+	check.AddCookie(cookies[0])
+	check.Header.Set("Origin", request.Header.Get("Origin"))
+	check.Header.Set("Content-Type", "application/json")
+	response, err := platformClient.Do(check)
+	if err != nil {
+		return 0, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode == 401 || response.StatusCode == 403 {
+		return 0, nil
+	}
+	if response.StatusCode != 200 {
+		return 0, errors.New("platform unavailable")
+	}
+	var identity struct {
+		AccountID int64 `json:"accountId"`
+	}
+	err = json.NewDecoder(response.Body).Decode(&identity)
+	if identity.AccountID >= 8000000000000000 {
+		return 0, errors.New("reserved account range")
+	}
+	return identity.AccountID, err
 }

@@ -13,7 +13,7 @@ Con Go, Node y PostgreSQL instalados, y el rol explorers y la base mondria_explo
 
 ## Reglas del agente
 
-- Antes de dar comandos, revisa README.md, go.mod, client/package.json, client/vite.config.ts, server/main.go, server/schema.sql y server/auth.go en la revisión actual. Si cambian versiones, rutas, puertos o variables, prevalece el código actual.
+- Antes de dar comandos, revisa README.md, go.mod, client/package.json, client/vite.config.ts, server/main.go, server/internal/app/bootstrap.go, server/internal/persistence/schema.sql y server/internal/auth/service.go en la revisión actual. Si cambian versiones, rutas, puertos o variables, prevalece el código actual.
 - Windows y PostgreSQL instalado directamente en el equipo son el entorno predeterminado. No instales ni uses Docker, WSL o una segunda instancia de PostgreSQL salvo solicitud explícita. No reinstales herramientas que ya funcionan.
 - Mantén Explorers independiente: no requieras Mondria Chronicles, Mondria Games ni Google para registro local. Reutiliza la base existente mondria_explorers; no crees otra si ya existe ni reutilices bases de otros juegos.
 - No pidas contraseñas en el chat; usa el prompt de psql y Read-Host -AsSecureString localmente. No guardes secretos en Git, archivos de ejemplo, logs o comandos literales. No uses DROP, TRUNCATE, reset de Git, cambios de pg_hba.conf a trust o cambios de firewall como solución automática.
@@ -157,7 +157,7 @@ Invoke-RestMethod http://127.0.0.1:4001/health
 Start-Process "http://127.0.0.1:4001/"
 ```
 
-Se espera health = ok. Crea una cuenta local (usuario 3–24 caracteres válidos y contraseña de al menos 10 caracteres según auth.go), inicia sesión, crea una campaña y verifica la persistencia después de reiniciar. Health solo comprueba la conexión a la base, no toda la jugabilidad. Para comprobar tablas, ejecuta psql con el usuario de juego y \dt; deberían aparecer explorers_accounts, explorers_sessions, mondria_explorers_campaigns y mondria_explorers_campaign_expeditions.
+Se espera health = ok. Crea una cuenta local (usuario 3–24 caracteres válidos y contraseña de al menos 10 caracteres según server/internal/auth/service.go), inicia sesión, crea una campaña y verifica la persistencia después de reiniciar. Health solo comprueba la conexión a la base, no toda la jugabilidad. Para comprobar tablas, ejecuta psql con el usuario de juego y \dt; deberían aparecer explorers_accounts, explorers_sessions, mondria_explorers_campaigns y mondria_explorers_campaign_expeditions.
 
 Para hot reload, en la segunda terminal desde la raíz:
 

@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"os"
@@ -21,7 +21,7 @@ func TestServerEnvPrecedenceAndIsolation(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, ".env.local"), []byte("GOOGLE_CLIENT_ID=override\nEXPLORERS_ADDR=override\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := loadServerEnv(dir); err != nil {
+	if err := Load(dir); err != nil {
 		t.Fatal(err)
 	}
 	for key, want := range map[string]string{"GOOGLE_CLIENT_ID": "override", "PGPASSWORD": "a # b=c", "EXPLORERS_ADDR": "process", "EXPLORERS_WEB_DIR": "client/dist"} {
@@ -45,7 +45,7 @@ func TestServerEnvRejectsUnclosedQuote(t *testing.T) {
 }
 
 func TestServerEnvMissingFiles(t *testing.T) {
-	if err := loadServerEnv(t.TempDir()); err != nil {
+	if err := Load(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -1,4 +1,4 @@
-package main
+package layout
 
 const (
 	dungeonFloorWidth  = 41
@@ -27,7 +27,7 @@ func (room floorRoom) center() floorPoint {
 	return floorPoint{room.X + room.Width/2, room.Y + room.Height/2}
 }
 
-type dungeonLayout struct {
+type Layout struct {
 	DungeonID string      `json:"dungeonId"`
 	Number    int         `json:"number"`
 	Width     int         `json:"width"`
@@ -58,15 +58,15 @@ func (grid *dungeonGrid) carveRoom(room floorRoom) {
 	}
 }
 
-func (grid *dungeonGrid) layout(id string, number int, rooms []floorRoom, spawn, stairs floorPoint) dungeonLayout {
+func (grid *dungeonGrid) layout(id string, number int, rooms []floorRoom, spawn, stairs floorPoint) Layout {
 	rows := make([]string, dungeonFloorHeight)
 	for y := range grid {
 		rows[y] = string(grid[y][:])
 	}
-	return dungeonLayout{id, number, dungeonFloorWidth, dungeonFloorHeight, rows, rooms, spawn, stairs}
+	return Layout{id, number, dungeonFloorWidth, dungeonFloorHeight, rows, rooms, spawn, stairs}
 }
 
-func generateDungeonLayout(seed int64, number int, id string, roomChance float64) dungeonLayout {
+func Generate(seed int64, number int, id string, roomChance float64) Layout {
 	// Preserve the original 32-bit seed mixing and random draw order so existing
 	// runs generate the same next floor after a server upgrade.
 	var salt uint32
@@ -152,7 +152,7 @@ func generateDungeonLayout(seed int64, number int, id string, roomChance float64
 	return grid.layout(id, number, rooms, spawn, stairs)
 }
 
-func tinyWoodsRescueLayout() dungeonLayout {
+func TinyWoodsRescue() Layout {
 	x, y := dungeonFloorWidth/2, dungeonFloorHeight/2
 	room := floorRoom{0, floorPoint{x - 4, y - 4}, 9, 9}
 	grid := newDungeonGrid()
