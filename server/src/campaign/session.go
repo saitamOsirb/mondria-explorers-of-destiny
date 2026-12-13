@@ -26,7 +26,7 @@ type Session struct {
 	engine *expedition.Engine
 }
 
-const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'story',post_rescue_step,'cave',thunderwave_step)`
+const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'reunionReward',reunion_reward,'story',post_rescue_step,'cave',thunderwave_step)`
 
 var namePattern = regexp.MustCompile(`^[\pL\pN][\pL\pN .'-]*$`)
 

@@ -1,3 +1,9 @@
+## 2026-12-13 — Registro de recompensas y retratos de reunión
+
+- Go persiste un recibo de las tres recompensas originales al concluir la reunión, en la misma transacción que el checkpoint. Aún no se incorporan a la bolsa utilizable.
+- El compilador conserva parámetros de retrato y el cliente consulta expresiones semánticas disponibles, con fallback al retrato normal.
+- La descarga del paquete local puede reintentarse y dispone de timeout.
+
 ## 2026-12-13 — Cierre cinematográfico y audio concurrente
 
 - La reunión reproduce la ventana posterior al último mensaje antes de avanzar el checkpoint, sin cambiar guardados.

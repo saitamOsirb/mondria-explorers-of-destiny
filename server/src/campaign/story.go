@@ -41,6 +41,17 @@ func story(ctx context.Context, tx pgx.Tx, save, run, cmd object) (object, error
 			step++
 		}
 		reward := save["thunderwaveReward"]
+		if !cave {
+			receipt := save["reunionReward"]
+			if receipt == nil && step >= 3 {
+				receipt = reunionReward()
+			}
+			response["reunionReward"] = receipt
+			_, err = tx.Exec(ctx, "UPDATE"+persistence.CampaignTable+"SET post_rescue_step=$2,reunion_reward=$3 WHERE id=$1", save["id"], step, receipt)
+			if err != nil { return nil, err }
+			response["step"] = step
+			return response, tx.Commit(ctx)
+		}
 		if cave {
 			if reward == nil && step >= 2 {
 				reward = object{"poke": 500, "items": []object{{"kind": "reviver-seed", "quantity": 1}, {"kind": "rawst-berry", "quantity": 1}}}

@@ -79,7 +79,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const speaker=doc.createElement("strong");speaker.className="rpg-title";
  const row=doc.createElement("div");row.className="story-line";
  const portraitFrame=doc.createElement("span");portraitFrame.className="rpg-portrait-frame";portraitFrame.hidden=true;
- const portrait=doc.createElement("img");portrait.className="rpg-portrait";portrait.alt="";portrait.onerror=()=>{portraitFrame.hidden=true;};portrait.onload=()=>{if(portrait.getAttribute('src'))portraitFrame.hidden=false;};portraitFrame.append(portrait);
+ const portrait=doc.createElement("img");portrait.className="rpg-portrait";portrait.alt="";portrait.onerror=()=>{const fallback=portrait.dataset.fallback;if(fallback&&portrait.getAttribute("src")!==fallback){delete portrait.dataset.fallback;portrait.src=fallback;}else portraitFrame.hidden=true;};portrait.onload=()=>{if(portrait.getAttribute('src'))portraitFrame.hidden=false;};portraitFrame.append(portrait);
  const line=doc.createElement("span");row.append(portraitFrame,line);
  const controls=doc.createElement("div");controls.className="story-controls";
  const counter=doc.createElement("span"),next=doc.createElement("button");next.type="button";next.className="rpg-advance";next.append(inputPrompt(doc, "Enter", 0), " ", t("Continuar","Continue","Continuar"));
@@ -96,7 +96,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  let pageRequest=0,groundReady=false,closing=false,sending=false;
  const sceneAudio=(id:number)=>audio.sceneCue(id);
  const refreshAdvance=()=>{next.disabled=loadingPages||!groundReady||closing||sending;};
- const localReunion=fetch('/dungeon/reunion-local/pages.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Local reunion package unavailable');return r.json();}).then(validateReunionPackage).catch(()=>null);
+ const loadReunion=()=>fetch('/dungeon/reunion-local/pages.json',{cache:'no-cache',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('Local reunion package unavailable');return r.json();}).then(validateReunionPackage).catch(()=>null);
  const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
   if(!active)return;
   // Dialogue SFX must not overwrite a failed refuge music diagnostic.
@@ -136,14 +136,17 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   if(timeline){const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
   const id=page.speaker==="hero"?save.hero:page.speaker==="guide"?save.partner:page.speaker==="butterfree"?12:10;
   speaker.textContent=page.speaker==="hero"?save.heroName:page.speaker==="guide"?save.partnerName:page.speaker==="butterfree"?"Butterfree":"Caterpie";
-  line.textContent=page.text;portraitFrame.hidden=false;portrait.src=icons(id);
+  line.textContent=page.text;portraitFrame.hidden=false;
+  const emotion=page.expressionRaw===0?"Normal":page.expressionRaw===1?"Happy":page.expressionRaw===4?"Worried":null;
+  delete portrait.dataset.fallback;
+  if(emotion){portrait.dataset.fallback=icons(id);portrait.src="/dungeon/reunion-portraits/"+id+"-"+emotion+".webp";}else portrait.src=icons(id);
   counter.textContent=t("Reunión","Reunion","Reunião")+" · "+(pageIndex+1)+"/"+pages.length;
  }
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
    const request=++pageRequest;pages=[];pageIndex=0;groundReady=false;closing=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language);
-   if(loadingPages)void localReunion.then(pkg=>{
+   if(loadingPages)void loadReunion().then(pkg=>{
     if(!active||request!==pageRequest)return;
     reunion=pkg;loadingPages=false;
     // Default variant only until the species-to-PARTNER_TALK_KIND mapping is certified.
@@ -168,7 +171,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
    controller?.setShot(loadingPages?0:data.shot.take);
    const id=data.shot.speaker==="hero"?save.hero:data.shot.speaker==="guide"?save.partner:data.shot.speaker==="caterpie"?10:data.shot.speaker==="butterfree"?12:data.shot.speaker==="pelipper"?279:data.shot.speaker==="magnemite"&&step>=ACCOUNT_STORY_TOTAL?81:null;
    speaker.textContent=data.shot.speaker==="hero"?save.heroName:data.shot.speaker==="guide"?save.partnerName:data.shot.speaker==="narrator"?"Mondria":data.shot.speaker==="magnemite"?(step>=ACCOUNT_STORY_TOTAL?"Magnemite":t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite")):data.shot.speaker[0]!.toUpperCase()+data.shot.speaker.slice(1);
-   line.textContent=data.shot.line;portraitFrame.hidden=id===null;if(id!==null){portrait.src=icons(id);if(portrait.complete&&!portrait.naturalWidth)portraitFrame.hidden=true;}else portrait.removeAttribute('src');
+   delete portrait.dataset.fallback;line.textContent=data.shot.line;portraitFrame.hidden=id===null;if(id!==null){portrait.src=icons(id);if(portrait.complete&&!portrait.naturalWidth)portraitFrame.hidden=true;}else portrait.removeAttribute('src');
    counter.textContent=t("Escena ","Scene ","Cena ")+(step>=ACCOUNT_STORY_TOTAL?data.index-3:data.index+1)+"/"+(step>=ACCOUNT_STORY_TOTAL?2:ACCOUNT_STORY_BEATS.length)+" · "+(data.shot.take+1)+"/"+data.count;
    if(musicChanged){audioHint.hidden=true;unlock.hidden=true;}
    audio.setStep(step);if(changed){if(step===ACCOUNT_STORY_TOTAL+2)audio.cue(ACCOUNT_STORY_AUDIO.reward);else audio.cue(ACCOUNT_STORY_AUDIO.text);}

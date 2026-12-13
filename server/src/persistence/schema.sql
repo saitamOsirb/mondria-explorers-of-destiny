@@ -38,3 +38,5 @@ CREATE TABLE IF NOT EXISTS mondria_explorers_campaign_expeditions (
  );
 ALTER TABLE mondria_explorers_campaign_expeditions ADD COLUMN IF NOT EXISTS first_rescue_json JSONB;
 ALTER TABLE mondria_explorers_campaign_expeditions ADD COLUMN IF NOT EXISTS revisit_json JSONB;
+
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS reunion_reward JSONB;

@@ -6,7 +6,7 @@ import {resolve,dirname} from "node:path";
 import {replayPostRescueReunion} from "./replay-post-rescue-reunion.mjs";
 import {buildReunionDialogueBundle} from "./export-reunion-dialogue.mjs";
 
-export function compileReunionPages(bundle,language){
+export function compileReunionPages(bundle,language,plan){
  if(bundle?.entries?.length!==19||![0,1].includes(bundle.variant))throw Error("Invalid reunion bundle");
  return bundle.entries.map((entry,i)=>{
   // All native messages in this scene originate in the hero script.
@@ -26,7 +26,9 @@ export function compileReunionPages(bundle,language){
    }
    throw Error("Unsupported text control "+token.kind+" at "+entry.offset);
   }).join("");
-  return {speaker,text,take:i<7?0:i<14?1:2};
+  const slot=({hero:0,guide:1,butterfree:2,caterpie:3})[speaker];
+  const portrait=plan?.events.filter(e=>e.sequence<entry.sequence&&e.operation==="portrait-info"&&e.slot===slot).at(-1);
+  return {speaker,text,take:i<7?0:i<14?1:2,...(portrait?{expressionRaw:portrait.expressionRaw}:{})};
  });
 }
 
@@ -69,7 +71,7 @@ export async function compileReunion(rom){
   const replay=replayPostRescueReunion(rom,{hypothesis:true,partnerTalkKind:variant,groundLinkWalkPhases:48});
   const bundle=buildReunionDialogueBundle(rom,replay.presentationPlan,variant);
   timelines[variant]=compileReunionTimeline(replay.presentationPlan);
-  variants[variant]=Object.fromEntries(["en","es","de","fr","it"].map(language=>[language,compileReunionPages(bundle,language)]));
+  variants[variant]=Object.fromEntries(["en","es","de","fr","it"].map(language=>[language,compileReunionPages(bundle,language,replay.presentationPlan)]));
  }
  return {version:1,scene:"post-rescue-reunion",timingVerified:false,variants,timelines};
 }
