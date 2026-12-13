@@ -175,3 +175,47 @@ html.explorers-guild-controls{
 @keyframes rpg-connection-pulse{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){[data-explorers-connection-panel] .rpg-connection-progress span{animation:none}}
 @media(max-height:540px){[data-explorers-account-campaigns] .rpg-connection-logo{height:64px}[data-explorers-connection-panel].explorers-rpg-window{gap:7px;padding:10px;max-height:calc(100dvh - 110px)}[data-explorers-connection-panel][data-connection-art="ready"]{border-width:16px}[data-explorers-connection-panel] .rpg-connection-emblem{width:32px;height:32px}[data-explorers-connection-panel] .rpg-connection-emblem-mark{font-size:20px}}
+
+
+/* Dungeon team HUD. Higher specificity than the legacy inline compact skin
+ * so existing locally generated awakening packages also receive the fix. */
+html.explorers-guild-controls #hud{
+ width:min(300px,calc(100vw - 178px));
+ max-height:min(60dvh,calc(100dvh - 116px));
+ display:flex;flex-direction:column;overflow:hidden;
+}
+html.explorers-guild-controls #hud #stage-info{flex:none;padding:6px 9px;gap:4px 8px}
+html.explorers-guild-controls #hud .location,
+html.explorers-guild-controls #hud .floor{font-size:15px}
+html.explorers-guild-controls #hud #stats{font-size:11px;line-height:1.35}
+html.explorers-guild-controls #hud #team{
+ min-height:0;max-height:none;padding:7px 9px;gap:4px;
+ overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+}
+html.explorers-guild-controls #hud .party{gap:8px}
+html.explorers-guild-controls #hud .party-portrait .pmd-portrait{--portrait-size:36px}
+html.explorers-guild-controls #hud .partner .pmd-portrait{--portrait-size:30px}
+html.explorers-guild-controls #hud .member-heading,
+html.explorers-guild-controls #hud .member-heading .name{font-size:14px;line-height:1.3}
+html.explorers-guild-controls #hud .member-level{font-size:12px}
+html.explorers-guild-controls #hud .statline,
+html.explorers-guild-controls #hud .partner-tag{font-size:12px;line-height:1.3;gap:5px}
+html.explorers-guild-controls #hud .meter{height:8px;margin:3px 0 4px}
+html.explorers-guild-controls #hud .partner{padding-top:5px;margin-top:2px}
+@media(max-width:650px){
+ html.explorers-guild-controls #hud{width:min(250px,calc(100vw - 126px));max-height:min(65dvh,calc(100dvh - 100px))}
+ html.explorers-guild-controls #hud #stage-info{padding:5px 6px}
+ html.explorers-guild-controls #hud #team{padding:5px 6px;gap:3px}
+ html.explorers-guild-controls #hud .location{white-space:normal}
+ html.explorers-guild-controls #hud .location,
+ html.explorers-guild-controls #hud .floor,
+ html.explorers-guild-controls #hud .member-heading,
+ html.explorers-guild-controls #hud .member-heading .name{font-size:13px}
+ html.explorers-guild-controls #hud .member-level,
+ html.explorers-guild-controls #hud .statline,
+ html.explorers-guild-controls #hud .partner-tag{font-size:11px}
+ html.explorers-guild-controls #hud .party{gap:5px}
+ html.explorers-guild-controls #hud .party-portrait .pmd-portrait{--portrait-size:30px}
+ html.explorers-guild-controls #hud .partner .pmd-portrait{--portrait-size:26px}
+ html.explorers-guild-controls #hud .meter{height:7px;margin:2px 0 3px}
+}

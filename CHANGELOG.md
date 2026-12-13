@@ -1,3 +1,8 @@
+## 2026-12-13 — Legibilidad del HUD de mazmorra
+
+- Panel de equipo ampliado de 190 a 300 px en escritorio (hasta 250 px en móvil), retratos y texto mayores, barras de PS/EXP/saciedad de 8 px.
+- Estilos compartidos con prioridad sobre la versión compacta de los paquetes locales existentes; sin reinstalar recursos ni modificar datos de partida. Altura limitada y scroll interno para equipos grandes.
+
 ## 2026-12-13 — Instalación conjunta de catálogos GBA
 
 - `gba:catalogs:install` prepara especies, movimientos, desplazamiento, tipos y pesos desde la ROM local y referencia fijada, conserva catálogos existentes y comprueba hashes y procedencia.
