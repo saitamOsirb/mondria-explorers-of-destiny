@@ -1,3 +1,8 @@
+## 2026-12-13 — Corregir fuente y publicación del catálogo de retratos
+
+- Se elimina la dependencia errónea de Sprite/0001/AnimData.xml. Fuente pública fijada SpriteCollab, 48.392 PNG y 3.734 archivos de créditos comprobados en su árbol Git; acepta también un directorio local de retratos independiente.
+- Conversión WebP lossless en lote con comprobación RGBA, variantes invertidas, manifiesto y créditos. Modo explícito --publish verifica el origen, main e índice, y publica solo el catálogo completo sin fuerza. No se suben PNG ni extracciones de ROM. Ejecución completa pendiente en el equipo con acceso de red y fuentes.
+
 ## Cueva Onda Trueno — inspección del buzón
 
 - Requerir interacción frontal con el buzón después del sueño; recuperar aviso lateral y recordatorio originales.
