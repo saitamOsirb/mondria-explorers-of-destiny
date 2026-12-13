@@ -168,7 +168,7 @@ pnpm --dir client dev --host 127.0.0.1 --port 5173 --strictPort
 
 Abre http://127.0.0.1:5173/. Vite reenvía /auth/ y /explorers-campaign hacia 127.0.0.1:4001. Conserva un único hostname para evitar mezclar cookies de localhost y 127.0.0.1. Si cambias el puerto del backend, también debes ajustar el proxy.
 
-Google opcional: configura GOOGLE_CLIENT_ID en la terminal Go y VITE_GOOGLE_CLIENT_ID en la terminal que compila o ejecuta Vite, usando el mismo ID web. Registra el origen exacto en Google Cloud; Google exige localhost para HTTP salvo otros orígenes expresamente admitidos. Para Google usa http://localhost:4001 o http://localhost:5173 y mantén ese hostname para toda la sesión. No hace falta un client secret en el frontend. Reinicia Go/Vite o recompila el frontend. Platform sigue siendo opcional.
+Google opcional: si no aparece el botón, revisa la configuración del Client ID antes de cambiar código. En el arranque recomendado, copia .env.example a .env.local en la raíz si no existe y configura GOOGLE_CLIENT_ID con el Web Client ID existente de Mondria. No guardes el client secret. npm start copia el ID a VITE_GOOGLE_CLIENT_ID y recompila; no uses start:fast después de cambiarlo. Para arranque manual, configura GOOGLE_CLIENT_ID en la terminal Go y VITE_GOOGLE_CLIENT_ID en la terminal que compila o ejecuta Vite, usando el mismo ID web. Registra el origen exacto en Google Cloud; Google exige localhost para HTTP salvo otros orígenes expresamente admitidos. Para Google usa http://localhost:4001 o http://localhost:5173 y mantén ese hostname para toda la sesión. No hace falta un client secret en el frontend. Reinicia Go/Vite o recompila el frontend. Platform sigue siendo opcional.
 
 ## 6. Pruebas y diagnóstico
 
