@@ -4,6 +4,8 @@ Cliente web y servidor de Explorers extraídos de `mondria-chronicles` en `dde4d
 
 ## Inicio local
 
+Para Windows con PostgreSQL instalado directamente, sigue la [guía y skill de instalación desde cero](.agents/skills/explorers-local-setup/SKILL.md). El [agente de instalación](.github/agents/explorers-local-setup.agent.md) cubre las dependencias, creación de base y rol, arranque, validaciones y diagnóstico. No se requiere Docker ni Mondria Games para esta modalidad.
+
 Desde la raíz, con Go 1.27.5, Node, pnpm 10 y PostgreSQL instalados, prepara una base de datos para Explorers. El usuario de la base necesita permiso para inicializar `server/schema.sql`. Para recuperar partidas existentes usa las dos tablas `mondria_explorers_campaigns` y `mondria_explorers_campaign_expeditions` conservando los identificadores de cuenta de Platform.
 
 ```powershell
