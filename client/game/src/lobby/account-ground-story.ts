@@ -1,3 +1,4 @@
+import {reunionPose,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
@@ -54,7 +55,7 @@ interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{imag
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
-export interface AccountGroundController {setShot(take:number):void;dispose():void}
+export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
 export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat,save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
  const ctx=canvas.getContext("2d"),win=doc.defaultView!;
  canvas.width=WIDTH;canvas.height=HEIGHT;
@@ -71,10 +72,11 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
   return value;
  };
  let quiz:Promise<Quiz>|null=null;
- const setShot=(take:number)=>{
+ type Playback={timeline:ReunionTimeline;window:{from:number;to:number};cue:(id:number)=>void};
+ const setShot=(take:number,playback?:Playback)=>{
   const current=++generation;win.cancelAnimationFrame(raf);
   onStatus("loading"); // Keep the preceding frame visible while decoding the next shot.
-  const shot=accountGroundShot(beat,take,save.hero,save.partner);
+  const shot=accountGroundShot(beat,playback?0:take,save.hero,save.partner);
   if(!ctx||!shot){onStatus("missing","Canvas / story shot");return;}
   // Capture validated coordinates before the asynchronous paint callback.
   let {cx,cy}=shot;
@@ -90,14 +92,15 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const idle=await image(ROOT+"awakening-sprite/"+actor.id+".webp");
     const loaded:LoadedActor={actor,idle,meta};
     const walkMeta=data.walkSprites?.[actor.id];
-    if(accountActorHasMotion(actor)&&walkMeta)try{loaded.walk={meta:walkMeta,image:await image(ROOT+"tiny-woods-walk/"+actor.id+".webp")};}catch{/* Idle remains valid. */}
+    if((playback||accountActorHasMotion(actor))&&walkMeta)try{loaded.walk={meta:walkMeta,image:await image(ROOT+"tiny-woods-walk/"+actor.id+".webp")};}catch{/* Idle remains valid. */}
     return loaded;
    }));
    if(!active||current!==generation)return;
    const started=win.performance.now();
    let camera:ReturnType<typeof fitAccountGroundCamera>|null=null;
    let lastPaint=-Infinity,lastRatio=0,ready=false;
-   const moving=actors.some(entry=>accountActorHasMotion(entry.actor));
+   const moving=!!playback||actors.some(entry=>accountActorHasMotion(entry.actor));
+   const emitted=new Set<number>();
    viewportDirty=true;
    function paint(now:number){
     if(!active||current!==generation||!canvas.isConnected)return;
@@ -118,20 +121,26 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     ctx!.clearRect(0,0,width,height);
     ctx!.drawImage(bg,left,top,width,height,0,0,width,height);
     const progress=Math.min(1,elapsed/1300);
-    const positions=actors.map(entry=>({...entry,...accountActorPosition(entry.actor,progress)})).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
+    const phase=playback?Math.min(playback.window.to,playback.window.from+(reduced?4096:elapsed*60/1000)):0;
+    if(playback)for(const [i,e] of playback.timeline.events.entries())if(e.kind==="sound"&&e.phase>=playback.window.from&&e.phase<=phase&&!emitted.has(i)){emitted.add(i);playback.cue(e.id!);}
+    const roles:ReunionRole[]=["hero","guide","butterfree","caterpie"];
+    const positions=actors.map((entry,i)=>{
+     const position=playback?reunionPose(playback.timeline,roles[i]!,{...entry.actor,visible:true,walking:false},phase):{...accountActorPosition(entry.actor,progress),row:entry.actor.row};
+     return {...entry,...position};
+    }).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
     for(const entry of positions){
      const walking=entry.walking&&entry.walk;
      const meta=walking?walking.meta:entry.meta,src=walking?walking.image:entry.idle;
      const frame=dungeonAnimationFrameIndex(meta.durations,entry.walking?elapsed:Math.max(0,elapsed-(accountActorHasMotion(entry.actor)?1300:0)));
-     const row=meta.sheetHeight/meta.height===8?entry.actor.row:0;
+     const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
      ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-meta.width/2),Math.round(entry.y-top-meta.height/2-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)),meta.width,meta.height);
     }
-    if(!ready&&(!moving||progress>=1)){ready=true;onStatus("ready");}
+    if(!ready&&(playback?phase>=playback.window.to:!moving||progress>=1)){ready=true;onStatus("ready");}
     raf=win.requestAnimationFrame(paint);
    }
    paint(started);
   })().catch(error=>{if(active&&current===generation){console.warn("Explorers story asset:",error);onStatus("missing",error instanceof Error?error.message:String(error));}});
  };
- return {setShot,dispose(){active=false;++generation;win.cancelAnimationFrame(raf);observer.disconnect();win.removeEventListener("resize",resized);}};
+ return {setShot,setReunionWindow(timeline,window,cue){if(beat==="rescue-celebration")setShot(0,{timeline,window,cue});},dispose(){active=false;++generation;win.cancelAnimationFrame(raf);observer.disconnect();win.removeEventListener("resize",resized);}};
 }

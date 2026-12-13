@@ -1,3 +1,9 @@
+## 2026-12-13 — Proyección temporal de la reunión en campaña
+
+- El compilador incluye fases de mensajes, movimientos, eliminaciones y efectos seleccionados del replay concurrente. Exporta los cinco idiomas europeos.
+- El renderer de campaña reproduce ventanas entre mensajes y bloquea avance mientras se cargan recursos o se completa la ventana. Mantiene checkpoints existentes.
+- Se incorpora prueba de contrato del compilador. Los tiempos y anclajes siguen siendo hipótesis, no una certificación de ROM.
+
 ## 2026-12-13 — Paquete local de diálogos de reunión
 
 - Se añade compilación local de 19 mensajes por variante desde la ROM B24P, en español e inglés, con validación de controles y sin versionar textos extraídos.

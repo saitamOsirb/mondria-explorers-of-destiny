@@ -32,6 +32,7 @@
     "test:gba:tools": "node --test tools/mystery-dungeon/decompile-red-gba.test.mjs tools/mystery-dungeon/extract-red-actors.test.mjs tools/mystery-dungeon/extract-red-ground-maps.test.mjs tools/mystery-dungeon/ground-story-control-flow.test.mjs tools/mystery-dungeon/ground-reunion-presentation-plan.test.mjs tools/mystery-dungeon/replay-post-rescue-reunion.test.mjs tools/mystery-dungeon/export-reunion-dialogue.test.mjs tools/mystery-dungeon/inspect-reunion-sweat.test.mjs",
     "test:gba:awakening": "node --test client/test/awakening-timeline.test.mjs",
     "gba:awakening:cues": "node tools/mystery-dungeon/sync-awakening-cues.mjs",
-    "gba:reunion:install-local": "node tools/mystery-dungeon/compile-reunion-runtime.mjs"
+    "gba:reunion:install-local": "node tools/mystery-dungeon/compile-reunion-runtime.mjs",
+    "test:gba:reunion-runtime": "node --test tools/mystery-dungeon/compile-reunion-runtime.test.mjs"
   }
 }
