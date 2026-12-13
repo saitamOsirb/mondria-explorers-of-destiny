@@ -25,7 +25,7 @@ export async function exportAwakeningAudio({audio,webmFolder,stage,put,ffmpeg="f
  const formats={},missing=[];
  for(const id of requested){
   const source=wav.get(id)??webm.get(id);if(!source){missing.push(id);continue;}
-  const kind=[1,11,12,101,103,10,14,120,125].includes(id)?"bgm":"sfx";
+  const kind=[1,4,11,12,101,103,10,14,120,125].includes(id)?"bgm":"sfx";
   for(const ext of legacy?["webm","mp3"]:["webm"]){
    const output=join(stage,".audio."+ext);
    runConversion(audioArgs(source.path,output,kind,{legacy:ext==="mp3"}),ffmpeg);

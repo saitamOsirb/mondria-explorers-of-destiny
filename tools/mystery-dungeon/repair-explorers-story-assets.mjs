@@ -21,9 +21,12 @@ async function image(name,png){
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
  const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await copyFile(output,dest);pending.set(name,dest);
 }
-const previewOnly=args.includes("--mt-steel-preview");
+const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("--dream");
 try{
- if(previewOnly){
+ if(dreamOnly){
+  const missing=await exportAccountDestinationMaps(reference,image,[["PERSONALITY_TEST_CYAN","thunderwave-dream"]]);
+  if(missing.length)throw Error(missing.map(item=>item.id+": "+item.message).join("\n"));
+ }else if(previewOnly){
   const missing=await exportAccountDestinationMaps(reference,image,ACCOUNT_DESTINATION_MAPS.filter(([id])=>id==="MT_STEEL_ENTRY"));
   if(missing.length)throw Error(missing.map(item=>item.id+": "+item.message).join("\n"));
  }else{
@@ -88,5 +91,5 @@ try{
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
  }
- console.log(previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
+ console.log(dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}

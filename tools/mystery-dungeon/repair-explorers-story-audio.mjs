@@ -14,7 +14,7 @@ const pending=new Map(),stage=await mkdtemp(join(dirname(root),".story-audio-"))
 async function put(name,bytes){const path=join(stage,"new",name);await mkdir(dirname(path),{recursive:true});await writeFile(path,bytes);pending.set(name,path);manifest.files[name]=await assetMetadata(path);}
 try{
  const ids=[],force=args.includes("--force");
- const required=[...ACCOUNT_STORY_AUDIO_IDS,...(args.includes("--mt-steel")?[120]:[])];
+ const required=[...ACCOUNT_STORY_AUDIO_IDS,...(args.includes("--mt-steel")?[120]:[]),...(args.includes("--dream")?[4]:[])];
  for(const id of required){
   const name="audio/"+id+".webm";const old=await assetMetadata(join(root,name)).catch(()=>null);
   if(!force&&old&&old.bytes>32&&old.sha256===manifest.files[name]?.sha256){quiz.audioFormats[id]=[...new Set(["webm",...(quiz.audioFormats[id]??[])])];}
