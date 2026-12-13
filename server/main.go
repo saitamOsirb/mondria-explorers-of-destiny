@@ -112,6 +112,12 @@ func (app *service) routes() http.Handler {
 			w.WriteHeader(405)
 			return
 		}
+		// Google Identity Services needs the referrer for HTTP loopback development.
+		// Keep the stricter policy for production and other hosts.
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		if host, err := url.Parse("http://" + r.Host); err == nil && r.TLS == nil && local(host.Hostname()) {
+			w.Header().Set("Referrer-Policy", "no-referrer-when-downgrade")
+		}
 		files.ServeHTTP(w, r)
 	})
 	return mux
