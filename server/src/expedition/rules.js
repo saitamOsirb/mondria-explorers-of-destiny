@@ -488,88 +488,13 @@ var rules = (() => {
       throw new RangeError("invalid-red-level");
   }
   function redEnemyExperience(baseYield, level, multiplier) {
-    checkLevel(level);
-    if (!Number.isSafeInteger(baseYield) || baseYield < 0 || baseYield > RED_EXP_CAP)
-      throw new RangeError("invalid-red-exp-yield");
-    if (!["basic", "move", "linked"].includes(multiplier))
-      throw new RangeError("invalid-red-exp-multiplier");
-    const exp = baseYield + Math.trunc(baseYield * (level - 1) / 10);
-    return Math.max(1, multiplier === "basic" ? Math.trunc(exp / 2) : multiplier === "linked" ? Math.trunc(exp * 3 / 2) : exp);
+    return nativeRedEnemyExperience(baseYield, level, multiplier);
   }
-  function advanceRedProgress(current, growth, gained) {
-    checkLevel(current.level);
-    if (!Number.isSafeInteger(gained) || gained < 0 || !Number.isSafeInteger(current.experience) || current.experience < 0 || current.experience > RED_EXP_CAP || growth.length !== 100)
-      throw new RangeError("invalid-red-progress");
-    let previous = -1;
-    for (const [i, row] of growth.entries()) {
-      if (row.level !== i + 1 || !Number.isSafeInteger(row.experience) || row.experience < previous || row.experience < 0 || row.experience > RED_EXP_CAP || [row.hp, row.attack, row.specialAttack, row.defense, row.specialDefense].some((v) => !Number.isInteger(v) || v < 0))
-        throw new RangeError("invalid-red-growth-row");
-      previous = row.experience;
-    }
-    if (current.level === 100 || gained === 0)
-      return current;
-    const next = { ...current, experience: Math.min(RED_EXP_CAP, current.experience + gained) };
-    while (next.level < 100) {
-      const row = growth[next.level];
-      if (row.experience > next.experience)
-        break;
-      next.level++;
-      next.maxHp = Math.min(999, next.maxHp + row.hp);
-      next.hp = Math.min(next.maxHp, next.hp + row.hp);
-      next.attack = Math.min(255, next.attack + row.attack);
-      next.specialAttack = Math.min(255, next.specialAttack + row.specialAttack);
-      next.defense = Math.min(255, next.defense + row.defense);
-      next.specialDefense = Math.min(255, next.specialDefense + row.specialDefense);
-    }
-    return next;
+  function advanceRedProgress(current, profile, gained) {
+    return JSON.parse(nativeRedAward(profile.pmdId, JSON.stringify(current), gained));
   }
-
-  // expeditions/engine/red-rescue-catalog.js
-  var integer = (v, min, max) => typeof v === "number" && Number.isSafeInteger(v) && v >= min && v <= max;
-  function parseRedCatalog(bytes) {
-    var _a, _b, _c, _d, _e, _f, _g;
-    const d = JSON.parse(bytes.toString("utf8"));
-    if (d.schemaVersion !== 1 || ((_a = d.reference) == null ? void 0 : _a.repository) !== "pret/pmd-red" || ((_b = d.reference) == null ? void 0 : _b.commit) !== "69fd3c11cb8d90fc727984344ef5f3e90226f2c8" || !/^B24[EPJ]$/.test((_d = (_c = d.cartridge) == null ? void 0 : _c.gameCode) != null ? _d : "") || !/^[a-f0-9]{64}$/.test((_f = (_e = d.cartridge) == null ? void 0 : _e.sha256) != null ? _f : "") || !Array.isArray(d.profiles) || d.profiles.length !== 419)
-      throw Error("invalid-red-catalog-header");
-    const pmd = /* @__PURE__ */ new Map(), dex = /* @__PURE__ */ new Map();
-    for (const p of d.profiles) {
-      if (!integer(p.pmdId, 1, 419) || pmd.has(p.pmdId) || !integer(p.dexId, 1, 386) || !integer(p.baseHp, 1, 999) || !integer(p.expYield, 0, RED_EXP_CAP) || !integer(p.bodySize, 1, 6) || !integer(p.friendArea, 0, 255) || typeof p.friendAreaException !== "boolean" || !integer(p.recruitRate, -999, 999) || [p.attack, p.specialAttack, p.defense, p.specialDefense].some((v) => !integer(v, 0, 255)) || !Array.isArray(p.growth) || p.growth.length !== 100)
-        throw Error("invalid-red-species-profile");
-      let prev = 0;
-      p.growth.forEach((row, index) => {
-        if (row.level !== index + 1 || !integer(row.experience, prev, RED_EXP_CAP) || [row.hp, row.attack, row.specialAttack, row.defense, row.specialDefense].some((v) => !integer(v, 0, 65535)) || index === 0 && row.experience !== 0)
-          throw Error("invalid-red-growth-" + p.pmdId);
-        prev = row.experience;
-        Object.freeze(row);
-      });
-      Object.freeze(p.growth);
-      Object.freeze(p);
-      pmd.set(p.pmdId, p);
-      const first = dex.get(p.dexId);
-      if (!first || first.pmdId > p.pmdId)
-        dex.set(p.dexId, p);
-    }
-    if (dex.size !== 386)
-      throw Error("incomplete-red-dex");
-    for (const [id, d2] of [[1, 1], [25, 25], [290, 265], [286, 261], [264, 239], [336, 311], [337, 312]])
-      if (((_g = pmd.get(id)) == null ? void 0 : _g.dexId) !== d2)
-        throw Error("invalid-red-id-mapping");
-    return {
-      digest: createHash("sha256").update(bytes).digest("hex"),
-      byDex(id) {
-        const p = dex.get(id);
-        if (!p)
-          throw Error("unknown-red-dex-" + id);
-        return p;
-      },
-      byPmd(id) {
-        const p = pmd.get(id);
-        if (!p)
-          throw Error("unknown-red-pmd-" + id);
-        return p;
-      }
-    };
-  }
+  // Native Go owns catalog validation, digest and progression. Cache only the
+  // read-only profile projection inside this transitional reducer.
   var cache;
   function configuredRedCatalog(expected) {
     const path = process.env.MONDRIA_PMD_SPECIES_JSON;
@@ -578,11 +503,23 @@ var rules = (() => {
         throw Error("missing-red-catalog");
       return void 0;
     }
-    if ((cache == null ? void 0 : cache.path) !== path)
-      cache = { path, catalog: parseRedCatalog(readFileSync(path)) };
-    if (expected && cache.catalog.digest !== expected)
+    if (!cache) {
+      const pmd = new Map(), dex = new Map();
+      const lookup = (id, byDex) => {
+        const entries = byDex ? dex : pmd;
+        if (!entries.has(id)) {
+          const p = JSON.parse(nativeRedSpecies(id, byDex));
+          Object.freeze(p.growth);
+          Object.freeze(p);
+          entries.set(id, p);
+        }
+        return entries.get(id);
+      };
+      cache = { digest: nativeRedCatalogDigest(), byDex: id => lookup(id, true), byPmd: id => lookup(id, false) };
+    }
+    if (expected && cache.digest !== expected)
       throw Error("red-catalog-digest-mismatch");
-    return cache.catalog;
+    return cache;
   }
   function requireRedCatalog(digest) {
     const c = configuredRedCatalog(digest);
@@ -591,37 +528,17 @@ var rules = (() => {
     return c;
   }
   function redProgressAt(p, level) {
-    if (!Number.isInteger(level) || level < 1 || level > 100)
-      throw Error("invalid-red-level");
-    const next = {
-      level,
-      experience: p.growth[level - 1].experience,
-      hp: p.baseHp,
-      maxHp: p.baseHp,
-      attack: p.attack,
-      specialAttack: p.specialAttack,
-      defense: p.defense,
-      specialDefense: p.specialDefense
-    };
-    for (const row of p.growth.slice(1, level)) {
-      next.maxHp = Math.min(999, next.maxHp + row.hp);
-      next.attack = Math.min(255, next.attack + row.attack);
-      next.specialAttack = Math.min(255, next.specialAttack + row.specialAttack);
-      next.defense = Math.min(255, next.defense + row.defense);
-      next.specialDefense = Math.min(255, next.specialDefense + row.specialDefense);
-    }
-    next.hp = next.maxHp;
-    return next;
+    return JSON.parse(nativeRedProgressAt(p.pmdId, level));
   }
   function redExpBounds(p, level) {
-    return { expLevelStart: p.growth[level - 1].experience, expNextLevel: level === 100 ? null : p.growth[level].experience };
+    return JSON.parse(nativeRedExpBounds(p.pmdId, level));
   }
   function redActorFields(p, progress) {
     const { level, experience, ...stats } = progress;
     return { ...stats, dungeonLevel: level, dungeonExperience: experience, ...redExpBounds(p, level) };
   }
   function redAwardCompanion(p, level, experience, gained) {
-    const next = advanceRedProgress({ ...redProgressAt(p, level), experience }, p.growth, gained);
+    const next = advanceRedProgress({ ...redProgressAt(p, level), experience }, p, gained);
     return { dungeonLevel: next.level, dungeonExperience: next.experience, ...redExpBounds(p, next.level) };
   }
 
@@ -4206,7 +4123,7 @@ var rules = (() => {
           defense: hero.defense,
           specialAttack: hero.specialAttack,
           specialDefense: hero.specialDefense
-        }, profile2.growth, gained);
+        }, profile2, gained);
         hero = { ...hero, ...redActorFields(profile2, progress) };
         for (let level = previous + 1; level <= hero.dungeonLevel; level++)
           events.push({ type: "level-up", value: level });
