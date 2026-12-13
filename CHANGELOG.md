@@ -1,3 +1,9 @@
+## 2026-12-13 — Gestión de movimientos y recuperación del reclutamiento
+
+- Elección de aprendizaje y reemplazo del héroe/compañero validada en Go, menú productivo, PP y revisiones persistentes; control de movimientos habilitados para la IA del compañero.
+- Núcleo Go de requisitos y probabilidades originales de reclutamiento, sin habilitar incorporaciones antes de la historia ni sin Áreas de Amigos/roster real.
+- Reconciliación protegida de metadatos locales tras actualizar el renderer. Compilación y suites Go/compat/GBA aprobadas en CI 49171150075; validación local y distribución final pendientes.
+
 ## 2026-12-13 — Limpieza de recursos gráficos públicos
 
 - Retirados 302 archivos heredados de Legacy y PokéRogue. Los atlas PMDCollab activos se trasladan íntegros a `client/public/dungeon/pmd`, sin modificar metadatos ni fotogramas; el cargador admite WebP preferente con PNG transitorio.
