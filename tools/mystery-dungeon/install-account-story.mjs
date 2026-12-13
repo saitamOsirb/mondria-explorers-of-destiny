@@ -13,7 +13,7 @@ run("localize-base-runtime.mjs",[rom]);
 const report=JSON.parse(await readFile(new URL("../../client/public/dungeon/story-local/base-localization-audit.json",import.meta.url),"utf8"));
 const missing=Object.entries(report.languages.es).filter(([,v])=>!v.installed).map(([step])=>step);
 if(missing.length){
- console.error(JSON.stringify({nativeExterior:report.nativeExterior,scopes:report.scopes,spanish:Object.fromEntries(Object.entries(report.languages.es).map(([step,v])=>[step,{installed:v.installed,matched:v.matched,missing:v.missing.length,ambiguous:v.ambiguous.length}]))},null,2));
+ console.error(JSON.stringify({nativeExterior:report.nativeExterior,scopes:report.scopes,alignment:report.alignment?.es,spanish:Object.fromEntries(Object.entries(report.languages.es).map(([step,v])=>[step,{installed:v.installed,matched:v.matched,missing:v.missing.length,ambiguous:v.ambiguous.length}]))},null,2));
  throw Error("Original Spanish checkpoints incomplete: "+missing.join(", ")+". Share the compact diagnostic above; existing saves unchanged.");
 }
 console.log("Original Spanish base checkpoints 3–10 installed. Run npm start to rebuild.");

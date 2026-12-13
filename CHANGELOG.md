@@ -1,3 +1,9 @@
+## 2026-12-13 — Correspondencia de diálogos por orden y rama
+
+- El compilador conserva la procedencia de cada mensaje y elección. El localizador alinea texto, opcode y argumento, admite correspondencias únicas en alineamientos óptimos y conserva el rechazo de ambigüedad.
+- Carta regional: admite texto distinto solo con secuencia estructural idéntica y anclas suficientes; añade diagnóstico por bloque y pruebas sintéticas.
+- Evidencia local: 4/8 checkpoints españoles instalados, 211/255 entradas resueltas; 38 ambiguas y 6 ausentes. Cobertura después de esta corrección pendiente.
+
 ## 2026-12-13 — Revertir rediseño del refugio por regresión visual
 
 - Se restaura byte por byte la vista del refugio y la hoja de estilos compartida anteriores al commit `b3d97c0`, tras reportarse zoom continuo en la pantalla de juego. Se conservan los cambios posteriores de otros módulos. La causa exacta y la comprobación visual local quedan pendientes.

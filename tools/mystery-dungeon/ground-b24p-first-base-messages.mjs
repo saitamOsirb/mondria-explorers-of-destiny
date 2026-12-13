@@ -51,16 +51,17 @@ export function collectMessageCandidates(rom,start,end){
   const p=block.baseOffset;
   if(p>=start&&p<at+24||p<start&&block.endOffset>start||p>=at+24&&p<end&&block.endOffset>end){invalid++;continue;}
   if(p>=at+24&&p<ceiling)ceiling=p;
-  blocks.push({...block,offset:at});
+  blocks.push({...block,offset:at,op,arg:rom.readInt16LE(at+2)});
  }
  return {blocks,invalid};
 }
 export function earlyBaseBlocks(rom,nav){
- const byStep={},diagnostics=[];
+ const byStep={},byScope={},diagnostics=[];
  for(const range of validateBaseEvidence(nav)){
   const result=collectMessageCandidates(rom,range.start,range.end);
+  byScope[range.id]=result.blocks;
   for(const step of range.steps)(byStep[step]??=[]).push(...result.blocks);
   diagnostics.push({id:range.id,group:range.group,start:range.start,neighborCeiling:range.end,candidates:result.blocks.length,invalid:result.invalid});
  }
- return {byStep,diagnostics};
+ return {byStep,byScope,diagnostics};
 }

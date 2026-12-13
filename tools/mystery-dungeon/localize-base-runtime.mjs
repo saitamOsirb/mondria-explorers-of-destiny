@@ -7,6 +7,7 @@ import {createHash} from "node:crypto";
 import {extractGroundNavigation} from "./ground-navigation-reader.mjs";
 import {postRescueProbe,POST_RESCUE_TARGETS} from "./probe-post-rescue-scenes.mjs";
 import {readEuropeanMessageBlock} from "./ground-localized-text-reader.mjs";
+import {alignMessageRows} from "./align-base-message-rows.mjs";
 import {earlyBaseBlocks} from "./ground-b24p-first-base-messages.mjs";
 const MD5="9837da1fdfe900c52f2109d9718d4e85";
 const LANGS=["es","de","fr","it"];
@@ -49,10 +50,12 @@ export function buildExactTextIndex(blocks,language){
  }
  return index;
 }
-export function localizeCheckpoint(pkg,step,index){
+export function localizeCheckpoint(pkg,step,index,ordered=new Map()){
  const variants={},choices={},mailbox={},missing=[],ambiguous=[];
  let matched=0;
- function translate(text,where){
+ function translate(text,where,source){
+  const direct=source&&ordered.get(source.scope)?.get(source.row);
+  if(direct){matched++;return direct;}
   const key=referenceTextKey(text),matches=key&&index.get(key);
   if(!matches||matches.size!==1){(matches?.size>1?ambiguous:missing).push(where);return text;}
   matched++;return matches.keys().next().value;
@@ -60,13 +63,13 @@ export function localizeCheckpoint(pkg,step,index){
  for(const v of ["1","2","3"]){
   const pages=pkg.variants?.[v]?.[String(step)];
   if(!Array.isArray(pages)||!pages.length)throw Error("Missing English checkpoint "+step);
-  variants[v]={[step]:pages.map((p,i)=>({...p,text:translate(p.text,v+":page:"+i)}))};
+  variants[v]={[step]:pages.map((p,i)=>({...p,text:translate(p.text,v+":page:"+i,p.source)}))};
   const choice=pkg.choices?.[v]?.[String(step)];
   choices[v]={};
-  if(step===10&&pkg.mailbox){const reminder=pkg.mailbox[v];if(!Array.isArray(reminder)||reminder.length!==2)throw Error("Invalid mailbox reminder");mailbox[v]=reminder.map((p,i)=>({...p,text:translate(p.text,v+":mailbox:"+i)}));}
+  if(step===10&&pkg.mailbox){const reminder=pkg.mailbox[v];if(!Array.isArray(reminder)||reminder.length!==2)throw Error("Invalid mailbox reminder");mailbox[v]=reminder.map((p,i)=>({...p,text:translate(p.text,v+":mailbox:"+i,p.source)}));}
   if(choice){
-   const labels=(l,kind)=>({accept:translate(l.accept,v+":"+kind+":accept"),reject:translate(l.reject,v+":"+kind+":reject")});
-   choices[v][step]={...choice,labels:labels(choice.labels,"first"),repeatLabels:labels(choice.repeatLabels,"repeat"),reject:choice.reject.map((p,i)=>({...p,text:translate(p.text,v+":refusal:"+i)}))};
+   const labels=(l,kind)=>({accept:translate(l.accept,v+":"+kind+":accept",l.sources?.accept),reject:translate(l.reject,v+":"+kind+":reject",l.sources?.reject)});
+   choices[v][step]={...choice,labels:labels(choice.labels,"first"),repeatLabels:labels(choice.repeatLabels,"repeat"),reject:choice.reject.map((p,i)=>({...p,text:translate(p.text,v+":refusal:"+i,p.source)}))};
   }else if(step===4||step===10)throw Error("Missing English choice "+step);
  }
  return {matched,missing,ambiguous,package:missing.length||ambiguous.length?null:{...pkg,variants,choices,mailbox,checkpoint:step}};
@@ -95,6 +98,23 @@ export function sceneBlocks(rom,probe){
  }
  return out;
 }
+export function orderedTranslations(streams,byScope,language){
+ const ordered=new Map(),diagnostics=[];
+ const argumentsOf=text=>[...(text?.match(/\{(?:NAME_[012]|POKEMON_0|TEAM_NAME)\}/g)??[])].sort().join("|");
+ for(const [scope,rows] of Object.entries(streams??{})){
+  const native=(byScope[scope]??[]).map(b=>({...b,english:projectNativeText(b.translations.find(t=>t.language==="en")?.tokens??[])}));
+  const result=alignMessageRows(rows,native,referenceTextKey),values=new Map();
+  let regional=0;
+  for(const [row,{record,method}] of result.matches){
+   const target=record.translations.find(t=>t.language===language);
+   const value=target?.unknownTokenCount===0?projectNativeText(target.tokens):null;
+   if(!value||argumentsOf(rows[row].text)!==argumentsOf(value))continue;
+   values.set(row,value);if(method==="regional-letter-structure")regional++;
+  }
+  ordered.set(scope,values);diagnostics.push({scope,source:result.sourceCount,native:result.nativeCount,exact:result.exactCount,ordered:values.size,regional});
+ }
+ return {ordered,diagnostics};
+}
 async function main(){
  if(process.argv.length!==3)throw Error('Usage: node localize-base-runtime.mjs "D:\\pmd.gba"');
  const rom=await readFile(resolve(process.argv[2]));
@@ -108,16 +128,19 @@ async function main(){
  const targets=POST_RESCUE_TARGETS.filter(t=>t.label==="base-interior");
  const probe=postRescueProbe(rom,nav,{selectedTargets:targets,scanReunion:false});
  const blocks=sceneBlocks(rom,probe);
- const audit={version:1,romMd5:MD5,method:"verified-B24P-early-base-pointers-exact-text-match",timingVerified:false,blocks:{exterior:Object.values(early.byStep).reduce((n,a)=>n+a.length,0),interior:blocks.interior.length},nativeExterior:9,scopes:early.diagnostics,languages:{}};
+ const audit={version:1,romMd5:MD5,method:"verified-B24P-early-base-pointers-exact-text-match",timingVerified:false,blocks:{exterior:Object.values(early.byStep).reduce((n,a)=>n+a.length,0),interior:blocks.interior.length},nativeExterior:9,scopes:early.diagnostics,alignment:{},languages:{}};
  await mkdir(folder,{recursive:true});
  for(const language of LANGS){
   const interior=buildExactTextIndex(blocks.interior,language);
   audit.languages[language]={};
+  const {ordered,diagnostics}=orderedTranslations(pkg.streams,early.byScope,language);
+  audit.alignment[language]=diagnostics;
   for(let step=3;step<=10;step++){
    const index=step===7?interior:buildExactTextIndex(early.byStep[step]??[],language);
-   const result=localizeCheckpoint(pkg,step,index);
+   const result=localizeCheckpoint(pkg,step,index,ordered);
    const path=join(folder,"base-"+language+"-"+step+".json");
    if(result.package){
+    delete result.package.streams;
     const tmp=path+".tmp";
     try{await writeFile(tmp,JSON.stringify({...result.package,language,romMd5:MD5}));await rename(tmp,path);}finally{await rm(tmp,{force:true});}
    }else await rm(path,{force:true});
