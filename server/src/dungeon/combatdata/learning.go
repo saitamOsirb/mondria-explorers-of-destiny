@@ -34,3 +34,25 @@ func (c *Catalog) DecideLearning(id, level int, state LearningState, moveID, rep
 	if replaceSlot>=0 {pp:=c.pp[moveID];next.Slots[replaceSlot]=Slot{MoveID:moveID,PP:pp,MaxPP:pp}}
 	return next,true,nil
 }
+
+// SetAIEnabled models MOVE_FLAG_ENABLED_FOR_AI for independent unlinked slots.
+// Disabled IDs are persisted in slot order, while newly learned moves default
+// to enabled. Does not modify PP or the move order.
+func SetAIEnabled(slots []Slot, disabled []int, id int, enabled bool) ([]int,bool,error) {
+	if len(slots)>4||len(disabled)>4{return nil,false,fmt.Errorf("invalid-red-ai-slots")}
+	owned:=map[int]bool{}
+	for _,s:=range slots{
+		if s.MoveID<1||s.MoveID>412||owned[s.MoveID]{return nil,false,fmt.Errorf("invalid-red-ai-slots")}
+		owned[s.MoveID]=true
+	}
+	off:=map[int]bool{}
+	for _,v:=range disabled{
+		if !owned[v]||off[v]{return nil,false,fmt.Errorf("invalid-red-ai-disabled")}
+		off[v]=true
+	}
+	if !owned[id]||off[id]==!enabled{return nil,false,nil}
+	if enabled{delete(off,id)}else{off[id]=true}
+	next:=[]int{}
+	for _,s:=range slots{if off[s.MoveID]{next=append(next,s.MoveID)}}
+	return next,true,nil
+}
