@@ -25,10 +25,13 @@ try{
  const missing=await exportAccountStoryMaps(reference,image);
  if(missing.length){for(const item of missing)console.error(item.id+": "+item.message);throw Error("Original base maps unavailable. Check --reference: "+reference);}
  const thunderwave=args.includes("--thunderwave"),steel=args.includes("--mt-steel");
+ let nativeRom=null;
+ quiz.storyActorSources??={};
  if(steel){
   const {compileGbaStageAtlas,validateStageAtlas}=await import("./compile-explorers-stage-atlas.mjs");
   const rom=arg("--rom",process.env.MONDRIA_PMD_ROM);if(!rom)throw Error("--mt-steel requires --rom");
   const raw=await readFile(resolve(rom));
+  nativeRom=raw;
   for(const id of [39,40,64])await image("mt-steel-"+id+"-atlas.webp",validateStageAtlas(compileGbaStageAtlas(raw,id),"Mt. Steel "+id));
   const html=join(stage,"tiny-woods.html");await copyFile(join(here,"red-tiny-woods.html"),html);pending.set("tiny-woods.html",html);
  }
@@ -39,7 +42,23 @@ try{
   await image("thunderwave-cave-atlas.webp",png);
  }
  for(const id of new Set([...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,74,304,66,95,337,227]:[])]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")){
-  const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+  let assets;
+  try{assets=await resolvePmdoActorSource(repo,id,requestedAssets);}
+  catch(error){
+   // Only a missing local source permits the GBA fallback. Invalid files or
+   // permissions must be reported rather than silently ignored.
+   if(!nativeRom||!String(error.message).startsWith("Original PMD actor "+id+" unavailable."))throw error;
+   const {readRedActorSheets}=await import("./extract-red-actors.mjs");
+   const native=readRedActorSheets(nativeRom,id);
+   await image("awakening-sprite/"+id+".webp",native.idle.png);
+   await image("tiny-woods-walk/"+id+".webp",native.walk.png);
+   quiz.wakeSprites??={};quiz.walkSprites??={};
+   quiz.wakeSprites[id]=native.idle.meta;quiz.walkSprites[id]=native.walk.meta;
+   quiz.storyActorSources[id]={source:"local-gba",monsterIndex:native.monsterIndex,walk:"native",idle:"first-walk-pose",combat:"not-extracted",portrait:"not-extracted"};
+   console.log("GBA actor "+id+": native Walk; first Walk pose for Idle (combat/portrait not extracted)");
+   continue;
+  }
+  quiz.storyActorSources[id]={source:"local-pmdo"};
   console.log("Original PMD actor "+id+": "+assets);
   const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id);
   await image("awakening-sprite/"+id+".webp",png);quiz.wakeSprites??={};quiz.wakeSprites[id]=meta;

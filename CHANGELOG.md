@@ -1,3 +1,9 @@
+## 2026-12-13 — Reparación del instalador de Monte Acero
+
+- Ante sprites PMDO ausentes, se intenta decodificación local de Walk GBA y se registra la procedencia, sin inventar animaciones de combate o retratos.
+- El reparador de audio admite `--mt-steel` para la pista 120 y la trata como BGM.
+- Documenta evidencia local 158/158 y Go aprobados, errores de Diglett y pnpm, y referencias audiovisuales públicas para el capítulo.
+
 ## 2026-12-13 — Admisión de Monte Acero en campaña
 
 - Habilita la siguiente expedición tras completar los cinco checkpoints de Cueva Onda Trueno, conservando estadísticas, movimientos e inventario; reintento de Monte Acero separado del primer rescate.

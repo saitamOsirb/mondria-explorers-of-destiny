@@ -384,6 +384,24 @@ export function encodeRedActorSheet(actor,motion) {
     frames:count,directions:8,durations};
 }
 
+// In-memory projection for local installers. No PMDO folder or disk export
+// is required. Idle is the first native Walk pose, not a decoded Idle script.
+export function readRedActorSheets(rom, nationalDex) {
+  checkRom(rom);
+  const files=findRedMonsterFiles(rom),data=findRedMonsterData(rom);
+  const [pokemon]=selectMonsterRecords(rom,data,[nationalDex]);
+  const palette=pointer(rom,files+496*8+4);
+  const archive=pointer(rom,files+(pokemon.index-1)*8+4);
+  const actor=decodeRedWalk(rom,archive,pokemon.poses,palette,pokemon.paletteId);
+  const convert=motion=>{
+    const sheet=encodeRedActorSheet(actor,motion);
+    return {png:sheet.png,meta:{width:sheet.frameWidth,height:sheet.frameHeight,
+      sheetWidth:sheet.frameWidth*sheet.frames,sheetHeight:sheet.frameHeight*sheet.directions,
+      durations:sheet.durations,hasShadow:false}};
+  };
+  return {species:nationalDex,monsterIndex:pokemon.index,idle:convert("Idle"),walk:convert("Walk")};
+}
+
 export async function extractRedActors(rom,options={}) {
   checkRom(rom);
   const files=findRedMonsterFiles(rom),data=findRedMonsterData(rom);

@@ -14,7 +14,8 @@ const pending=new Map(),stage=await mkdtemp(join(dirname(root),".story-audio-"))
 async function put(name,bytes){const path=join(stage,"new",name);await mkdir(dirname(path),{recursive:true});await writeFile(path,bytes);pending.set(name,path);manifest.files[name]=await assetMetadata(path);}
 try{
  const ids=[],force=args.includes("--force");
- for(const id of ACCOUNT_STORY_AUDIO_IDS){
+ const required=[...ACCOUNT_STORY_AUDIO_IDS,...(args.includes("--mt-steel")?[120]:[])];
+ for(const id of required){
   const name="audio/"+id+".webm";const old=await assetMetadata(join(root,name)).catch(()=>null);
   if(!force&&old&&old.bytes>32&&old.sha256===manifest.files[name]?.sha256){quiz.audioFormats[id]=[...new Set(["webm",...(quiz.audioFormats[id]??[])])];}
   else {ids.push(id);console.log("Repairing original audio "+id+": "+name);}
@@ -34,5 +35,5 @@ try{
    await rename(source,dest);installed.push({dest,backup,existed});
   }
  }catch(error){for(const e of installed.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
- console.log("Post-rescue audio verified: "+ACCOUNT_STORY_AUDIO_IDS.join(", ")+"; "+ids.length+" tracks repaired. Maps, sprites and saves unchanged.");
+ console.log("Post-rescue audio verified: "+required.join(", ")+"; "+ids.length+" tracks repaired. Maps, sprites and saves unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}
