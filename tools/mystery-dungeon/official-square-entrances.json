@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "source": "Mondria temporary interaction positions on reconstructed T00P01 art, not original ROM script coordinates",
+  "spawn": [531, 740],
+  "entrances": [
+    { "id": "home", "x": 200, "y": 151, "radius": 28 },
+    { "id": "mailbox", "x": 82, "y": 195, "radius": 22 },
+    { "id": "kecleon-shop", "x": 203, "y": 460, "radius": 38 },
+    { "id": "kecleon-wares", "x": 313, "y": 452, "radius": 38 },
+    { "id": "pelipper", "x": 985, "y": 550, "radius": 40 },
+    { "id": "dojo", "x": 610, "y": 153, "radius": 38 },
+    { "id": "pond", "x": 680, "y": 587, "radius": 40 },
+    { "id": "expeditions", "x": 505, "y": 832, "radius": 40 }
+  ]
+}

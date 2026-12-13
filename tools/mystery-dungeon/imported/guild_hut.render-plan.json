@@ -1,0 +1,2724 @@
+{
+  "id": "guild_hut",
+  "version": 1,
+  "cellSize": 24,
+  "layers": [
+    {
+      "name": "New Layer",
+      "order": 0,
+      "visible": true,
+      "width": 16,
+      "height": 13,
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 0,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 0,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 24,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 1,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 48,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 2,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 72,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 3,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 96,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 4,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 120,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 5,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 144,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 6,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 168,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 7,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 192,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 8,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 216,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 9,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 240,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 10,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 264,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 11,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 288,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 12,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 312,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 13,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 336,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 14,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 0,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 0
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 24,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 1
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 48,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 2
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 72,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 3
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 96,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 4
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 120,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 5
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 144,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 6
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 168,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 7
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 192,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 8
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 216,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 9
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 240,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 10
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 264,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 11
+            }
+          ],
+          "frameLength": 60
+        },
+        {
+          "x": 360,
+          "y": 288,
+          "stack": 0,
+          "frames": [
+            {
+              "sheet": "InsideHut",
+              "tx": 15,
+              "ty": 12
+            }
+          ],
+          "frameLength": 60
+        }
+      ]
+    }
+  ],
+  "sheets": [
+    "InsideHut"
+  ],
+  "atlasAvailable": false
+}

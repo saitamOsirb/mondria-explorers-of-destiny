@@ -1,0 +1,23 @@
+{
+  "id": "base_camp_2",
+  "tileSize": 8,
+  "entryMarkers": [
+    {
+      "id": "entrance_west",
+      "x": 1,
+      "y": 72
+    },
+    {
+      "id": "entrance_north",
+      "x": 20,
+      "y": 1
+    },
+    {
+      "id": "entrance_post_office",
+      "x": 52,
+      "y": 22
+    }
+  ],
+  "runtimeTransitionsEnabled": true,
+  "source": "audinowho/DumpAsset Data/Ground and origin/ground scripts; allowlisted verified links only"
+}

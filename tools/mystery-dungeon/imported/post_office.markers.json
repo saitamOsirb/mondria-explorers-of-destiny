@@ -1,0 +1,18 @@
+{
+  "id": "post_office",
+  "tileSize": 8,
+  "entryMarkers": [
+    {
+      "id": "entrance_south",
+      "x": 24,
+      "y": 36
+    },
+    {
+      "id": "entrance_counter",
+      "x": 29,
+      "y": 26
+    }
+  ],
+  "runtimeTransitionsEnabled": true,
+  "source": "audinowho/DumpAsset Data/Ground and origin/ground scripts; allowlisted verified links only"
+}

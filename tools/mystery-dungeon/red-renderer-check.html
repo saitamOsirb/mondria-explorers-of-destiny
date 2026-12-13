@@ -1,0 +1,45 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mondria · Diagnóstico local</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#111b24;color:#e9f2fa}body{max-width:960px;margin:30px auto;padding:0 18px}h1{font-size:24px}button,select{font:inherit;padding:8px;margin:4px;background:#243748;color:inherit;border:1px solid #70869b;border-radius:6px}a{color:#9ed4ff}article{padding:14px;border:1px solid #46586b;border-radius:8px;margin:12px 0}canvas{width:min(100%,480px);height:auto;image-rendering:pixelated;display:block;background:black}pre{white-space:pre-wrap;overflow-wrap:anywhere}.good{color:#9ce5a5}.bad{color:#ffa6a0}
+</style><h1>Diagnóstico de gráficos y audio</h1>
+<p><a href="/">Volver al cuestionario</a> · Cada motor se prueba por separado, sin fallback. Debes ver el mismo mapa, sprite y cuadro verde en los tres. Un frame enviado no certifica píxeles, FPS ni estabilidad.</p>
+<button id="run">Probar los tres motores</button><div id="results"></div>
+<h2>Audio local</h2><p id="summary"></p><select id="sounds"></select><button id="play">Reproducir</button><button id="stop">Detener</button><p id="audio-result"></p>
+<script type="module">
+import {createSceneRenderer,RENDERER_ORDER} from "/scene-renderer.mjs";
+const el=id=>document.getElementById(id);
+const quiz=await fetch("/quiz.json").then(r=>{if(!r.ok)throw Error("Quiz HTTP "+r.status);return r.json();});
+const results=el("results");let instances=[],generation=0;
+function image(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("No se pudo cargar "+url));img.src=url;});}
+const names={webgpu:"WebGPU",webgl:"WebGL2",canvas2d:"Canvas2D"};
+el("run").onclick=async()=>{
+ const token=++generation;el("run").disabled=true;
+ for(const r of instances)r.destroy();instances=[];results.replaceChildren();
+ let bg,sprite;
+ try{bg=await image("/awakening-wide.png");const id=Object.keys(quiz.wakeSprites)[0];if(id)sprite=await image("/awakening-sprite/"+id+".png");}
+ catch(e){results.textContent=e.message;el("run").disabled=false;return;}
+ for(const name of RENDERER_ORDER){
+  if(token!==generation)return;
+  const card=document.createElement("article"),title=document.createElement("h3"),status=document.createElement("p"),host=document.createElement("div");
+  title.textContent=names[name];status.textContent="Inicializando…";card.append(title,status,host);results.append(card);
+  let reason="";
+  const renderer=await createSceneRenderer({preference:name,strict:true,loadPixi:()=>import("/pixi-csp.mjs"),onBackend:(actual,canvas)=>{host.replaceChildren(...(canvas?[canvas]:[]));if(actual==="unavailable"){status.className="bad";status.textContent=reason||"Motor no disponible";}},onFailure:(_,error)=>{reason=error;status.className="bad";status.textContent=error;}});
+  instances.push(renderer);
+  const quads=[{image:bg,sx:0,sy:0,sw:bg.naturalWidth,sh:bg.naturalHeight,x:0,y:0,w:240,h:160},{x:8,y:8,w:16,h:16,color:"#00ff00"}];
+  if(sprite){const meta=quiz.wakeSprites[Object.keys(quiz.wakeSprites)[0]];quads.push({image:sprite,sx:0,sy:0,sw:meta.width,sh:meta.height,x:110,y:70,w:meta.width,h:meta.height});}
+  if(renderer.name===name&&renderer.draw(240,160,quads)){
+   status.className="good";status.textContent=names[name]+" inicializado · "+renderer.frames+" frame enviado · confirma visualmente mapa, cuadro y sprite.";
+  }else{status.className="bad";status.textContent=reason||"No se pudo enviar el frame.";}
+ }
+ el("run").disabled=false;
+};
+const entries=Object.entries(quiz.audioFormats??{});
+el("summary").textContent=entries.length+" pistas detectadas. Selecciona un formato y pulsa Reproducir; se mostrará avance real.";
+for(const [id,formats] of entries)for(const format of formats){const option=document.createElement("option");option.value=id+"."+format;option.textContent="ID "+id+" · "+format.toUpperCase();el("sounds").append(option);}
+const audio=new Audio();audio.preload="none";
+const result=el("audio-result");
+const report=()=>{result.textContent="Pista "+el("sounds").value+" · "+audio.currentTime.toFixed(2)+" / "+(Number.isFinite(audio.duration)?audio.duration.toFixed(2):"?")+" s · "+(audio.paused?"pausado":"reproduciendo");};
+audio.addEventListener("timeupdate",report);audio.addEventListener("playing",report);audio.addEventListener("ended",report);audio.addEventListener("error",()=>{result.textContent="Error de audio "+(audio.error?.code??"")+" · "+(audio.error?.message??"");});
+el("play").disabled=!entries.length;el("play").onclick=()=>{audio.src="/audio/"+el("sounds").value;audio.play().catch(e=>{result.textContent=e.message;});};
+el("stop").onclick=()=>{audio.pause();report();};
+</script></html>

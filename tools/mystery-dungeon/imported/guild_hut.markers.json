@@ -1,0 +1,33 @@
+{
+  "id": "guild_hut",
+  "tileSize": 8,
+  "entryMarkers": [
+    {
+      "id": "entrance_south",
+      "x": 24,
+      "y": 36
+    },
+    {
+      "id": "entrance_portal",
+      "x": 24,
+      "y": 20
+    },
+    {
+      "id": "book_site",
+      "x": 14,
+      "y": 21
+    }
+  ],
+  "sourceRoutes": {
+    "south": {
+      "map": "guild_path",
+      "entry": "entrance_hut"
+    }
+  },
+  "pendingEvents": [
+    "Journal_Action",
+    "Novel_Action",
+    "Card_Portal"
+  ],
+  "runtimeTransitionsEnabled": false
+}

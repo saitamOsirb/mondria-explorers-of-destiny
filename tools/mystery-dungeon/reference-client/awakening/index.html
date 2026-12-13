@@ -1,0 +1,715 @@
+<!doctype html>
+<html class="explorers-guild-controls" lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red Rescue Team — original asset QA</title>
+<link rel="stylesheet" href="./pmd-portrait.css">
+<link rel="stylesheet" href="/dungeon-runtime/explorers-dialog.css">
+<style>
+:root{color-scheme:dark;background:#080c12;color:#e7e7e7;font:14px system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+main{position:relative;isolation:isolate;overflow:hidden;width:100%;height:100dvh;background:#080c12}
+#wide-background{position:absolute;z-index:0;max-width:none;max-height:none;image-rendering:pixelated;pointer-events:none}
+main[data-display="smooth"] #wide-background{image-rendering:auto}
+main[data-display="original"] #wide-background{display:none}
+main:not([data-display="original"]) #stage,main:not([data-display="original"]) #screen{background:transparent}
+main:not([data-display="original"]) #background{visibility:hidden}
+main:not([data-display="original"]) #stage{isolation:isolate}
+button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}
+#settings{position:absolute;z-index:5;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:max-content;max-width:calc(100% - 28px)}
+#settings summary{list-style:none;margin-left:auto;width:max-content;display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #ffffff60;border-radius:8px;background:#11263a9c;color:#fff;font-size:12px;line-height:1.2;text-shadow:0 1px 2px #102132}
+#settings summary::-webkit-details-marker{display:none}
+#settings summary svg{width:16px;height:16px;flex:none}
+#settings:not([open]) summary{opacity:.8}
+#settings summary:hover,#settings summary:focus-visible,#settings[open] summary{opacity:1;background:#18324b}
+.settings-menu{margin-top:8px;width:min(290px,calc(100vw - 28px));padding:12px;border:1px solid #a6c2d0;border-radius:9px;background:#14293ef5;box-shadow:0 6px 20px #0004;display:grid;gap:9px}
+.settings-menu label{font-size:12px;color:#d6e5ef}
+.settings-menu button,.settings-menu select{width:100%;text-align:left;background:#223d55;border:1px solid #829eb3;border-radius:5px;padding:8px;color:#fff}
+.settings-menu .meta{border-top:1px solid #ffffff30;padding-top:6px}
+.controls button{display:flex;align-items:center;gap:7px;background:#142d429e;color:#fff;border:1px solid #ffffff70;border-radius:8px;padding:7px 11px;font-size:13px;line-height:1.15;text-shadow:0 1px 2px #071b2d}
+.controls button:hover,.controls button:focus-visible{background:#183b55eb}
+.controls button:disabled{visibility:hidden}
+button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#native-scene{position:absolute;inset:0;z-index:0;pointer-events:none;visibility:hidden}
+main[data-native="true"] #native-scene{visibility:visible}
+#native-scene canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+main[data-native="true"] #wide-background,main[data-native="true"] #wake-world,main[data-native="true"] #background{visibility:hidden!important}
+main[data-native="true"] #stage,main[data-native="true"] #screen{background:transparent!important}
+#text,#choices,footer{user-select:none}
+#choices input{user-select:text}
+#stage{position:absolute;z-index:1;inset:44px 0 56px;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;background:#000}
+#screen{position:relative;width:240px;height:160px;flex:none;overflow:hidden;container-type:inline-size;background:#000;image-rendering:pixelated}
+#background{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#text,#choices,#portraits{position:absolute;margin:0;color:#fff;font:3.333333cqw/1.25 monospace;text-shadow:0 .416667cqw #152235}
+#text{left:3.333333%;right:3.333333%;bottom:5%;height:30%;white-space:pre-wrap;overflow-wrap:anywhere;background:linear-gradient(#294764,#192f4a);border:.416667cqw solid #b8c8db;box-shadow:0 0 0 .416667cqw #152035,inset 0 0 0 .416667cqw #435a74;padding:1.666667cqw 2.5cqw;overflow:hidden}
+#choices{right:3.333333%;bottom:37.5%;display:grid;width:max-content;max-width:91.666667%;max-height:57.5%;overflow:auto;background:linear-gradient(#294764,#192f4a);border:.416667cqw solid #b8c8db;box-shadow:0 0 0 .416667cqw #152035,inset 0 0 0 .416667cqw #435a74;padding:1.25cqw 1.666667cqw;scrollbar-width:thin}
+#choices:empty,#portraits:empty{display:none}
+#choices button{background:none;border:0;text-align:left;padding:.833333cqw 1.25cqw .833333cqw 4.166667cqw;line-height:1.25;font:inherit;position:relative;white-space:normal;overflow-wrap:anywhere}
+#choices button[aria-current="true"]{color:#fff7ce}
+#choices button[aria-current="true"]::before{content:"";position:absolute;left:.833333cqw;top:50%;transform:translateY(-50%);border-top:1.25cqw solid transparent;border-bottom:1.25cqw solid transparent;border-left:1.666667cqw solid #fff1b0}
+#choices button:focus-visible{outline:.416667cqw dotted #e4e5ca;outline-offset:-.416667cqw}
+#choices input{width:100%;min-width:28cqw;font:inherit;background:#172d49;border:1px solid #fff;padding:1cqw}
+#portraits{left:40%;top:12%;display:flex;gap:2cqw;align-items:center}
+#portraits .pmd-portrait{--portrait-size:16.666667cqw}
+#screen[data-mode="welcome"] #text{top:50%;bottom:auto;transform:translateY(-50%);left:4%;right:4%;height:auto;padding:0;background:none;border:none;box-shadow:none;text-align:center;color:#fff;-webkit-text-stroke:.32cqw #161b24;paint-order:stroke fill;text-shadow:0 .416667cqw #111}
+#screen[data-mode="reveal"] #choices{bottom:37.5%}
+#screen[data-mode="partner"] #choices{left:6.666667%;right:auto;top:5%;bottom:auto;max-height:57.5%;width:38%;font-size:3.333333cqw}
+#screen[data-mode="partner"] #portraits{left:51%;top:18%}
+main[data-scene="wake"] #wide-background{display:none}
+main[data-scene="wake"] #stage,main[data-scene="wake"] #screen{background:transparent}
+main[data-scene="wake"] #background{visibility:hidden}
+#wake-world{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#wake-world[hidden]{display:none}
+#wake-plane{position:absolute;image-rendering:pixelated}
+#wake-plane img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+main[data-display="smooth"] #wake-plane img{image-rendering:auto}
+main[data-display="original"] #wake-world{inset:auto}
+main[data-display]:not([data-display="original"]) #stage{inset:0}
+#screen[data-mode="wake-dark"] #background{visibility:hidden}
+#screen[data-mode="wake-dark"] #text{top:50%;bottom:auto;transform:translateY(-50%);height:auto;background:none;border:0;box-shadow:none;text-align:center}
+#actors{position:absolute;inset:0;pointer-events:none}
+#actors span{position:absolute;image-rendering:pixelated;transform:translate(-50%,-50%);background-repeat:no-repeat}
+#screen[data-mode="wake-woods"] #portraits{left:auto;right:4.5%;top:auto;bottom:37%;z-index:1}
+#screen[data-mode="wake-woods"] #portraits .pmd-portrait{--portrait-size:clamp(42px,12cqw,140px)}
+footer{position:absolute;z-index:2;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));pointer-events:none}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.controls button{pointer-events:auto;justify-self:start}
+#confirm{justify-self:end}
+kbd{display:inline-block;font:600 11px system-ui;border:1px solid #d3e3ee99;border-radius:4px;padding:3px 6px;background:#0f263c80;white-space:nowrap}
+#movement{font-size:11px;line-height:1.25;color:#fff;text-align:center;background:#142d429e;border-radius:5px;padding:5px 8px;text-shadow:0 1px 2px #071b2d}
+#device,#status,#notice,#resolution{font-size:11px;color:#c4d5e3;overflow-wrap:anywhere;margin:3px 0}
+main:fullscreen{width:100%;height:100%;background:#000}
+@media(max-width:560px){.controls{grid-template-columns:1fr 1fr}#movement{display:none}#stage{inset:42px 0 55px}}
+@media(max-height:420px){#stage{inset:36px 0 42px}footer{bottom:5px}#settings{top:5px}.controls button{padding:4px 7px}.settings-menu{max-height:calc(100dvh - 42px);overflow:auto}}
+/* Production input overlay: visible keycaps and touch targets above safe area. */
+footer{bottom:max(18px,env(safe-area-inset-bottom));}
+.controls button{min-height:44px;padding:8px 12px;background:#14293fee;border:1px solid #a9c4df;border-radius:8px;font-weight:600;touch-action:manipulation}
+kbd{font:700 14px system-ui;padding:5px 8px;min-width:28px;text-align:center;background:#0b192e;border:1px solid #c9d9eb;box-shadow:0 2px 0 #050b15}
+#movement{display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:auto;padding:3px 6px}
+#movement button{padding:3px;min-width:44px;justify-content:center}
+@media(max-width:560px){.controls{grid-template-columns:1fr auto 1fr;gap:4px}.controls button{padding:5px;gap:4px}#movement-text{display:none}#movement{display:flex;gap:3px}kbd{font-size:12px;padding:4px}footer{left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right))}}
+/* Guild atlas: preserve the GBA container geometry and unframed narration. */
+#screen:not([data-mode="welcome"]):not([data-mode="wake-dark"]) #text,
+#choices{color:#49331f;background-color:#f0dfb6;background-image:var(--rpg-atlas);background-size:266.666667% 400%;background-position:12.5% 10.416667%;background-repeat:no-repeat;border:clamp(5px,2cqw,24px) solid #956139;border-image:var(--rpg-atlas) 32 stretch;box-shadow:0 2px 0 #37261780;text-shadow:none;padding:1cqw 1.5cqw}
+#choices button{color:#49331f}
+#choices button[aria-current="true"]{color:#fff0bb;background:#315640;text-shadow:1px 1px #182e25}
+#choices button[aria-current="true"]::before{border-left-color:#ffe29a}
+#choices input{background:#fff2d0;color:#49331f;border-color:#9d733b}
+.settings-menu.explorers-rpg-window{border:16px solid #956139;border-image:var(--rpg-atlas) 32 stretch;border-radius:0;background-color:#f0dfb6;background-image:var(--rpg-atlas);background-size:266.666667% 400%;background-position:12.5% 10.416667%;background-repeat:no-repeat;box-shadow:none;color:#49331f;font:600 12px/1.35 monospace}
+.settings-menu label,.settings-menu #device,.settings-menu #status,.settings-menu #notice,.settings-menu #resolution{color:#49331f}
+.settings-menu button,.settings-menu select{background:#315640;border:1px solid #b99a5e;border-radius:0;color:#fff0bb}
+</style>
+<main data-display="wide">
+<div id="native-scene" aria-hidden="true"></div>
+<img id="wide-background" src="./background-wide/0.webp" alt="">
+<div id="wake-world" hidden><div id="wake-plane"><img src="./awakening-wide.webp" alt=""><div id="actors"></div></div></div>
+<details id="settings">
+<summary aria-label="Opciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#29465a"/><circle cx="16" cy="12" r="2" fill="#29465a"/><circle cx="9" cy="18" r="2" fill="#29465a"/></svg>Opciones</summary>
+<div class="settings-menu explorers-rpg-window">
+<label for="renderer">Motor gráfico</label><select id="renderer"><option value="dom" selected>Compatible · Pixel art</option><option value="auto">Automático (WebGPU → WebGL2 → Canvas2D)</option><option value="webgpu">WebGPU</option><option value="webgl">WebGL2</option><option value="canvas2d">Canvas2D</option></select><p id="renderer-status" role="status">Inicializando…</p>
+<label for="language">Idioma / Language</label><select id="language"></select><p id="language-status" role="status"></p>
+<label for="display">Modo de imagen</label><select id="display"><option value="wide">Panorámica pixel art</option><option value="smooth">Panorámica suave</option><option value="original">Original 3:2</option></select>
+<button id="fullscreen" type="button">Pantalla completa (F)</button><button id="reset" type="button">Reiniciar despertar</button>
+<label for="music-volume">Música <span id="music-value">70%</span></label><input id="music-volume" type="range" min="0" max="100" value="70">
+<label for="effects-volume">Efectos <span id="effects-value">85%</span></label><input id="effects-volume" type="range" min="0" max="100" value="85">
+<button id="audio-toggle" type="button">Silenciar (M)</button><p id="audio-status" role="status"></p>
+<div class="meta"><p id="status" role="status"></p><p id="resolution"></p><p id="device" role="status">Teclado</p><p id="notice">Fondo GBA completo · marcos y fuente provisionales.</p></div>
+</div>
+</details>
+<div id="stage">
+<section id="screen" aria-label="Pantalla de prueba GBA">
+<img id="background" src="./background/0.webp" alt="">
+<p id="text" class="explorers-rpg-window"></p><div id="portraits"></div><div id="choices" class="explorers-rpg-window"></div>
+</section>
+</div>
+<footer>
+<div class="controls" aria-label="Controles">
+<button id="back"><kbd id="back-key">Esc / X</kbd>Volver</button>
+<div id="movement"><button id="move-up" type="button" aria-label="Seleccionar arriba"><kbd>↑</kbd></button><button id="move-down" type="button" aria-label="Seleccionar abajo"><kbd>↓</kbd></button><span id="movement-text">Seleccionar</span></div>
+<button id="confirm"><kbd id="confirm-key">Enter / Z</kbd><span id="confirm-text">Continuar</span></button>
+</div>
+</footer>
+</main>
+<script type="module">
+import {portraitFrame} from "./pmd-portrait.mjs";
+import {SPECIES,newIntroState,resumeIntroState,introView,advanceIntroState,createIntroHistory,gamepadLabels,gamepadActions,fitIntroViewport,fitIntroBackdrop} from "./model.mjs";
+const el=id=>document.getElementById(id),text=el("text"),status=el("status"),choices=el("choices"),portraits=el("portraits"),screen=el("screen");
+import {LOCALES,localizeQuiz,withBuiltinDialoguePacks} from "./i18n.mjs";
+const originalQuiz=withBuiltinDialoguePacks(await fetch("./quiz.json").then(r=>{if(!r.ok)throw Error("Missing quiz");return r.json()}));
+let quiz=originalQuiz;
+const langSelect=el("language");
+// BEGIN AWAKENING UI COPY
+const awakeningCopy={
+  "options": [
+    "Opciones",
+    "Options",
+    "Opções"
+  ],
+  "renderer": [
+    "Motor gráfico",
+    "Graphics renderer",
+    "Renderizador gráfico"
+  ],
+  "compatible": [
+    "Compatible · Pixel art",
+    "Compatible · Pixel art",
+    "Compatível · Pixel art"
+  ],
+  "auto": [
+    "Automático (WebGPU → WebGL2 → Canvas2D)",
+    "Automatic (WebGPU → WebGL2 → Canvas2D)",
+    "Automático (WebGPU → WebGL2 → Canvas2D)"
+  ],
+  "initializing": [
+    "Inicializando…",
+    "Initializing…",
+    "Inicializando…"
+  ],
+  "language": [
+    "Idioma",
+    "Language",
+    "Idioma"
+  ],
+  "display": [
+    "Modo de imagen",
+    "Display mode",
+    "Modo de imagem"
+  ],
+  "wide": [
+    "Panorámica pixel art",
+    "Widescreen pixel art",
+    "Tela ampla pixel art"
+  ],
+  "smooth": [
+    "Panorámica suave",
+    "Smooth widescreen",
+    "Tela ampla suavizada"
+  ],
+  "original": [
+    "Original 3:2",
+    "Original 3:2",
+    "Original 3:2"
+  ],
+  "fullscreen": [
+    "Pantalla completa (F)",
+    "Fullscreen (F)",
+    "Tela cheia (F)"
+  ],
+  "exitFullscreen": [
+    "Salir de pantalla completa (F)",
+    "Exit fullscreen (F)",
+    "Sair da tela cheia (F)"
+  ],
+  "reset": [
+    "Reiniciar despertar",
+    "Restart awakening",
+    "Reiniciar despertar"
+  ],
+  "music": [
+    "Música",
+    "Music",
+    "Música"
+  ],
+  "effects": [
+    "Efectos",
+    "Sound effects",
+    "Efeitos sonoros"
+  ],
+  "mute": [
+    "Silenciar (M)",
+    "Mute (M)",
+    "Silenciar (M)"
+  ],
+  "unmute": [
+    "Activar sonido (M)",
+    "Unmute (M)",
+    "Ativar som (M)"
+  ],
+  "keyboard": [
+    "Teclado",
+    "Keyboard",
+    "Teclado"
+  ],
+  "notice": [
+    "Fondo GBA completo · marcos y fuente provisionales.",
+    "Full GBA background · provisional frames and font.",
+    "Fundo GBA completo · molduras e fonte provisórias."
+  ],
+  "screen": [
+    "Pantalla del despertar",
+    "Awakening screen",
+    "Tela do despertar"
+  ],
+  "controls": [
+    "Controles",
+    "Controls",
+    "Controles"
+  ],
+  "up": [
+    "Seleccionar arriba",
+    "Select up",
+    "Selecionar acima"
+  ],
+  "down": [
+    "Seleccionar abajo",
+    "Select down",
+    "Selecionar abaixo"
+  ],
+  "select": [
+    "Seleccionar",
+    "Select",
+    "Selecionar"
+  ],
+  "pad": [
+    "Cruceta / palanca",
+    "D-pad / stick",
+    "Direcional / analógico"
+  ],
+  "padDetected": [
+    "Mando detectado · {0}",
+    "Controller detected · {0}",
+    "Controle detectado · {0}"
+  ],
+  "padUnsupported": [
+    "Mando sin asignación estándar · usa teclado",
+    "Controller without standard mapping · use keyboard",
+    "Controle sem mapeamento padrão · use o teclado"
+  ],
+  "keyboardHint": [
+    "Teclado · conecta un mando y pulsa un botón",
+    "Keyboard · connect a controller and press a button",
+    "Teclado · conecte um controle e pressione um botão"
+  ],
+  "packPending": [
+    "pack pendiente",
+    "pack pending",
+    "pacote pendente"
+  ],
+  "languageUnavailable": [
+    "Idioma solicitado no disponible · se usa inglés.",
+    "Requested language unavailable · English fallback.",
+    "Idioma solicitado indisponível · usando inglês."
+  ],
+  "languageReady": [
+    "Solo se habilitan paquetes narrativos completos.",
+    "Only complete narrative language packs are enabled.",
+    "Apenas pacotes narrativos completos são habilitados."
+  ],
+  "audioUnavailable": [
+    "Audio no disponible · ID {0} · {1}",
+    "Audio unavailable · ID {0} · {1}",
+    "Áudio indisponível · ID {0} · {1}"
+  ],
+  "audioReady": [
+    "Audio Opus · pulsa una tecla o toca para activar.",
+    "Opus audio · press a key or tap to activate.",
+    "Áudio Opus · pressione uma tecla ou toque para ativar."
+  ],
+  "audioMissing": [
+    "Audio no instalado. Importa los recursos sonoros del despertar.",
+    "Audio not installed. Import the awakening audio assets.",
+    "Áudio não instalado. Importe os recursos sonoros do despertar."
+  ],
+  "audioTrack": [
+    "Audio local · pista {0}",
+    "Local audio · track {0}",
+    "Áudio local · faixa {0}"
+  ],
+  "audioBlocked": [
+    "Audio bloqueado o no disponible: haz clic para activarlo.",
+    "Audio blocked or unavailable: click to activate it.",
+    "Áudio bloqueado ou indisponível: clique para ativá-lo."
+  ],
+  "smoothing": [
+    "suavizado",
+    "smoothed",
+    "suavizado"
+  ],
+  "pixelArt": [
+    "pixel art",
+    "pixel art",
+    "pixel art"
+  ],
+  "proportional": [
+    "ajuste proporcional",
+    "proportional fit",
+    "ajuste proporcional"
+  ],
+  "fullscreenFailed": [
+    "El navegador no permitió pantalla completa. Usa F11; el visor se ajusta igualmente.",
+    "The browser did not allow fullscreen. Use F11; the view will still resize.",
+    "O navegador não permitiu tela cheia. Use F11; a tela continuará se ajustando."
+  ],
+  "rendererCompatible": [
+    "Activo: Compatible · WebP pixel art",
+    "Active: Compatible · WebP pixel art",
+    "Ativo: Compatível · WebP pixel art"
+  ],
+  "rendererPending": [
+    "Solicitado: {0} · Inicializado: {1} · esperando primer frame",
+    "Requested: {0} · Initialized: {1} · waiting for first frame",
+    "Solicitado: {0} · Inicializado: {1} · aguardando o primeiro quadro"
+  ],
+  "rendererUnavailable": [
+    "Motor no disponible · mostrando WebP directamente",
+    "Renderer unavailable · displaying WebP directly",
+    "Renderizador indisponível · exibindo WebP diretamente"
+  ],
+  "rendererActive": [
+    "Solicitado: {0} · Activo: {1} · fotogramas: {2}",
+    "Requested: {0} · Active: {1} · frames: {2}",
+    "Solicitado: {0} · Ativo: {1} · quadros: {2}"
+  ],
+  "pageTitle": [
+    "Mondria · Explorers of Destiny — Despertar",
+    "Mondria · Explorers of Destiny — Awakening",
+    "Mondria · Explorers of Destiny — Despertar"
+  ]
+};
+function awakeningText(key,...args){
+ const index=langSelect.value==="es"?0:langSelect.value==="pt-BR"?2:1;
+ return awakeningCopy[key][index].replace(/\{(\d+)\}/g,(_,n)=>String(args[Number(n)]??""));
+}
+// END AWAKENING UI COPY
+const localizedStatuses=new Map();
+function localizedStatus(id,key,...args){
+ localizedStatuses.set(id,{key,args});
+ const node=el(id),message=awakeningText(key,...args);
+ if(node.textContent!==message)node.textContent=message;
+}
+function refreshAwakeningCopy(){
+ document.title=awakeningText("pageTitle");
+ const summary=document.querySelector("#settings summary");
+ summary.setAttribute("aria-label",awakeningText("options"));
+ summary.lastChild.textContent=awakeningText("options");
+ for(const [id,key] of [["renderer","renderer"],["language","language"],["display","display"],["music-volume","music"],["effects-volume","effects"]])
+  document.querySelector('label[for="'+id+'"]').firstChild.textContent=awakeningText(key)+" ";
+ for(const [id,value,key] of [["renderer","dom","compatible"],["renderer","auto","auto"],["display","wide","wide"],["display","smooth","smooth"],["display","original","original"]])
+  el(id).querySelector('option[value="'+value+'"]').textContent=awakeningText(key);
+ for(const option of langSelect.options)option.textContent=languages[option.value]+(option.disabled?" · "+awakeningText("packPending"):"");
+ el("reset").textContent=awakeningText("reset");
+ el("fullscreen").textContent=awakeningText(document.fullscreenElement?"exitFullscreen":"fullscreen");
+ for(const [selector,key] of [["#screen","screen"],[".controls","controls"],["#move-up","up"],["#move-down","down"]])
+  document.querySelector(selector).setAttribute("aria-label",awakeningText(key));
+ for(const [id,{key,args}] of localizedStatuses)localizedStatus(id,key,...args);
+}
+const languages={en:"English",es:"Español","pt-BR":"Português (Brasil)",de:"Deutsch",fr:"Français",it:"Italiano"};
+for(const lang of LOCALES){
+ const option=document.createElement("option");option.value=lang;option.disabled=lang!=="en"&&!originalQuiz.languagePacks[lang];
+ option.textContent=languages[lang];langSelect.append(option);
+}
+const integrated=true;
+const notifyLanguage=()=>{if(parent!==window)parent.postMessage({kind:"mondria-explorers-language",language:langSelect.value},location.origin);};
+let preferred="en";try{preferred=new URLSearchParams(location.search).get("lang")??localStorage.getItem("mondria:red-intro:language")??"en";}catch{}
+const requestedLanguage=preferred;
+if(preferred!=="en"&&!originalQuiz.languagePacks[preferred])preferred="en";
+langSelect.value=preferred;quiz=localizeQuiz(originalQuiz,originalQuiz.languagePacks[preferred]);document.documentElement.lang=preferred;
+function updateLanguageStatus(lang,unavailable=false){
+ localizedStatus("language-status",unavailable?"languageUnavailable":"languageReady");
+}
+updateLanguageStatus(preferred,requestedLanguage!==preferred);
+localizedStatus("renderer-status","initializing");localizedStatus("notice","notice");localizedStatus("device","keyboard");refreshAwakeningCopy();
+langSelect.addEventListener("change",()=>{
+ const lang=langSelect.value;quiz=localizeQuiz(originalQuiz,originalQuiz.languagePacks[lang]);document.documentElement.lang=lang;updateLanguageStatus(lang);
+ try{localStorage.setItem("mondria:red-intro:language",lang);}catch{}
+ refreshAwakeningCopy();volumes();fit();nav.replace({...nav.state,page:0});render();notifyLanguage();
+});
+const audioStatus=el("audio-status"),musicVolume=el("music-volume"),effectsVolume=el("effects-volume");
+const tracks=quiz.audio??{};
+const makeAudio=(id,loop=false)=>{const a=new Audio();a.preload=id===tracks.music?"auto":"metadata";a.loop=loop;
+ const formats=quiz.audioFormats?.[id]??[];let index=0;
+ const load=()=>{a.src="./audio/"+id+"."+formats[index];};
+ a.addEventListener("error",()=>{if(index+1<formats.length){const resume=activated&&!muted&&(!loop||a===music&&musicWanted);index++;load();if(resume)a.play().catch(()=>{});}
+ else localizedStatus("audio-status","audioUnavailable",id,formats[index]??"—");});
+ load();return a;};
+const introMusic=tracks.music?makeAudio(tracks.music,true):null;
+const wakeMusic=quiz.wakeMusic?makeAudio(quiz.wakeMusic,true):null;
+const troubleMusic=quiz.troubleMusic?makeAudio(quiz.troubleMusic,true):null;
+let music=introMusic;
+const effects=Object.fromEntries(["navigate","confirm","back","text"].filter(k=>tracks[k]).map(k=>[k,makeAudio(tracks[k])]));
+let muted=false,activated=true,musicWanted=false,musicPending=false,lastMenuCue=-Infinity,lastTextCue=-Infinity;
+localizedStatus("audio-status",Object.keys(quiz.audioFormats??{}).length?"audioReady":"audioMissing");
+function volumes(){
+ for(const track of [introMusic,wakeMusic,troubleMusic])if(track)track.volume=muted?0:Number(musicVolume.value)/100;
+ for(const a of Object.values(effects))a.volume=muted?0:Number(effectsVolume.value)/100;
+ el("music-value").textContent=musicVolume.value+"%";el("effects-value").textContent=effectsVolume.value+"%";
+ el("audio-toggle").textContent=awakeningText(muted?"unmute":"mute");
+}
+musicVolume.addEventListener("input",volumes);effectsVolume.addEventListener("input",volumes);
+function syncMusic(){
+ if(!music)return;
+ if(!musicWanted||muted){
+  music.pause();
+  if(!musicWanted&&music.readyState)music.currentTime=0;
+  return;
+ }
+ if(!activated||musicPending||!music.paused)return;
+ musicPending=true;
+ const playing=music;
+ playing.play().then(()=>{localizedStatus("audio-status","audioTrack",playing===wakeMusic?quiz.wakeMusic:playing===troubleMusic?quiz.troubleMusic:tracks.music);if(playing!==music||!musicWanted||muted)playing.pause();})
+ .catch(()=>{localizedStatus("audio-status","audioBlocked");})
+ .finally(()=>{musicPending=false;if(playing!==music)syncMusic();});
+}
+function activateAudio(){activated=true;syncMusic();}
+function toggleAudio(){muted=!muted;volumes();syncMusic();}
+function cue(name){
+ const a=effects[name];if(!a||!activated||muted)return;
+ const now=performance.now(),isText=name==="text";
+ if(isText?now-lastTextCue<50:now-lastMenuCue<1000*4/60)return;
+ if(isText)lastTextCue=now;else lastMenuCue=now;
+ try{a.currentTime=0;}catch{}a.play().catch(()=>{localizedStatus("audio-status","audioBlocked");});
+}
+document.addEventListener("pointerdown",activateAudio,{capture:true});
+window.addEventListener("pagehide",()=>{musicWanted=false;for(const a of [introMusic,wakeMusic,troubleMusic,...Object.values(effects)])a?.pause();});
+document.addEventListener("keydown",activateAudio,{capture:true});
+el("audio-toggle").addEventListener("click",toggleAudio);
+volumes();
+const frameCache=new Map();
+function frameSet(original){
+ const path=original?"./background/":"./background-wide/";
+ if(!frameCache.has(path))frameCache.set(path,Array.from({length:quiz.background.frameCount},(_,i)=>{const img=new Image();img.decoding="async";img.src=path+i+".webp";return img;}));
+ return frameCache.get(path);
+}
+const start=performance.now();
+const stage=el("stage"),fullscreen=el("fullscreen"),root=document.querySelector("main");
+const display=el("display"),wideBackground=el("wide-background"),settings=el("settings");
+const closeSettings=()=>{settings.open=false;};
+document.addEventListener("pointerdown",e=>{if(settings.open&&!settings.contains(e.target))closeSettings();});
+let frames=frameSet(false);
+let lastReadyFrame=null;
+function fit(){
+ const {width,height}=stage.getBoundingClientRect();
+ const size=fitIntroViewport(width,height,window.devicePixelRatio||1);
+ screen.style.width=size.width+"px";screen.style.height=size.height+"px";
+ const wide=root.dataset.display!=="original",smooth=root.dataset.display==="smooth";
+ const bounds=root.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ if(wide){
+  const bg=fitIntroBackdrop(bounds.width,bounds.height,dpr,quiz.background,{smooth});
+  Object.assign(wideBackground.style,{width:bg.width+"px",height:bg.height+"px",left:bg.left+"px",top:bg.top+"px"});
+ }
+ const world=el("wake-world"),plane=el("wake-plane");
+ if(wide){
+  world.style.inset="0";world.style.width="auto";world.style.height="auto";
+  const bg=fitIntroBackdrop(bounds.width,bounds.height,dpr,quiz.wakeArt,{smooth});
+  Object.assign(plane.style,{width:bg.width+"px",height:bg.height+"px",left:bg.left+"px",top:bg.top+"px"});
+ }else{
+  const rect=screen.getBoundingClientRect(),scale=rect.width/240;
+  Object.assign(world.style,{inset:"auto",left:rect.left-bounds.left+"px",top:rect.top-bounds.top+"px",width:rect.width+"px",height:rect.height+"px"});
+  Object.assign(plane.style,{width:quiz.wakeArt.fullWidth*scale+"px",height:quiz.wakeArt.fullHeight*scale+"px",left:-(quiz.wakeArt.anchorX-120)*scale+"px",top:-(quiz.wakeArt.anchorY-80)*scale+"px"});
+ }
+ el("resolution").textContent=wide?Math.round(bounds.width*dpr)+" × "+Math.round(bounds.height*dpr)+" px · "+awakeningText(smooth?"smoothing":"pixelArt"):"GBA "+size.pixelWidth+" × "+size.pixelHeight+" px · "+(size.integer?size.scale+"×":awakeningText("proportional"));
+}
+async function toggleFullscreen(){
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else if(root.requestFullscreen)await root.requestFullscreen();
+  else throw Error("Fullscreen unavailable");
+ }catch{
+  localizedStatus("notice","fullscreenFailed");
+ }
+}
+fullscreen.addEventListener("click",()=>{closeSettings();void toggleFullscreen();});
+display.addEventListener("change",()=>{
+ root.dataset.display=display.value;
+ frames=frameSet(display.value==="original");lastReadyFrame=null;root.dataset.native="false";
+ fit();
+});
+document.addEventListener("fullscreenchange",()=>{
+ fullscreen.textContent=awakeningText(document.fullscreenElement?"exitFullscreen":"fullscreen");
+ requestAnimationFrame(fit);
+});
+const observer=new ResizeObserver(fit);observer.observe(stage);observer.observe(root);
+window.addEventListener("resize",fit);
+fit();
+let nav,view,selected=0,activePad=null,padHeld=new Set(),padIndex=null;
+let arrivalStart=null,arrivalKey=null,actors=[];
+const actorImages=new Map();
+let sceneRenderer=null,rendererGeneration=0;
+const rendererSelect=el("renderer"),nativeHost=el("native-scene");
+import {createSceneRenderer} from "./scene-renderer.mjs";
+let pixiPromise;
+function localPixi(){return pixiPromise??=import("./pixi-csp.mjs");}
+async function startRenderer(){const token=++rendererGeneration;sceneRenderer?.destroy();sceneRenderer=null;root.dataset.native="false";nativeHost.replaceChildren();
+ if(rendererSelect.value==="dom"){localizedStatus("renderer-status","rendererCompatible");return;}
+ try{
+ const renderer=await createSceneRenderer({loadPixi:localPixi,preference:rendererSelect.value,onBackend:(name,canvas)=>{if(token!==rendererGeneration)return;root.dataset.native="false";nativeHost.replaceChildren(...(canvas?[canvas]:[]));localizedStatus("renderer-status","rendererPending",rendererSelect.value,name);}});
+ if(token!==rendererGeneration){renderer.destroy();return;}sceneRenderer=renderer;
+ }catch(error){if(token===rendererGeneration){root.dataset.native="false";localizedStatus("renderer-status","rendererUnavailable");console.warn("[Awakening renderer]",error);}}}
+rendererSelect.addEventListener("change",()=>{try{localStorage.setItem("mondria:awakening:renderer:v2",rendererSelect.value);}catch{}void startRenderer();});
+try{const p=localStorage.getItem("mondria:awakening:renderer:v2");if([...rendererSelect.options].some(o=>o.value===p))rendererSelect.value=p;}catch{}
+const ui={en:["Continue","Confirm","Back","Your name","Partner name"],es:["Continuar","Confirmar","Volver","Tu nombre","Nombre del compañero"],"pt-BR":["Continuar","Confirmar","Voltar","Seu nome","Nome do parceiro"],de:["Weiter","Bestätigen","Zurück","Dein Name","Name des Partners"],fr:["Continuer","Confirmer","Retour","Ton nom","Nom du partenaire"],it:["Continua","Conferma","Indietro","Il tuo nome","Nome del compagno"]};
+function portrait(id){portraits.replaceChildren(portraitFrame({id:Number(id),name:SPECIES[id]?.[0]??"Butterfree",idle:quiz.wakeSprites?.[id]}));}
+function choose(i,focus=false,sound=true){
+ if(!view.options.length)return;
+ const previous=selected;
+ selected=(i+view.options.length)%view.options.length;
+ if(sound&&previous!==selected)cue("navigate");
+ const buttons=[...choices.querySelectorAll("button")];
+ buttons.forEach((b,j)=>b.setAttribute("aria-current",String(j===selected)));
+ if(view.mode==="partner")portrait(view.options[selected].value);
+ if(focus)buttons[selected]?.focus({preventScroll:true});
+ buttons[selected]?.scrollIntoView({block:"nearest"});
+}
+function renderActors(){
+ const layer=el("actors");layer.replaceChildren();actors=[];
+ if(view.mode!=="wake-woods"){arrivalStart=null;arrivalKey=null;text.style.visibility="visible";portraits.style.visibility="visible";el("confirm").disabled=Boolean(view.finished);return;}
+ const key=nav.state.sceneIndex;
+ if(view.arrival&&arrivalKey!==key){arrivalKey=key;arrivalStart=performance.now();}
+ if(!view.arrival){arrivalKey=null;arrivalStart=null;}
+ const roles=[["hero",nav.state.result.species],["partner",nav.state.partner]];
+ if(view.butterfree)roles.push(["butterfree",12]);
+ for(const [role,id] of roles){
+  const sprite=quiz.wakeSprites[id],at=quiz.wakeActors[role];
+  if(!sprite){status.textContent+=" · Sprite local ausente: "+(SPECIES[id]?.[0]??"Butterfree");continue;}
+  const actor=document.createElement("span");
+  const row=view.butterfree&&role!=="butterfree"?4:at.row;
+  Object.assign(actor.style,{width:sprite.width/quiz.wakeArt.fullWidth*100+"%",height:sprite.height/quiz.wakeArt.fullHeight*100+"%",
+   backgroundImage:"url(./awakening-sprite/"+id+".webp)",
+   backgroundSize:sprite.sheetWidth/sprite.width*100+"% "+sprite.sheetHeight/sprite.height*100+"%"});
+  layer.append(actor);if(!actorImages.has(id)){const image=new Image();image.src="./awakening-sprite/"+id+".webp";actorImages.set(id,image);}actors.push({actor,role,sprite,at,row,image:actorImages.get(id),frame:0,facing:row});
+ }
+ animateActors(performance.now());
+}
+function animateActors(now){
+ const path=quiz.butterfreePath;
+ let arriving=false;
+ for(const entry of actors){
+  const {actor,role,sprite,at,row}=entry;
+  let x=at.x,y=at.y,facing=row;
+  if(role==="butterfree"&&arrivalStart!==null){
+   // Original waypoints, preview speed (not GBA native timing).
+   let remaining=(now-arrivalStart)*.065;
+   for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+    if(remaining<length){
+     x=a.x+dx*remaining/length;y=a.y+dy*remaining/length;
+     facing=(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8;
+     arriving=true;break;
+    }
+    remaining-=length;
+   }
+  }
+  const durations=sprite.durations,cycle=durations.reduce((a,b)=>a+b,0);
+  let tick=Math.floor(now*60/1000)%cycle,frame=0;
+  while(frame<durations.length-1&&tick>=durations[frame])tick-=durations[frame++];
+  const rows=sprite.sheetHeight/sprite.height;
+  entry.frame=frame;entry.facing=rows===8?facing:0;
+  actor.style.left=x/quiz.wakeArt.fullWidth*100+"%";actor.style.top=y/quiz.wakeArt.fullHeight*100+"%";
+  actor.style.backgroundPosition=(durations.length>1?frame/(durations.length-1)*100:0)+" "+(rows===8?facing/7*100:0)+"%";
+ }
+ text.style.visibility=arriving?"hidden":"visible";portraits.style.visibility=arriving?"hidden":"visible";
+ el("confirm").disabled=Boolean(arriving);
+ return arriving;
+}
+function render(){
+ view=introView(nav.state,quiz);selected=0;screen.dataset.mode=view.mode;status.textContent=view.label;text.textContent=view.text;
+ choices.replaceChildren();portraits.replaceChildren();
+ const waking=view.mode.startsWith("wake-");
+ root.dataset.scene=waking?"wake":"quiz";
+ el("wake-world").hidden=view.mode!=="wake-woods";
+ fit();
+ renderActors();
+ if(view.portrait!==null)portrait(view.portrait);
+ view.options.forEach((option,i)=>{
+  const b=document.createElement("button");b.type="button";b.textContent=option.text;
+  b.addEventListener("focus",()=>choose(i));b.addEventListener("pointerenter",()=>choose(i));
+  b.addEventListener("click",()=>{selected=i;confirm();});choices.append(b);
+ });
+ if(view.options.length)choose(0,false,false);
+ if(view.nickname||view.heroName){
+  const key=view.heroName?"heroName":"nickname";
+  const input=document.createElement("input");input.maxLength=10;input.value=nav.state[key];
+  if(view.heroName&&new URLSearchParams(location.search).get("heroName"))input.readOnly=true;input.setAttribute("aria-label",ui[langSelect.value][view.heroName?3:4]);input.addEventListener("input",()=>nav.replace({...nav.state,[key]:input.value}));choices.append(input);
+ }
+ el("back").disabled=!nav.canBack;
+ el("back").lastChild.textContent=ui[langSelect.value][2];
+ el("confirm-text").textContent=view.finished?(langSelect.value==="es"?"Entrar al Bosque Menudo":langSelect.value==="pt-BR"?"Entrar na Floresta Pequena":"Enter Tiny Woods"):ui[langSelect.value][view.options.length?1:0];
+ el("movement").style.visibility=view.options.length?"visible":"hidden";
+ const track=waking&&nav.state.phase==="awakening"?quiz.awakening[nav.state.sceneIndex].music:null;
+ const nextMusic=waking?(track===10?troubleMusic:wakeMusic):introMusic;
+ if(music!==nextMusic){if(music){music.pause();if(music.readyState)music.currentTime=0;}music=nextMusic;}
+ musicWanted=waking?track===101||track===10:Boolean(introMusic);
+ syncMusic();
+}
+function confirm(){
+ if(el("confirm").disabled)return;
+ if(view.finished){
+  if(integrated){music?.pause();parent.postMessage({kind:"mondria-explorers-intro-complete",language:langSelect.value,hero:nav.state.result.species,partner:nav.state.partner,heroName:nav.state.heroName,partnerName:nav.state.nickname},location.origin);return;}
+
+ }
+ const option=view.options[selected];
+ if(nav.forward(advanceIntroState(nav.state,quiz,option?.value))){cue(view.options.length||view.nickname||view.heroName?"confirm":"text");render();}
+}
+function back(){if(nav.back()){cue("back");render();}}
+function reset(){
+ const params=new URLSearchParams(location.search),hero=Number(params.get("hero")),heroName=params.get("heroName")??"";
+ nav=createIntroHistory(SPECIES[hero]?resumeIntroState(quiz,hero,heroName):newIntroState(quiz));render();
+}
+function move(delta){choose(selected+delta,true);}
+function action(name){if(name==="confirm")confirm();else if(name==="back")back();else if(name==="up")move(-1);else if(name==="down")move(1);}
+el("move-up").addEventListener("click",()=>{activateAudio();move(-1);});el("move-down").addEventListener("click",()=>{activateAudio();move(1);});el("reset").addEventListener("click",()=>{closeSettings();reset();});el("back").addEventListener("click",back);el("confirm").addEventListener("click",confirm);
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ const key=e.key.toLowerCase(),typing=e.target instanceof HTMLInputElement;
+ if(settings.open){if(key==="escape"){e.preventDefault();closeSettings();}return;}
+ if(settings.contains(e.target)&&(key==="enter"||key===" "))return;
+ if(!typing&&key==="m"){e.preventDefault();if(!e.repeat)toggleAudio();return;}
+ if(!typing&&key==="f"){e.preventDefault();if(!e.repeat)void toggleFullscreen();return;}
+ if(!typing&&key==="o"){e.preventDefault();if(!e.repeat){settings.open=true;settings.querySelector("summary").focus();}return;}
+ let cmd;
+ if(typing){if(key==="enter")cmd="confirm";else if(key==="escape")cmd="back";else return;}
+ else if(key==="enter"||key==="z"||key===" ")cmd="confirm";
+ else if(key==="escape"||key==="x"||key==="backspace")cmd="back";
+ else if(key==="arrowup")cmd="up";else if(key==="arrowdown")cmd="down";else return;
+ e.preventDefault();if(!e.repeat||cmd==="up"||cmd==="down")action(cmd);
+});
+const inputBridge=(()=>{try{return parent.mondriaInput;}catch{return undefined;}})();
+function pollPad(){
+ let pads=[];try{pads=Array.from(navigator.getGamepads?.()??[]).filter(Boolean);}catch{}
+ const pad=inputBridge?inputBridge.sample(window):pads.find(p=>p.connected&&p.mapping==="standard");
+ const index=pad?.index??null;const id=pad?.id??null;
+ const actions=new Set(gamepadActions(pad));
+ if(index!==padIndex||id!==activePad){padIndex=index;activePad=id;padHeld=actions;}
+ else{if(!settings.open)for(const name of actions)if(!padHeld.has(name)){activateAudio();action(name);break;}padHeld=actions;}
+ const labels=pad?gamepadLabels(pad.id):null;
+ el("confirm-key").textContent=inputBridge?.glyph(pad,"Enter / Z",0)??labels?.confirm??"Enter / Z";
+ el("back-key").textContent=inputBridge?.glyph(pad,"Esc / X",1)??labels?.back??"Esc / X";
+ el("movement-text").textContent=awakeningText(pad?"pad":"select");
+ if(pad)localizedStatus("device","padDetected",pad.id);else localizedStatus("device",pads.length?"padUnsupported":"keyboardHint");
+}
+function drawNative(frame){
+ if(!sceneRenderer){root.dataset.native="false";return;}
+ const bounds=root.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ const width=Math.max(1,Math.round(bounds.width*dpr)),height=Math.max(1,Math.round(bounds.height*dpr));
+ const quads=[];
+ const box=(image,rect,sx=0,sy=0,sw=image.naturalWidth,sh=image.naturalHeight)=>({image,sx,sy,sw,sh,x:Math.round((rect.left-bounds.left)*dpr),y:Math.round((rect.top-bounds.top)*dpr),w:Math.round(rect.width*dpr),h:Math.round(rect.height*dpr)});
+ const ready=image=>image?.complete&&image.naturalWidth>0;
+ if(view?.mode==="wake-woods"){
+  const map=el("wake-plane").querySelector("img");
+  if(!ready(map)){root.dataset.native="false";return;}
+  const rect=map.getBoundingClientRect();
+  if(root.dataset.display==="original"){const clip=screen.getBoundingClientRect();
+   const factor=map.naturalWidth/rect.width;
+   quads.push(box(map,clip,(clip.left-rect.left)*factor,(clip.top-rect.top)*factor,clip.width*factor,clip.height*factor));
+  }else quads.push({...box(map,rect),smooth:root.dataset.display==="smooth"});
+  for(const a of actors)if(ready(a.image))quads.push(box(a.image,a.actor.getBoundingClientRect(),a.frame*a.sprite.width,a.facing*a.sprite.height,a.sprite.width,a.sprite.height));
+ }else if(root.dataset.scene!=="wake"){
+  const target=root.dataset.display==="original"?el("background"):wideBackground;
+  if(!ready(frame)){root.dataset.native="false";return;}
+  quads.push({...box(frame,target.getBoundingClientRect()),smooth:root.dataset.display==="smooth"});
+ }
+ const valid=quads.every(q=>Number.isFinite(q.w)&&Number.isFinite(q.h)&&q.w>0&&q.h>0);
+ const drawn=valid&&sceneRenderer.draw(width,height,quads);root.dataset.native=String(drawn);
+ localizedStatus("renderer-status","rendererActive",rendererSelect.value,sceneRenderer.name,sceneRenderer.frames);
+}
+function animate(now){
+ const requested=frames[Math.floor((now-start)*60/1000/quiz.background.durationTicks)%frames.length];
+ const ready=img=>img?.complete&&img.naturalWidth>0;
+ if(ready(requested))lastReadyFrame=requested;
+ if(!ready(lastReadyFrame))lastReadyFrame=frames.find(ready)??null;
+ const target=root.dataset.display==="original"?el("background"):wideBackground;
+ if(root.dataset.scene!=="wake"&&lastReadyFrame&&target.src!==lastReadyFrame.src)target.src=lastReadyFrame.src;
+ if(view?.mode==="wake-woods")animateActors(now);
+ drawNative(lastReadyFrame);pollPad();requestAnimationFrame(animate);
+}
+reset();void startRenderer();requestAnimationFrame(animate);
+</script></html>

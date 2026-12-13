@@ -105,3 +105,7 @@ pnpm --dir server/test/compat test
 ```
 
 Usa una base desechable en `DUNGEON_TEST_DATABASE_URL` para las pruebas SQL. Las pruebas que requieren catálogos locales se omiten cuando faltan sus archivos. El flujo de GitHub Actions crea su propia base PostgreSQL temporal.
+
+## Herramientas locales de paridad GBA
+
+Las herramientas históricas de Explorers se recuperaron desde Mondria Chronicles y viven en `tools/mystery-dungeon/`. Consulta [la guía de herramientas y recuperación local](tools/mystery-dungeon/README.md). La ROM europea se mantiene en el equipo del desarrollador (por ejemplo `D:\pmd.gba`), nunca en Git. Las utilidades Node/Python no son parte del servidor Go ni del arranque. Para recuperar la investigación local previa, copia los directorios ignorados desde la antigua instalación sin sobrescribir archivos existentes. No actives las cinemáticas extraídas hasta verificar sus evidencias y tiempos.

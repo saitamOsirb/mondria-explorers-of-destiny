@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "source": "https://github.com/audinowho/DumpAsset",
+  "zone": "Data/Zone/guildmaster_island.json",
+  "scriptsRoot": "Data/Script/origin/ground",
+  "scope": "Only main guildmaster_island zone; plaza Square is a Mondria-specific map and has no PMDO source counterpart.",
+  "maps": [
+    {
+      "zoneId": 0,
+      "id": "test_grounds",
+      "status": "development-only",
+      "directExits": [],
+      "menus": []
+    },
+    {
+      "zoneId": 1,
+      "id": "base_camp",
+      "status": "installed",
+      "directExits": [
+        {
+          "side": "west",
+          "to": 9,
+          "entry": "entrance_east",
+          "event": "West_Exit_Touch"
+        },
+        {
+          "side": "east",
+          "to": 2,
+          "entry": "entrance_west",
+          "event": "East_Exit_Touch"
+        }
+      ],
+      "menus": [
+        {
+          "side": "north",
+          "type": "destination-menu",
+          "dungeons": [
+            "tropical_path",
+            "faultline_ridge",
+            "guildmaster_trail"
+          ],
+          "conditionalMaps": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "side": "ferry",
+          "type": "destination-menu",
+          "dungeons": [
+            "lava_floe_island",
+            "castaway_cave",
+            "eon_island",
+            "uncharted_waters",
+            "inscribed_cave",
+            "prism_isles"
+          ]
+        }
+      ]
+    },
+    {
+      "zoneId": 2,
+      "id": "base_camp_2",
+      "status": "installed",
+      "directExits": [
+        {
+          "side": "west",
+          "to": 1,
+          "entry": "entrance_east",
+          "event": "West_Exit_Touch"
+        },
+        {
+          "side": "north",
+          "to": 11,
+          "entry": "entrance_south",
+          "event": "North_Exit_Touch"
+        },
+        {
+          "side": "building",
+          "to": 12,
+          "entry": "entrance_south",
+          "event": "Post_Office_Entrance_Touch"
+        }
+      ],
+      "menus": []
+    },
+    {
+      "zoneId": 3,
+      "id": "forest_camp",
+      "status": "not-imported",
+      "directExits": [],
+      "menus": [
+        {
+          "side": "south",
+          "type": "destination-menu",
+          "maps": [
+            1
+          ]
+        },
+        {
+          "side": "north",
+          "type": "destination-menu",
+          "dungeons": [
+            "faded_trail",
+            "bramble_woods",
+            "trickster_woods",
+            "overgrown_wilds",
+            "moonlit_courtyard",
+            "ambush_forest",
+            "tiny_tunnel",
+            "energy_garden",
+            "sickly_hollow"
+          ],
+          "conditionalMaps": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "zoneId": 4,
+      "id": "cliff_camp",
+      "status": "not-imported",
+      "directExits": [],
+      "menus": [
+        {
+          "side": "west",
+          "type": "destination-menu",
+          "maps": [
+            1,
+            3
+          ]
+        },
+        {
+          "side": "east",
+          "type": "destination-menu",
+          "dungeons": [
+            "fertile_valley",
+            "flyaway_cliffs",
+            "wayward_wetlands",
+            "deserted_fortress",
+            "bravery_road",
+            "geode_crevice",
+            "the_sky"
+          ],
+          "conditionalMaps": [
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "zoneId": 5,
+      "id": "canyon_camp",
+      "status": "not-imported",
+      "directExits": [],
+      "menus": [
+        {
+          "side": "west",
+          "type": "destination-menu",
+          "maps": [
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "side": "east",
+          "type": "destination-menu",
+          "dungeons": [
+            "copper_quarry",
+            "depleted_basin",
+            "forsaken_desert",
+            "relic_tower",
+            "sleeping_caldera",
+            "royal_halls",
+            "starfall_heights",
+            "wisdom_road",
+            "sacred_tower"
+          ],
+          "conditionalMaps": [
+            6,
+            7,
+            8
+          ],
+          "sourceIssue": "East_Exit_Touch references base_camp.junction.east instead of canyon_camp.junction.east"
+        }
+      ]
+    },
+    {
+      "zoneId": 6,
+      "id": "rest_stop",
+      "status": "not-imported",
+      "directExits": [],
+      "menus": [
+        {
+          "side": "south",
+          "type": "destination-menu",
+          "maps": [
+            1,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "side": "north",
+          "type": "destination-menu",
+          "dungeons": [
+            "thunderstruck_pass",
+            "veiled_ridge",
+            "snowbound_path",
+            "treacherous_mountain",
+            "hope_road",
+            "cave_of_whispers"
+          ],
+          "conditionalMaps": [
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "zoneId": 7,
+      "id": "final_stop",
+      "status": "not-imported",
+      "directExits": [],
+      "menus": [
+        {
+          "side": "south",
+          "type": "destination-menu",
+          "maps": [
+            1,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "side": "north",
+          "type": "destination-menu",
+          "dungeons": [
+            "champions_road",
+            "barren_tundra",
+            "cave_of_solace",
+            "labyrinth_of_the_lost"
+          ],
+          "conditionalMaps": [
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "zoneId": 8,
+      "id": "guildmaster_summit",
+      "status": "not-imported",
+      "directExits": [],
+      "menus": [
+        {
+          "side": "south",
+          "type": "destination-menu",
+          "note": "Script constructs return destinations based on story flags"
+        }
+      ]
+    },
+    {
+      "zoneId": 9,
+      "id": "guild_path",
+      "status": "installed",
+      "directExits": [
+        {
+          "side": "east",
+          "to": 1,
+          "entry": "entrance_west",
+          "event": "East_Exit_Touch"
+        },
+        {
+          "side": "building",
+          "to": 10,
+          "entry": "entrance_south",
+          "event": "Hut_Entrance_Touch"
+        }
+      ],
+      "menus": []
+    },
+    {
+      "zoneId": 10,
+      "id": "guild_hut",
+      "status": "installed",
+      "directExits": [
+        {
+          "side": "south",
+          "to": 9,
+          "entry": "entrance_hut",
+          "event": "South_Exit_Touch"
+        }
+      ],
+      "menus": []
+    },
+    {
+      "zoneId": 11,
+      "id": "luminous_spring",
+      "status": "installed",
+      "directExits": [
+        {
+          "side": "south",
+          "to": 2,
+          "entry": "entrance_north",
+          "event": "South_Exit_Touch"
+        }
+      ],
+      "menus": []
+    },
+    {
+      "zoneId": 12,
+      "id": "post_office",
+      "status": "installed",
+      "directExits": [
+        {
+          "side": "south",
+          "to": 2,
+          "entry": "entrance_post_office",
+          "event": "South_Exit_Touch"
+        }
+      ],
+      "menus": []
+    }
+  ]
+}

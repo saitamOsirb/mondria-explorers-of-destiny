@@ -1,3 +1,8 @@
+## 2026-12-13 — Recuperación de herramientas de paridad GBA
+
+- Se recupera el directorio histórico de herramientas de extracción, mapas, actores, audio, cinemáticas, navegación, auditorías y pruebas, con sus referencias de preview.
+- Se ajustan dependencias y rutas al repositorio independiente, se recuperan comandos npm y se protegen las salidas locales. No se modifica el motor productivo ni se activa una escena sin validación ROM.
+
 ## 2026-12-13 — Pruebas históricas integradas en la estructura del servidor
 
 - Se traslada la suite TypeScript de referencia, con sus fixtures, migraciones y pruebas, desde `tests/compat/` a `server/test/compat/`, sin eliminar sus casos históricos.

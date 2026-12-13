@@ -1,0 +1,6 @@
+# The owner-supplied GBA ROM, decoded Nintendo assets and raw dialogue are private.
+local-rom-assets/
+*.gba
+*.nds
+raw-text-runs.ndjson
+red-rom-audit.json

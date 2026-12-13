@@ -1,0 +1,1902 @@
+{
+  "schemaVersion": 1,
+  "source": "https://github.com/pret/pmd-red/blob/master/src/map_files_table.c",
+  "notes": "Only map file associations; no ROM data or graphics",
+  "maps": [
+    {
+      "id": "SQUARE",
+      "bpl": "T00P01",
+      "bpc": "T00P01c",
+      "bma": "T00P01m",
+      "bpa": []
+    },
+    {
+      "id": "POKEMON_SQUARE",
+      "bpl": "T01P01",
+      "bpc": "T01P01c",
+      "bma": "T01P01m",
+      "bpa": [
+        "T01P011"
+      ]
+    },
+    {
+      "id": "WHISCASH_POND",
+      "bpl": "T01P02A",
+      "bpc": "T01P02c",
+      "bma": "T01P02Am",
+      "bpa": [
+        "T01P021"
+      ]
+    },
+    {
+      "id": "WHISCASH_POND_OPEN",
+      "bpl": "T01P02B",
+      "bpc": "T01P02c",
+      "bma": "T01P02Bm",
+      "bpa": [
+        "T01P021"
+      ]
+    },
+    {
+      "id": "PELIPPER_POST_OFFICE",
+      "bpl": "T01P03",
+      "bpc": "T01P03c",
+      "bma": "T01P03m",
+      "bpa": [
+        "T01P031"
+      ]
+    },
+    {
+      "id": "PELIPPER_POST_OFFICE_INSIDE",
+      "bpl": "T01P04",
+      "bpc": "T01P04c",
+      "bma": "T01P04m",
+      "bpa": []
+    },
+    {
+      "id": "MAKUHITA_DOJO",
+      "bpl": "T01P05",
+      "bpc": "T01P05c",
+      "bma": "T01P05m",
+      "bpa": [
+        "T01P051"
+      ]
+    },
+    {
+      "id": "MAKUHITA_DOJO_INSIDE",
+      "bpl": "T01P06",
+      "bpc": "T01P06c",
+      "bma": "T01P06m",
+      "bpa": []
+    },
+    {
+      "id": "LUMINOUS_CAVE",
+      "bpl": "T01P07",
+      "bpc": "T01P07c",
+      "bma": "T01P07m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_9",
+      "bpl": "T01P07W",
+      "bpc": "T01P07Wc",
+      "bma": "T01P07Wm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_PIKACHU_BASIC",
+      "bpl": "B01P01A",
+      "bpc": "B01P01Ac",
+      "bma": "B01P01Am",
+      "bpa": [
+        "B01P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_PIKACHU_CONSTRUCTION",
+      "bpl": "B01P01B",
+      "bpc": "B01P01Bc",
+      "bma": "B01P01Bm",
+      "bpa": [
+        "B01P01B1",
+        "B01P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_PIKACHU_FINAL",
+      "bpl": "B01P01C",
+      "bpc": "B01P01Cc",
+      "bma": "B01P01Cm",
+      "bpa": [
+        "B01P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_PIKACHU_BASIC",
+      "bpl": "B01P02A",
+      "bpc": "B01P02c",
+      "bma": "B01P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_PIKACHU_CONSTRUCTION",
+      "bpl": "B01P02B",
+      "bpc": "B01P02c",
+      "bma": "B01P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_PIKACHU_FINAL",
+      "bpl": "B01P02C",
+      "bpc": "B01P02Cc",
+      "bma": "B01P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_MEOWTH_BASIC",
+      "bpl": "B02P01A",
+      "bpc": "B01P01Ac",
+      "bma": "B01P01Am",
+      "bpa": [
+        "B01P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_MEOWTH_CONSTRUCTION",
+      "bpl": "B02P01B",
+      "bpc": "B01P01Bc",
+      "bma": "B01P01Bm",
+      "bpa": [
+        "B01P01B1",
+        "B02P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_MEOWTH_FINAL",
+      "bpl": "B02P01C",
+      "bpc": "B02P01Cc",
+      "bma": "B02P01Cm",
+      "bpa": [
+        "B02P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MEOWTH_BASIC",
+      "bpl": "B02P02A",
+      "bpc": "B01P02c",
+      "bma": "B01P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MEOWTH_CONSTRUCTION",
+      "bpl": "B02P02B",
+      "bpc": "B01P02c",
+      "bma": "B01P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MEOWTH_FINAL",
+      "bpl": "B02P02C",
+      "bpc": "B01P02Cc",
+      "bma": "B01P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_EEVEE_BASIC",
+      "bpl": "B03P01A",
+      "bpc": "B01P01Ac",
+      "bma": "B01P01Am",
+      "bpa": [
+        "B01P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_EEVEE_CONSTRUCTION",
+      "bpl": "B03P01B",
+      "bpc": "B01P01Bc",
+      "bma": "B01P01Bm",
+      "bpa": [
+        "B01P01B1",
+        "B03P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_EEVEE_FINAL",
+      "bpl": "B03P01C",
+      "bpc": "B03P01Cc",
+      "bma": "B03P01Cm",
+      "bpa": [
+        "B03P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_EEVEE_BASIC",
+      "bpl": "B03P02A",
+      "bpc": "B01P02c",
+      "bma": "B01P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_EEVEE_CONSTRUCTION",
+      "bpl": "B03P02B",
+      "bpc": "B01P02c",
+      "bma": "B01P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_EEVEE_FINAL",
+      "bpl": "B03P02C",
+      "bpc": "B01P02Cc",
+      "bma": "B01P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_SKITTY_BASIC",
+      "bpl": "B04P01A",
+      "bpc": "B01P01Ac",
+      "bma": "B01P01Am",
+      "bpa": [
+        "B01P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_SKITTY_CONSTRUCTION",
+      "bpl": "B04P01B",
+      "bpc": "B01P01Bc",
+      "bma": "B01P01Bm",
+      "bpa": [
+        "B01P01B1",
+        "B04P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_SKITTY_FINAL",
+      "bpl": "B04P01C",
+      "bpc": "B04P01Cc",
+      "bma": "B04P01Cm",
+      "bpa": [
+        "B04P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_SKITTY_BASIC",
+      "bpl": "B04P02A",
+      "bpc": "B01P02c",
+      "bma": "B01P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_SKITTY_CONSTRUCTION",
+      "bpl": "B04P02B",
+      "bpc": "B01P02c",
+      "bma": "B01P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_SKITTY_FINAL",
+      "bpl": "B04P02C",
+      "bpc": "B01P02Cc",
+      "bma": "B01P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_SQUIRTLE_BASIC",
+      "bpl": "B05P01A",
+      "bpc": "B05P01Ac",
+      "bma": "B05P01Am",
+      "bpa": [
+        "B05P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_SQUIRTLE_CONSTRUCTION",
+      "bpl": "B05P01B",
+      "bpc": "B05P01Bc",
+      "bma": "B05P01Bm",
+      "bpa": [
+        "B05P01B1",
+        "B05P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_SQUIRTLE_FINAL",
+      "bpl": "B05P01C",
+      "bpc": "B05P01Cc",
+      "bma": "B05P01Cm",
+      "bpa": [
+        "B05P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_SQUIRTLE_BASIC",
+      "bpl": "B05P02A",
+      "bpc": "B05P02c",
+      "bma": "B05P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_SQUIRTLE_CONSTRUCTION",
+      "bpl": "B05P02B",
+      "bpc": "B05P02c",
+      "bma": "B05P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_SQUIRTLE_FINAL",
+      "bpl": "B05P02C",
+      "bpc": "B05P02Cc",
+      "bma": "B05P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_TOTODILE_BASIC",
+      "bpl": "B06P01A",
+      "bpc": "B05P01Ac",
+      "bma": "B05P01Am",
+      "bpa": [
+        "B05P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_TOTODILE_CONSTRUCTION",
+      "bpl": "B06P01B",
+      "bpc": "B05P01Bc",
+      "bma": "B05P01Bm",
+      "bpa": [
+        "B05P01B1",
+        "B06P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_TOTODILE_FINAL",
+      "bpl": "B06P01C",
+      "bpc": "B06P01Cc",
+      "bma": "B06P01Cm",
+      "bpa": [
+        "B06P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TOTODILE_BASIC",
+      "bpl": "B06P02A",
+      "bpc": "B05P02c",
+      "bma": "B05P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TOTODILE_CONSTRUCTION",
+      "bpl": "B06P02B",
+      "bpc": "B05P02c",
+      "bma": "B05P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TOTODILE_FINAL",
+      "bpl": "B06P02C",
+      "bpc": "B05P02Cc",
+      "bma": "B05P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_MUDKIP_BASIC",
+      "bpl": "B07P01A",
+      "bpc": "B05P01Ac",
+      "bma": "B05P01Am",
+      "bpa": [
+        "B05P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_MUDKIP_CONSTRUCTION",
+      "bpl": "B07P01B",
+      "bpc": "B05P01Bc",
+      "bma": "B05P01Bm",
+      "bpa": [
+        "B05P01B1",
+        "B07P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_MUDKIP_FINAL",
+      "bpl": "B07P01C",
+      "bpc": "B07P01Cc",
+      "bma": "B07P01Cm",
+      "bpa": [
+        "B07P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MUDKIP_BASIC",
+      "bpl": "B07P02A",
+      "bpc": "B05P02c",
+      "bma": "B05P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MUDKIP_CONSTRUCTION",
+      "bpl": "B07P02B",
+      "bpc": "B05P02c",
+      "bma": "B05P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MUDKIP_FINAL",
+      "bpl": "B07P02C",
+      "bpc": "B05P02Cc",
+      "bma": "B05P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_PSYDUCK_BASIC",
+      "bpl": "B08P01A",
+      "bpc": "B05P01Ac",
+      "bma": "B05P01Am",
+      "bpa": [
+        "B05P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_PSYDUCK_CONSTRUCTION",
+      "bpl": "B08P01B",
+      "bpc": "B05P01Bc",
+      "bma": "B05P01Bm",
+      "bpa": [
+        "B05P01B1",
+        "B08P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_PSYDUCK_FINAL",
+      "bpl": "B08P01C",
+      "bpc": "B08P01Cc",
+      "bma": "B08P01Cm",
+      "bpa": [
+        "B08P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_PSYDUCK_BASIC",
+      "bpl": "B08P02A",
+      "bpc": "B05P02c",
+      "bma": "B05P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_PSYDUCK_CONSTRUCTION",
+      "bpl": "B08P02B",
+      "bpc": "B05P02c",
+      "bma": "B05P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_PSYDUCK_FINAL",
+      "bpl": "B08P02C",
+      "bpc": "B05P02Cc",
+      "bma": "B05P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_CHARMANDER_BASIC",
+      "bpl": "B09P01A",
+      "bpc": "B09P01Ac",
+      "bma": "B09P01Am",
+      "bpa": [
+        "B09P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CHARMANDER_CONSTRUCTION",
+      "bpl": "B09P01B",
+      "bpc": "B09P01Bc",
+      "bma": "B09P01Bm",
+      "bpa": [
+        "B09P01B1",
+        "B09P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CHARMANDER_FINAL",
+      "bpl": "B09P01C",
+      "bpc": "B09P01Cc",
+      "bma": "B09P01Cm",
+      "bpa": [
+        "B09P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CHARMANDER_BASIC",
+      "bpl": "B09P02A",
+      "bpc": "B09P02c",
+      "bma": "B09P02Am",
+      "bpa": [
+        "B09P021"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CHARMANDER_CONSTRUCTION",
+      "bpl": "B09P02B",
+      "bpc": "B09P02c",
+      "bma": "B09P02Bm",
+      "bpa": [
+        "B09P021"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CHARMANDER_FINAL",
+      "bpl": "B09P02C",
+      "bpc": "B09P02Cc",
+      "bma": "B09P02Cm",
+      "bpa": [
+        "B09P02C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_TORCHIC_BASIC",
+      "bpl": "B10P01A",
+      "bpc": "B09P01Ac",
+      "bma": "B09P01Am",
+      "bpa": [
+        "B09P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_TORCHIC_CONSTRUCTION",
+      "bpl": "B10P01B",
+      "bpc": "B09P01Bc",
+      "bma": "B09P01Bm",
+      "bpa": [
+        "B09P01B1",
+        "B10P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_TORCHIC_FINAL",
+      "bpl": "B10P01C",
+      "bpc": "B10P01Cc",
+      "bma": "B10P01Cm",
+      "bpa": [
+        "B10P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TORCHIC_BASIC",
+      "bpl": "B10P02A",
+      "bpc": "B09P02c",
+      "bma": "B09P02Am",
+      "bpa": [
+        "B09P021"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TORCHIC_CONSTRUCTION",
+      "bpl": "B10P02B",
+      "bpc": "B09P02c",
+      "bma": "B09P02Bm",
+      "bpa": [
+        "B09P021"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TORCHIC_FINAL",
+      "bpl": "B10P02C",
+      "bpc": "B09P02Cc",
+      "bma": "B09P02Cm",
+      "bpa": [
+        "B09P02C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CYNDAQUIL_BASIC",
+      "bpl": "B11P01A",
+      "bpc": "B09P01Ac",
+      "bma": "B09P01Am",
+      "bpa": [
+        "B09P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CYNDAQUIL_CONSTRUCTION",
+      "bpl": "B11P01B",
+      "bpc": "B09P01Bc",
+      "bma": "B09P01Bm",
+      "bpa": [
+        "B09P01B1",
+        "B11P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CYNDAQUIL_FINAL",
+      "bpl": "B11P01C",
+      "bpc": "B11P01Cc",
+      "bma": "B11P01Cm",
+      "bpa": [
+        "B11P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CYNDAQUIL_BASIC",
+      "bpl": "B11P02A",
+      "bpc": "B09P02c",
+      "bma": "B09P02Am",
+      "bpa": [
+        "B09P021"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CYNDAQUIL_CONSTRUCTION",
+      "bpl": "B11P02B",
+      "bpc": "B09P02c",
+      "bma": "B09P02Bm",
+      "bpa": [
+        "B09P021"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CYNDAQUIL_FINAL",
+      "bpl": "B11P02C",
+      "bpc": "B09P02Cc",
+      "bma": "B09P02Cm",
+      "bpa": [
+        "B09P02C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CUBONE_BASIC",
+      "bpl": "B12P01A",
+      "bpc": "B12P01Ac",
+      "bma": "B12P01Am",
+      "bpa": [
+        "B12P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CUBONE_CONSTRUCTION",
+      "bpl": "B12P01B",
+      "bpc": "B12P01Bc",
+      "bma": "B12P01Bm",
+      "bpa": [
+        "B12P01B1",
+        "B12P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CUBONE_FINAL",
+      "bpl": "B12P01C",
+      "bpc": "B12P01Cc",
+      "bma": "B12P01Cm",
+      "bpa": [
+        "B12P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CUBONE_BASIC",
+      "bpl": "B12P02A",
+      "bpc": "B12P02c",
+      "bma": "B12P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CUBONE_CONSTRUCTION",
+      "bpl": "B12P02B",
+      "bpc": "B12P02c",
+      "bma": "B12P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CUBONE_FINAL",
+      "bpl": "B12P02C",
+      "bpc": "B12P02Cc",
+      "bma": "B12P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_MACHOP_BASIC",
+      "bpl": "B13P01A",
+      "bpc": "B12P01Ac",
+      "bma": "B12P01Am",
+      "bpa": [
+        "B12P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_MACHOP_CONSTRUCTION",
+      "bpl": "B13P01B",
+      "bpc": "B12P01Bc",
+      "bma": "B12P01Bm",
+      "bpa": [
+        "B12P01B1",
+        "B13P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_MACHOP_FINAL",
+      "bpl": "B13P01C",
+      "bpc": "B13P01Cc",
+      "bma": "B13P01Cm",
+      "bpa": [
+        "B13P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MACHOP_BASIC",
+      "bpl": "B13P02A",
+      "bpc": "B12P02c",
+      "bma": "B12P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MACHOP_CONSTRUCTION",
+      "bpl": "B13P02B",
+      "bpc": "B12P02c",
+      "bma": "B12P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_MACHOP_FINAL",
+      "bpl": "B13P02C",
+      "bpc": "B12P02Cc",
+      "bma": "B12P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_BULBASAUR_BASIC",
+      "bpl": "B14P01A",
+      "bpc": "B14P01Ac",
+      "bma": "B14P01Am",
+      "bpa": [
+        "B14P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_BULBASAUR_CONSTRUCTION",
+      "bpl": "B14P01B",
+      "bpc": "B14P01Bc",
+      "bma": "B14P01Bm",
+      "bpa": [
+        "B14P01B1",
+        "B14P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_BULBASAUR_FINAL",
+      "bpl": "B14P01C",
+      "bpc": "B14P01Cc",
+      "bma": "B14P01Cm",
+      "bpa": [
+        "B14P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_BULBASAUR_BASIC",
+      "bpl": "B14P02A",
+      "bpc": "B14P02c",
+      "bma": "B14P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_BULBASAUR_CONSTRUCTION",
+      "bpl": "B14P02B",
+      "bpc": "B14P02c",
+      "bma": "B14P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_BULBASAUR_FINAL",
+      "bpl": "B14P02C",
+      "bpc": "B14P02Cc",
+      "bma": "B14P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_CHIKORITA_BASIC",
+      "bpl": "B15P01A",
+      "bpc": "B14P01Ac",
+      "bma": "B14P01Am",
+      "bpa": [
+        "B14P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CHIKORITA_CONSTRUCTION",
+      "bpl": "B15P01B",
+      "bpc": "B14P01Bc",
+      "bma": "B14P01Bm",
+      "bpa": [
+        "B14P01B1",
+        "B15P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_CHIKORITA_FINAL",
+      "bpl": "B15P01C",
+      "bpc": "B15P01Cc",
+      "bma": "B15P01Cm",
+      "bpa": [
+        "B15P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CHIKORITA_BASIC",
+      "bpl": "B15P02A",
+      "bpc": "B14P02c",
+      "bma": "B14P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CHIKORITA_CONSTRUCTION",
+      "bpl": "B15P02B",
+      "bpc": "B14P02c",
+      "bma": "B14P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_CHIKORITA_FINAL",
+      "bpl": "B15P02C",
+      "bpc": "B14P02Cc",
+      "bma": "B14P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_TREECKO_BASIC",
+      "bpl": "B16P01A",
+      "bpc": "B14P01Ac",
+      "bma": "B14P01Am",
+      "bpa": [
+        "B14P01A1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_TREECKO_CONSTRUCTION",
+      "bpl": "B16P01B",
+      "bpc": "B14P01Bc",
+      "bma": "B14P01Bm",
+      "bpa": [
+        "B14P01B1",
+        "B16P01B3"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_TREECKO_FINAL",
+      "bpl": "B16P01C",
+      "bpc": "B16P01Cc",
+      "bma": "B16P01Cm",
+      "bpa": [
+        "B16P01C1"
+      ]
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TREECKO_BASIC",
+      "bpl": "B16P02A",
+      "bpc": "B14P02c",
+      "bma": "B14P02Am",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TREECKO_CONSTRUCTION",
+      "bpl": "B16P02B",
+      "bpc": "B14P02c",
+      "bma": "B14P02Bm",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_INSIDE_TREECKO_FINAL",
+      "bpl": "B16P02C",
+      "bpc": "B14P02Cc",
+      "bma": "B14P02Cm",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_BOUNTIFUL_SEA",
+      "bpl": "H01P01",
+      "bpc": "H01P01c",
+      "bma": "H01P01m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_107",
+      "bpl": "H01P01W",
+      "bpc": "H01P01Wc",
+      "bma": "H01P01Wm",
+      "bpa": [
+        "H01P01W1"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_TREASURE_SEA",
+      "bpl": "H01P02",
+      "bpc": "H01P02c",
+      "bma": "H01P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_SERENE_SEA",
+      "bpl": "H01P03",
+      "bpc": "H01P03c",
+      "bma": "H01P03m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_DEEP_SEA_FLOOR",
+      "bpl": "H02P01",
+      "bpc": "H02P01c",
+      "bma": "H02P01m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_111",
+      "bpl": "H02P01W",
+      "bpc": "H02P01Wc",
+      "bma": "H02P01Wm",
+      "bpa": [
+        "H02P01W1"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_DEEP_SEA_CURRENT",
+      "bpl": "H02P02",
+      "bpc": "H02P02c",
+      "bma": "H02P02m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_113",
+      "bpl": "H02P02W",
+      "bpc": "H02P02Wc",
+      "bma": "H02P02Wm",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_SEAFLOOR_CAVE",
+      "bpl": "H02P03",
+      "bpc": "H02P03c",
+      "bma": "H02P03m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_115",
+      "bpl": "H02P03W",
+      "bpc": "H02P03Wc",
+      "bma": "H02P03Wm",
+      "bpa": [
+        "H02P03W1"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_SHALLOW_BEACH",
+      "bpl": "H03P01",
+      "bpc": "H03P01c",
+      "bma": "H03P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_MT_DEEPGREEN",
+      "bpl": "H04P01",
+      "bpc": "H04P01c",
+      "bma": "H04P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_MT_CLEFT",
+      "bpl": "H04P02",
+      "bpc": "H04P02c",
+      "bma": "H04P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_MT_MOONVIEW",
+      "bpl": "H05P01",
+      "bpc": "H05P01c",
+      "bma": "H05P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_RAINBOW_PEAK",
+      "bpl": "H05P02",
+      "bpc": "H05P02c",
+      "bma": "H05P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_WILD_PLAINS",
+      "bpl": "H06P01",
+      "bpc": "H06P01c",
+      "bma": "H06P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_BEAU_PLAINS",
+      "bpl": "H06P02",
+      "bpc": "H06P02c",
+      "bma": "H06P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_SKY_BLUE_PLAINS",
+      "bpl": "H06P03",
+      "bpc": "H06P03c",
+      "bma": "H06P03m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_SAFARI",
+      "bpl": "H06P04",
+      "bpc": "H06P04c",
+      "bma": "H06P04m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_SCORCHED_PLAINS",
+      "bpl": "H06P05",
+      "bpc": "H06P05c",
+      "bma": "H06P05m",
+      "bpa": [
+        "H06P051"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_SACRED_FIELD",
+      "bpl": "H06P06",
+      "bpc": "H06P06c",
+      "bma": "H06P06m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_MIST_RISE_FOREST",
+      "bpl": "H07P01",
+      "bpc": "H07P01c",
+      "bma": "H07P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_FLYAWAY_FOREST",
+      "bpl": "H07P02",
+      "bpc": "H07P02c",
+      "bma": "H07P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_OVERGROWN_FOREST",
+      "bpl": "H07P03",
+      "bpc": "H07P03c",
+      "bma": "H07P03m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_ENERGETIC_FOREST",
+      "bpl": "H07P04",
+      "bpc": "H07P04c",
+      "bma": "H07P04m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_131",
+      "bpl": "H07P04W",
+      "bpc": "H07P04Wc",
+      "bma": "H07P04Wm",
+      "bpa": [
+        "H07P04W1"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_MUSHROOM_FOREST",
+      "bpl": "H07P05",
+      "bpc": "H07P05c",
+      "bma": "H07P05m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_HEALING_FOREST",
+      "bpl": "H07P06",
+      "bpc": "H07P06c",
+      "bma": "H07P06m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_TRANSFORM_FOREST",
+      "bpl": "H07P07",
+      "bpc": "H07P07c",
+      "bma": "H07P07m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_SECRETIVE_FOREST",
+      "bpl": "H07P08",
+      "bpc": "H07P08c",
+      "bma": "H07P08m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_RUB_A_DUB_RIVER",
+      "bpl": "H08P01",
+      "bpc": "H08P01c",
+      "bma": "H08P01m",
+      "bpa": [
+        "H08P011"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_TADPOLE_POND",
+      "bpl": "H09P01",
+      "bpc": "H09P01c",
+      "bma": "H09P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_TURTLESHELL_POND",
+      "bpl": "H09P02",
+      "bpc": "H09P02c",
+      "bma": "H09P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_MYSTIC_LAKE",
+      "bpl": "H10P01",
+      "bpc": "H10P01c",
+      "bma": "H10P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_WATERFALL_LAKE",
+      "bpl": "H10P02",
+      "bpc": "H10P02c",
+      "bma": "H10P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_PEANUT_SWAMP",
+      "bpl": "H11P01",
+      "bpc": "H11P01c",
+      "bma": "H11P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_POISON_SWAMP",
+      "bpl": "H12P01",
+      "bpc": "H12P01c",
+      "bma": "H12P01m",
+      "bpa": [
+        "H12P011"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_ECHO_CAVE",
+      "bpl": "H13P01",
+      "bpc": "H13P01c",
+      "bma": "H13P01m",
+      "bpa": [
+        "H13P011"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_CRYPTIC_CAVE",
+      "bpl": "H13P02",
+      "bpc": "H13P02c",
+      "bma": "H13P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_DRAGON_CAVE",
+      "bpl": "H13P03",
+      "bpc": "H13P03c",
+      "bma": "H13P03m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_BOULDER_CAVE",
+      "bpl": "H13P04",
+      "bpc": "H13P04c",
+      "bma": "H13P04m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_JUNGLE",
+      "bpl": "H14P01",
+      "bpc": "H14P01c",
+      "bma": "H14P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_DECREPIT_LAB",
+      "bpl": "H15P01",
+      "bpc": "H15P01c",
+      "bma": "H15P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_MT_DISCIPLINE",
+      "bpl": "H16P01",
+      "bpc": "H16P01c",
+      "bma": "H16P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_THUNDER_MEADOW",
+      "bpl": "H17P01",
+      "bpc": "H17P01c",
+      "bma": "H17P01m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_151",
+      "bpl": "H17P01W",
+      "bpc": "H17P01Wc",
+      "bma": "H17P01Wm",
+      "bpa": [
+        "H17P01W1"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_POWER_PLANT",
+      "bpl": "H18P01",
+      "bpc": "H18P01c",
+      "bma": "H18P01m",
+      "bpa": [
+        "H18P011"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_CRATER",
+      "bpl": "H19P01",
+      "bpc": "H19P01c",
+      "bma": "H19P01m",
+      "bpa": [
+        "H19P011"
+      ]
+    },
+    {
+      "id": "UNK_154",
+      "bpl": "H19P01W",
+      "bpc": "H19P01Wc",
+      "bma": "H19P01Wm",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_FURNACE_DESERT",
+      "bpl": "H20P01",
+      "bpc": "H20P01c",
+      "bma": "H20P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_AGED_CHAMBER_AN",
+      "bpl": "H21P01",
+      "bpc": "H21c",
+      "bma": "H21P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_AGED_CHAMBER_O_EXCLAIM",
+      "bpl": "H21P02",
+      "bpc": "H21c",
+      "bma": "H21P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_ANCIENT_RELIC",
+      "bpl": "H22P01",
+      "bpc": "H22P01c",
+      "bma": "H22P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_DARKNESS_RIDGE",
+      "bpl": "H23P01",
+      "bpc": "H23P01c",
+      "bma": "H23P01m",
+      "bpa": [
+        "H23P011"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_FRIGID_CAVERN",
+      "bpl": "H24P01",
+      "bpc": "H24P01c",
+      "bma": "H24P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_ICE_FLOE_BEACH",
+      "bpl": "H25P01",
+      "bpc": "H25P01c",
+      "bma": "H25P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_VOLCANIC_PIT",
+      "bpl": "H26P01",
+      "bpc": "H26P01c",
+      "bma": "H26P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_STRATOS_LOOKOUT",
+      "bpl": "H27P01",
+      "bpc": "H27P01c",
+      "bma": "H27P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_RAVAGED_FIELD",
+      "bpl": "H28P01",
+      "bpc": "H28P01c",
+      "bma": "H28P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_MAGNETIC_QUARRY",
+      "bpl": "H28P02",
+      "bpc": "H28P02c",
+      "bma": "H28P02m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_LEGENDARY_ISLAND",
+      "bpl": "H29P01",
+      "bpc": "H29P01c",
+      "bma": "H29P01m",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_SOUTHERN_ISLAND",
+      "bpl": "H29P02",
+      "bpc": "H29P02c",
+      "bma": "H29P02m",
+      "bpa": [
+        "H29P021"
+      ]
+    },
+    {
+      "id": "FRIEND_AREA_ENCLOSED_ISLAND",
+      "bpl": "H29P03",
+      "bpc": "H29P03c",
+      "bma": "H29P03m",
+      "bpa": []
+    },
+    {
+      "id": "UNK_169",
+      "bpl": "H29P03W",
+      "bpc": "H29P03Wc",
+      "bma": "H29P03Wm",
+      "bpa": []
+    },
+    {
+      "id": "FRIEND_AREA_FINAL_ISLAND",
+      "bpl": "H29P04",
+      "bpc": "H29P04c",
+      "bma": "H29P04m",
+      "bpa": []
+    },
+    {
+      "id": "PERSONALITY_TEST_CYAN",
+      "bpl": "A01P01",
+      "bpc": "A01P01c",
+      "bma": "A01P01m",
+      "bpa": []
+    },
+    {
+      "id": "PERSONALITY_TEST_PURPLE",
+      "bpl": "A01P02",
+      "bpc": "A01P01c",
+      "bma": "A01P01m",
+      "bpa": []
+    },
+    {
+      "id": "FUGITIVES_FISSURE",
+      "bpl": "A02P01",
+      "bpc": "A02P01c",
+      "bma": "A02P01m",
+      "bpa": []
+    },
+    {
+      "id": "FUGITIVES_FIRE",
+      "bpl": "A02P02",
+      "bpc": "A02P02c",
+      "bma": "A02P02m",
+      "bpa": []
+    },
+    {
+      "id": "FUGITIVES_LAPIS_CAVE",
+      "bpl": "A02P03",
+      "bpc": "A02P03c",
+      "bma": "A02P03m",
+      "bpa": []
+    },
+    {
+      "id": "FUGITIVES_VOLCANO",
+      "bpl": "A02P04",
+      "bpc": "A02P04c",
+      "bma": "A02P04m",
+      "bpa": []
+    },
+    {
+      "id": "FUGITIVES_SNOW_ROAD",
+      "bpl": "A03P01",
+      "bpc": "A03P01c",
+      "bma": "A03P01m",
+      "bpa": []
+    },
+    {
+      "id": "FUGITIVES_SNOW_FOREST",
+      "bpl": "A03P02",
+      "bpc": "D10P01c",
+      "bma": "D10P01m",
+      "bpa": []
+    },
+    {
+      "id": "FUGITIVES_BLIZZARD_ROAD",
+      "bpl": "A03P03",
+      "bpc": "A03P03c",
+      "bma": "A03P03m",
+      "bpa": []
+    },
+    {
+      "id": "SUMMIT_SUNSET",
+      "bpl": "A04P01",
+      "bpc": "A04P01c",
+      "bma": "A04P01m",
+      "bpa": [
+        "A04P011"
+      ]
+    },
+    {
+      "id": "SKY_TOWER",
+      "bpl": "A04P02",
+      "bpc": "A04P02c",
+      "bma": "A04P02m",
+      "bpa": []
+    },
+    {
+      "id": "COMET",
+      "bpl": "A04P03",
+      "bpc": "A04P03c",
+      "bma": "A04P03m",
+      "bpa": []
+    },
+    {
+      "id": "NIGHTMARE",
+      "bpl": "A04P04",
+      "bpc": "A04P04c",
+      "bma": "A04P04m",
+      "bpa": []
+    },
+    {
+      "id": "NIGHT_SKY_1",
+      "bpl": "A05P01",
+      "bpc": "A05P01c",
+      "bma": "A05P01m",
+      "bpa": [
+        "A05P011"
+      ]
+    },
+    {
+      "id": "NIGHT_SKY_2",
+      "bpl": "A05P02",
+      "bpc": "A05P02c",
+      "bma": "A05P02m",
+      "bpa": []
+    },
+    {
+      "id": "THE_END",
+      "bpl": "A05P03",
+      "bpc": "A05P03c",
+      "bma": "A05P03m",
+      "bpa": []
+    },
+    {
+      "id": "TINY_WOODS_ENTRY",
+      "bpl": "D01P01",
+      "bpc": "D01P01c",
+      "bma": "D01P01m",
+      "bpa": []
+    },
+    {
+      "id": "TINY_WOODS_END",
+      "bpl": "D01P02",
+      "bpc": "D01P02c",
+      "bma": "D01P02m",
+      "bpa": []
+    },
+    {
+      "id": "THUNDERWAVE_CAVE_ENTRY",
+      "bpl": "D02P01",
+      "bpc": "D02P01c",
+      "bma": "D02P01m",
+      "bpa": []
+    },
+    {
+      "id": "THUNDERWAVE_CAVE_END",
+      "bpl": "D02P02",
+      "bpc": "D02P02c",
+      "bma": "D02P02m",
+      "bpa": []
+    },
+    {
+      "id": "MT_STEEL_ENTRY",
+      "bpl": "D03P01",
+      "bpc": "D03P01c",
+      "bma": "D03P01m",
+      "bpa": []
+    },
+    {
+      "id": "MT_STEEL_END",
+      "bpl": "D03P02",
+      "bpc": "D03P02c",
+      "bma": "D03P02m",
+      "bpa": []
+    },
+    {
+      "id": "SINISTER_WOODS_ENTRY",
+      "bpl": "D04P01",
+      "bpc": "D04P01c",
+      "bma": "D04P01m",
+      "bpa": []
+    },
+    {
+      "id": "SINISTER_WOODS_END",
+      "bpl": "D04P02",
+      "bpc": "D04P02c",
+      "bma": "D04P02m",
+      "bpa": []
+    },
+    {
+      "id": "SILENT_CHASM_ENTRY",
+      "bpl": "D05P01",
+      "bpc": "D05P01c",
+      "bma": "D05P01m",
+      "bpa": []
+    },
+    {
+      "id": "SILENT_CHASM_END",
+      "bpl": "D05P02",
+      "bpc": "D05P02c",
+      "bma": "D05P02m",
+      "bpa": []
+    },
+    {
+      "id": "MT_THUNDER_ENTRY",
+      "bpl": "D06P01",
+      "bpc": "D06P01c",
+      "bma": "D06P01m",
+      "bpa": []
+    },
+    {
+      "id": "MT_THUNDER_MID",
+      "bpl": "D06P02",
+      "bpc": "D06P02c",
+      "bma": "D06P02m",
+      "bpa": []
+    },
+    {
+      "id": "MT_THUNDER_END",
+      "bpl": "D06P03",
+      "bpc": "D06P03c",
+      "bma": "D06P03m",
+      "bpa": []
+    },
+    {
+      "id": "GREAT_CANYON_ENTRY",
+      "bpl": "D07P01",
+      "bpc": "D07P01c",
+      "bma": "D07P01m",
+      "bpa": []
+    },
+    {
+      "id": "HILL_OF_THE_ANCIENTS",
+      "bpl": "D07P02",
+      "bpc": "A04P01c",
+      "bma": "A04P01m",
+      "bpa": [
+        "A04P011"
+      ]
+    },
+    {
+      "id": "LAPIS_CAVE_ENTRY",
+      "bpl": "D08P01",
+      "bpc": "D08P01c",
+      "bma": "D08P01m",
+      "bpa": []
+    },
+    {
+      "id": "LAPIS_CAVE_END",
+      "bpl": "D08P02",
+      "bpc": "D08P02c",
+      "bma": "D08P02m",
+      "bpa": []
+    },
+    {
+      "id": "MT_BLAZE_ENTRY",
+      "bpl": "D09P01",
+      "bpc": "D09P01c",
+      "bma": "D09P01m",
+      "bpa": []
+    },
+    {
+      "id": "MT_BLAZE_MID",
+      "bpl": "D09P02",
+      "bpc": "D09P02c",
+      "bma": "D09P02m",
+      "bpa": []
+    },
+    {
+      "id": "MT_BLAZE_END",
+      "bpl": "D09P03",
+      "bpc": "D09P03c",
+      "bma": "D09P03m",
+      "bpa": []
+    },
+    {
+      "id": "FROSTY_FOREST_ENTRY",
+      "bpl": "D10P01",
+      "bpc": "D10P01c",
+      "bma": "D10P01m",
+      "bpa": []
+    },
+    {
+      "id": "FROSTY_FOREST_MID",
+      "bpl": "D10P02",
+      "bpc": "D10P02c",
+      "bma": "D10P02m",
+      "bpa": []
+    },
+    {
+      "id": "FROSTY_FOREST_END",
+      "bpl": "D10P03",
+      "bpc": "D10P03c",
+      "bma": "D10P03m",
+      "bpa": []
+    },
+    {
+      "id": "MT_FREEZE_ENTRY",
+      "bpl": "D11P01",
+      "bpc": "D11P01c",
+      "bma": "D11P01m",
+      "bpa": []
+    },
+    {
+      "id": "MT_FREEZE_MID",
+      "bpl": "D11P02",
+      "bpc": "D11P02c",
+      "bma": "D11P02m",
+      "bpa": []
+    },
+    {
+      "id": "MT_FREEZE_END",
+      "bpl": "D11P03",
+      "bpc": "D11P03c",
+      "bma": "D11P03m",
+      "bpa": []
+    },
+    {
+      "id": "MAGMA_CAVERN_ENTRY",
+      "bpl": "D12P01",
+      "bpc": "D12P01c",
+      "bma": "D12P01m",
+      "bpa": []
+    },
+    {
+      "id": "MAGMA_CAVERN_MID",
+      "bpl": "D12P02",
+      "bpc": "D12P02c",
+      "bma": "D12P02m",
+      "bpa": []
+    },
+    {
+      "id": "MAGMA_CAVERN_END",
+      "bpl": "D12P04",
+      "bpc": "D12P04c",
+      "bma": "D12P04m",
+      "bpa": []
+    },
+    {
+      "id": "SKY_TOWER_ENTRY",
+      "bpl": "D13P01",
+      "bpc": "D13P01c",
+      "bma": "D13P01m",
+      "bpa": []
+    },
+    {
+      "id": "SKY_TOWER_MID",
+      "bpl": "D13P02",
+      "bpc": "D13P02c",
+      "bma": "D13P02m",
+      "bpa": []
+    },
+    {
+      "id": "SKY_TOWER_END",
+      "bpl": "D13P03",
+      "bpc": "D13P03c",
+      "bma": "D13P03m",
+      "bpa": []
+    },
+    {
+      "id": "D14",
+      "bpl": "D14P01",
+      "bpc": "D14P01c",
+      "bma": "D14P01m",
+      "bpa": []
+    },
+    {
+      "id": "D15",
+      "bpl": "D15P01",
+      "bpc": "D15P01c",
+      "bma": "D15P01m",
+      "bpa": []
+    },
+    {
+      "id": "D16",
+      "bpl": "D16P01",
+      "bpc": "D16P01c",
+      "bma": "D16P01m",
+      "bpa": []
+    },
+    {
+      "id": "D17",
+      "bpl": "D17P01",
+      "bpc": "D17P01c",
+      "bma": "D17P01m",
+      "bpa": []
+    },
+    {
+      "id": "D18",
+      "bpl": "D18P01",
+      "bpc": "D18P01c",
+      "bma": "D18P01m",
+      "bpa": []
+    },
+    {
+      "id": "D19",
+      "bpl": "D19P01",
+      "bpc": "D19P01c",
+      "bma": "D19P01m",
+      "bpa": []
+    },
+    {
+      "id": "D20",
+      "bpl": "D20P01",
+      "bpc": "D20P01c",
+      "bma": "D20P01m",
+      "bpa": []
+    },
+    {
+      "id": "D21",
+      "bpl": "D21P01",
+      "bpc": "D21P01c",
+      "bma": "D21P01m",
+      "bpa": []
+    },
+    {
+      "id": "D22",
+      "bpl": "D22P01",
+      "bpc": "D22P01c",
+      "bma": "D22P01m",
+      "bpa": []
+    },
+    {
+      "id": "D23",
+      "bpl": "D23P01",
+      "bpc": "D23P01c",
+      "bma": "D23P01m",
+      "bpa": []
+    },
+    {
+      "id": "D24_1",
+      "bpl": "D24P01",
+      "bpc": "D24P01c",
+      "bma": "D24P01m",
+      "bpa": []
+    },
+    {
+      "id": "D24_2",
+      "bpl": "D24P02",
+      "bpc": "D24P02c",
+      "bma": "D24P02m",
+      "bpa": []
+    },
+    {
+      "id": "D25",
+      "bpl": "D25P01",
+      "bpc": "D25P01c",
+      "bma": "D25P01m",
+      "bpa": []
+    },
+    {
+      "id": "PERSONALITY_TEST_MULTICOLOR",
+      "bpl": "S01",
+      "bpc": "A01P01c",
+      "bma": "A01P01m",
+      "bpa": []
+    },
+    {
+      "id": "TITLE_SCREEN",
+      "bpl": "S02",
+      "bpc": "S02c",
+      "bma": "S02m",
+      "bpa": []
+    },
+    {
+      "id": "INTRO",
+      "bpl": "S03",
+      "bpc": "S03c",
+      "bma": "S03m",
+      "bpa": []
+    },
+    {
+      "id": "LOGO_POKEMON_COMPANY",
+      "bpl": "S04",
+      "bpc": "S04c",
+      "bma": "S04m",
+      "bpa": []
+    },
+    {
+      "id": "LOGO_WARNING",
+      "bpl": "S05",
+      "bpc": "S05c",
+      "bma": "S05m",
+      "bpa": []
+    },
+    {
+      "id": "TEAM_BASE_WALL_MAP",
+      "bpl": "S06",
+      "bpc": "S06c",
+      "bma": "S06m",
+      "bpa": []
+    },
+    {
+      "id": "W01",
+      "bpl": "W01",
+      "bpc": "W01c",
+      "bma": "W01m",
+      "bpa": []
+    },
+    {
+      "id": "W03_PO1",
+      "bpl": "W03P01",
+      "bpc": "W03P01c",
+      "bma": "W03P01m",
+      "bpa": [
+        "W03P011"
+      ]
+    },
+    {
+      "id": "W03_PO2",
+      "bpl": "W03P02",
+      "bpc": "W03P02c",
+      "bma": "W03P02m",
+      "bpa": [
+        "W03P021"
+      ]
+    },
+    {
+      "id": "W03_PO3",
+      "bpl": "W03P03",
+      "bpc": "W03P03c",
+      "bma": "W03P03m",
+      "bpa": [
+        "W03P031"
+      ]
+    },
+    {
+      "id": "W04",
+      "bpl": "W04",
+      "bpc": "W04c",
+      "bma": "W04m",
+      "bpa": [
+        "W041"
+      ]
+    },
+    {
+      "id": "W05",
+      "bpl": "W05",
+      "bpc": "W05c",
+      "bma": "W05m",
+      "bpa": []
+    },
+    {
+      "id": "W06",
+      "bpl": "W06",
+      "bpc": "W06c",
+      "bma": "W06m",
+      "bpa": []
+    }
+  ]
+}

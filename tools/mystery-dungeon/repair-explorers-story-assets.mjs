@@ -1,0 +1,58 @@
+// Repair only post-rescue art in the existing local installation. Never touches saves.
+import {readFile,writeFile,mkdir,mkdtemp,rm,copyFile,rename} from "node:fs/promises";
+import {join,resolve,dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+import {exportAccountStoryMaps} from "./red-account-story-maps.mjs";
+import {resolvePmdoActorSource} from "./local-story-resource-source.mjs";
+import {loadAwakeningSprite} from "./red-awakening.mjs";
+import {imageArgs,assertTextureSize,runConversion,assetMetadata} from "../assets/media-profiles.mjs";
+const here=dirname(fileURLToPath(import.meta.url)),args=process.argv.slice(2),arg=(name,fallback)=>args.includes(name)?args[args.indexOf(name)+1]:fallback;
+const root=resolve(here,"../../client/public/dungeon/awakening"),reference=resolve(arg("--reference",join(here,"reference/pmd-red")));
+const requestedAssets=arg("--assets",process.env.MONDRIA_PMD_ASSETS),repo=resolve(here,"../.."),manifestPath=join(root,"manifest.json");
+const manifest=JSON.parse(await readFile(manifestPath,"utf8")),quizPath=join(root,"quiz.json"),oldQuiz=await readFile(quizPath);
+if(manifest.version!==1||!manifest.files?.["quiz.json"]||createHash("sha256").update(oldQuiz).digest("hex")!==manifest.files["quiz.json"].sha256)throw Error("Installed quiz manifest does not match; use the original importer.");
+const quiz=JSON.parse(oldQuiz),stage=await mkdtemp(join(dirname(root),".story-repair-")),pending=new Map();
+async function hasVerifiedAsset(name){const entry=manifest.files[name];if(!entry)return false;const actual=await assetMetadata(join(root,name)).catch(()=>null);return actual?.sha256===entry.sha256&&actual.bytes===entry.bytes;}
+async function image(name,png){
+ if(await hasVerifiedAsset(name))return;
+ assertTextureSize(png.readUInt32BE(16),png.readUInt32BE(20));
+ const input=join(stage,"input.png"),output=join(stage,"output.webp");
+ await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
+ const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await copyFile(output,dest);pending.set(name,dest);
+}
+try{
+ const missing=await exportAccountStoryMaps(reference,image);
+ if(missing.length){for(const item of missing)console.error(item.id+": "+item.message);throw Error("Original base maps unavailable. Check --reference: "+reference);}
+ const thunderwave=args.includes("--thunderwave");
+ if(thunderwave&&!await hasVerifiedAsset("thunderwave-cave-atlas.webp")){
+  const {resolveStageAtlas}=await import("./compile-explorers-stage-atlas.mjs");
+  const {png,id,mode,source}=await resolveStageAtlas({repo,stage:"thunderwave-cave",atlas:arg("--atlas",undefined),rom:arg("--rom",process.env.MONDRIA_PMD_ROM)});
+  console.log("Thunderwave terrain "+id+" ("+mode+"): "+source);
+  await image("thunderwave-cave-atlas.webp",png);
+ }
+ for(const id of (thunderwave?[279,81,19,100,125,29,32]:[279,81]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")){
+  const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+  console.log("Original PMD actor "+id+": "+assets);
+  const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id);
+  await image("awakening-sprite/"+id+".webp",png);quiz.wakeSprites??={};quiz.wakeSprites[id]=meta;
+  if(shadowPng)await image("tiny-woods-shadow/Idle/"+id+".webp",shadowPng);
+  try{const {png:walk,shadowPng:shadow,...walkMeta}=await loadAwakeningSprite(assets,id,"Walk");await image("tiny-woods-walk/"+id+".webp",walk);quiz.walkSprites??={};quiz.walkSprites[id]=walkMeta;if(shadow)await image("tiny-woods-shadow/Walk/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional Walk animation unavailable for "+id);}
+  if(thunderwave)for(const motion of ["Attack","Hurt","Faint"]){try{const {png:sheet,shadowPng:shadow,...motionMeta}=await loadAwakeningSprite(assets,id,motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet);quiz.combatSprites??={};quiz.combatSprites[motion]??={};quiz.combatSprites[motion][id]=motionMeta;if(shadow)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional "+motion+" animation unavailable for "+id);}}
+  for(const face of ["Normal.png","Happy.png"])try{await image("portrait/"+id+".webp",await readFile(join(assets,"Portrait",String(id).padStart(4,"0"),face)));break;}catch(error){if(error.code!=="ENOENT")throw error;}
+ }
+ quiz.storyMapMissing=[];
+ const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+ for(const [name,source] of pending)manifest.files[name]=await assetMetadata(source);
+ const newManifest=join(stage,"manifest.json");await writeFile(newManifest,JSON.stringify(manifest,null,2));pending.set("manifest.json",newManifest);
+ const appliedFiles=[];
+ try{
+  for(const [name,source] of pending){
+   const dest=join(root,name),backup=join(stage,"backup",name);
+   await mkdir(dirname(dest),{recursive:true});await mkdir(dirname(backup),{recursive:true});
+   let existed=true;try{await copyFile(dest,backup);}catch(error){if(error.code!=="ENOENT")throw error;existed=false;}
+   await rename(source,dest);appliedFiles.push({dest,backup,existed});
+  }
+ }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
+ console.log("Repaired base maps, Thunderwave scene maps and story actor metadata; saves and audio unchanged.");
+}finally{await rm(stage,{recursive:true,force:true});}

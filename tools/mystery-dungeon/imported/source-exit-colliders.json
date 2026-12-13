@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "source": "https://github.com/audinowho/DumpAsset/tree/master/Data/Ground",
+  "unit": "original pixel collider, 8px terrain cell overlap",
+  "verified": "Source GroundObjects from five rsground files; does not include base_camp_2 because its full source needs local extraction",
+  "entries": [
+    {
+      "mapId": "base_camp",
+      "event": "West_Exit",
+      "pixel": {
+        "X": 0,
+        "Y": 0,
+        "Width": 4,
+        "Height": 576
+      },
+      "touch": {
+        "minX": 0,
+        "maxX": 0,
+        "minY": 0,
+        "maxY": 71
+      }
+    },
+    {
+      "mapId": "base_camp",
+      "event": "East_Exit",
+      "pixel": {
+        "X": 500,
+        "Y": 0,
+        "Width": 4,
+        "Height": 576
+      },
+      "touch": {
+        "minX": 62,
+        "maxX": 62,
+        "minY": 0,
+        "maxY": 71
+      }
+    },
+    {
+      "mapId": "guild_path",
+      "event": "East_Exit",
+      "pixel": {
+        "X": 404,
+        "Y": 0,
+        "Width": 4,
+        "Height": 744
+      },
+      "touch": {
+        "minX": 50,
+        "maxX": 50,
+        "minY": 0,
+        "maxY": 92
+      }
+    },
+    {
+      "mapId": "guild_path",
+      "event": "Hut_Entrance",
+      "pixel": {
+        "X": 232,
+        "Y": 184,
+        "Width": 32,
+        "Height": 16
+      },
+      "touch": {
+        "minX": 29,
+        "maxX": 32,
+        "minY": 23,
+        "maxY": 24
+      }
+    },
+    {
+      "mapId": "guild_hut",
+      "event": "South_Exit",
+      "pixel": {
+        "X": 0,
+        "Y": 300,
+        "Width": 384,
+        "Height": 4
+      },
+      "touch": {
+        "minX": 0,
+        "maxX": 47,
+        "minY": 37,
+        "maxY": 37
+      }
+    },
+    {
+      "mapId": "post_office",
+      "event": "South_Exit",
+      "pixel": {
+        "X": 0,
+        "Y": 300,
+        "Width": 384,
+        "Height": 4
+      },
+      "touch": {
+        "minX": 0,
+        "maxX": 47,
+        "minY": 37,
+        "maxY": 37
+      }
+    },
+    {
+      "mapId": "luminous_spring",
+      "event": "South_Exit",
+      "pixel": {
+        "X": 0,
+        "Y": 596,
+        "Width": 600,
+        "Height": 4
+      },
+      "touch": {
+        "minX": 0,
+        "maxX": 74,
+        "minY": 74,
+        "maxY": 74
+      }
+    }
+  ]
+}

@@ -1,0 +1,2117 @@
+[
+  {
+    "index": 1,
+    "name": "bulbasaur",
+    "poses": 267
+  },
+  {
+    "index": 2,
+    "name": "ivysaur",
+    "poses": 194
+  },
+  {
+    "index": 3,
+    "name": "venusaur",
+    "poses": 194
+  },
+  {
+    "index": 4,
+    "name": "charmander",
+    "poses": 296
+  },
+  {
+    "index": 5,
+    "name": "charmeleon",
+    "poses": 218
+  },
+  {
+    "index": 6,
+    "name": "charizard",
+    "poses": 244
+  },
+  {
+    "index": 7,
+    "name": "squirtle",
+    "poses": 259
+  },
+  {
+    "index": 8,
+    "name": "wartortle",
+    "poses": 250
+  },
+  {
+    "index": 9,
+    "name": "blastoise",
+    "poses": 267
+  },
+  {
+    "index": 10,
+    "name": "caterpie",
+    "poses": 234
+  },
+  {
+    "index": 11,
+    "name": "metapod",
+    "poses": 258
+  },
+  {
+    "index": 12,
+    "name": "butterfree",
+    "poses": 266
+  },
+  {
+    "index": 13,
+    "name": "weedle",
+    "poses": 251
+  },
+  {
+    "index": 14,
+    "name": "kakuna",
+    "poses": 226
+  },
+  {
+    "index": 15,
+    "name": "beedrill",
+    "poses": 258
+  },
+  {
+    "index": 16,
+    "name": "pidgey",
+    "poses": 218
+  },
+  {
+    "index": 17,
+    "name": "pidgeotto",
+    "poses": 202
+  },
+  {
+    "index": 18,
+    "name": "pidgeot",
+    "poses": 218
+  },
+  {
+    "index": 19,
+    "name": "rattata",
+    "poses": 234
+  },
+  {
+    "index": 20,
+    "name": "raticate",
+    "poses": 218
+  },
+  {
+    "index": 21,
+    "name": "spearow",
+    "poses": 234
+  },
+  {
+    "index": 22,
+    "name": "fearow",
+    "poses": 234
+  },
+  {
+    "index": 23,
+    "name": "ekans",
+    "poses": 226
+  },
+  {
+    "index": 24,
+    "name": "arbok",
+    "poses": 202
+  },
+  {
+    "index": 25,
+    "name": "pikachu",
+    "poses": 299
+  },
+  {
+    "index": 26,
+    "name": "raichu",
+    "poses": 242
+  },
+  {
+    "index": 27,
+    "name": "sandshrew",
+    "poses": 178
+  },
+  {
+    "index": 28,
+    "name": "sandslash",
+    "poses": 195
+  },
+  {
+    "index": 29,
+    "name": "nidoran_f",
+    "poses": 202
+  },
+  {
+    "index": 30,
+    "name": "nidorina",
+    "poses": 210
+  },
+  {
+    "index": 31,
+    "name": "nidoqueen",
+    "poses": 226
+  },
+  {
+    "index": 32,
+    "name": "nidoran_m",
+    "poses": 218
+  },
+  {
+    "index": 33,
+    "name": "nidorino",
+    "poses": 226
+  },
+  {
+    "index": 34,
+    "name": "nidoking",
+    "poses": 226
+  },
+  {
+    "index": 35,
+    "name": "clefairy",
+    "poses": 226
+  },
+  {
+    "index": 36,
+    "name": "clefable",
+    "poses": 218
+  },
+  {
+    "index": 37,
+    "name": "vulpix",
+    "poses": 234
+  },
+  {
+    "index": 38,
+    "name": "ninetales",
+    "poses": 265
+  },
+  {
+    "index": 39,
+    "name": "jigglypuff",
+    "poses": 218
+  },
+  {
+    "index": 40,
+    "name": "wigglytuff",
+    "poses": 234
+  },
+  {
+    "index": 41,
+    "name": "zubat",
+    "poses": 210
+  },
+  {
+    "index": 42,
+    "name": "golbat",
+    "poses": 210
+  },
+  {
+    "index": 43,
+    "name": "oddish",
+    "poses": 202
+  },
+  {
+    "index": 44,
+    "name": "gloom",
+    "poses": 226
+  },
+  {
+    "index": 45,
+    "name": "vileplume",
+    "poses": 226
+  },
+  {
+    "index": 46,
+    "name": "paras",
+    "poses": 226
+  },
+  {
+    "index": 47,
+    "name": "parasect",
+    "poses": 258
+  },
+  {
+    "index": 48,
+    "name": "venonat",
+    "poses": 202
+  },
+  {
+    "index": 49,
+    "name": "venomoth",
+    "poses": 226
+  },
+  {
+    "index": 50,
+    "name": "diglett",
+    "poses": 391
+  },
+  {
+    "index": 51,
+    "name": "dugtrio",
+    "poses": 502
+  },
+  {
+    "index": 52,
+    "name": "meowth",
+    "poses": 275
+  },
+  {
+    "index": 53,
+    "name": "persian",
+    "poses": 226
+  },
+  {
+    "index": 54,
+    "name": "psyduck",
+    "poses": 307
+  },
+  {
+    "index": 55,
+    "name": "golduck",
+    "poses": 242
+  },
+  {
+    "index": 56,
+    "name": "mankey",
+    "poses": 218
+  },
+  {
+    "index": 57,
+    "name": "primeape",
+    "poses": 250
+  },
+  {
+    "index": 58,
+    "name": "growlithe",
+    "poses": 234
+  },
+  {
+    "index": 59,
+    "name": "arcanine",
+    "poses": 234
+  },
+  {
+    "index": 60,
+    "name": "poliwag",
+    "poses": 202
+  },
+  {
+    "index": 61,
+    "name": "poliwhirl",
+    "poses": 226
+  },
+  {
+    "index": 62,
+    "name": "poliwrath",
+    "poses": 194
+  },
+  {
+    "index": 63,
+    "name": "abra",
+    "poses": 194
+  },
+  {
+    "index": 64,
+    "name": "kadabra",
+    "poses": 194
+  },
+  {
+    "index": 65,
+    "name": "alakazam",
+    "poses": 250
+  },
+  {
+    "index": 66,
+    "name": "machop",
+    "poses": 284
+  },
+  {
+    "index": 67,
+    "name": "machoke",
+    "poses": 212
+  },
+  {
+    "index": 68,
+    "name": "machamp",
+    "poses": 218
+  },
+  {
+    "index": 69,
+    "name": "bellsprout",
+    "poses": 218
+  },
+  {
+    "index": 70,
+    "name": "weepinbell",
+    "poses": 234
+  },
+  {
+    "index": 71,
+    "name": "victreebel",
+    "poses": 226
+  },
+  {
+    "index": 72,
+    "name": "tentacool",
+    "poses": 234
+  },
+  {
+    "index": 73,
+    "name": "tentacruel",
+    "poses": 218
+  },
+  {
+    "index": 74,
+    "name": "geodude",
+    "poses": 210
+  },
+  {
+    "index": 75,
+    "name": "graveler",
+    "poses": 210
+  },
+  {
+    "index": 76,
+    "name": "golem",
+    "poses": 214
+  },
+  {
+    "index": 77,
+    "name": "ponyta",
+    "poses": 282
+  },
+  {
+    "index": 78,
+    "name": "rapidash",
+    "poses": 290
+  },
+  {
+    "index": 79,
+    "name": "slowpoke",
+    "poses": 194
+  },
+  {
+    "index": 80,
+    "name": "slowbro",
+    "poses": 298
+  },
+  {
+    "index": 81,
+    "name": "magnemite",
+    "poses": 189
+  },
+  {
+    "index": 82,
+    "name": "magneton",
+    "poses": 210
+  },
+  {
+    "index": 83,
+    "name": "farfetchd",
+    "poses": 218
+  },
+  {
+    "index": 84,
+    "name": "doduo",
+    "poses": 298
+  },
+  {
+    "index": 85,
+    "name": "dodrio",
+    "poses": 250
+  },
+  {
+    "index": 86,
+    "name": "seel",
+    "poses": 194
+  },
+  {
+    "index": 87,
+    "name": "dewgong",
+    "poses": 226
+  },
+  {
+    "index": 88,
+    "name": "grimer",
+    "poses": 274
+  },
+  {
+    "index": 89,
+    "name": "muk",
+    "poses": 226
+  },
+  {
+    "index": 90,
+    "name": "shellder",
+    "poses": 194
+  },
+  {
+    "index": 91,
+    "name": "cloyster",
+    "poses": 218
+  },
+  {
+    "index": 92,
+    "name": "gastly",
+    "poses": 290
+  },
+  {
+    "index": 93,
+    "name": "haunter",
+    "poses": 234
+  },
+  {
+    "index": 94,
+    "name": "gengar",
+    "poses": 219
+  },
+  {
+    "index": 95,
+    "name": "onix",
+    "poses": 210
+  },
+  {
+    "index": 96,
+    "name": "drowzee",
+    "poses": 218
+  },
+  {
+    "index": 97,
+    "name": "hypno",
+    "poses": 300
+  },
+  {
+    "index": 98,
+    "name": "krabby",
+    "poses": 338
+  },
+  {
+    "index": 99,
+    "name": "kingler",
+    "poses": 338
+  },
+  {
+    "index": 100,
+    "name": "voltorb",
+    "poses": 130
+  },
+  {
+    "index": 101,
+    "name": "electrode",
+    "poses": 210
+  },
+  {
+    "index": 102,
+    "name": "exeggcute",
+    "poses": 218
+  },
+  {
+    "index": 103,
+    "name": "exeggutor",
+    "poses": 234
+  },
+  {
+    "index": 104,
+    "name": "cubone",
+    "poses": 259
+  },
+  {
+    "index": 105,
+    "name": "marowak",
+    "poses": 237
+  },
+  {
+    "index": 106,
+    "name": "hitmonlee",
+    "poses": 218
+  },
+  {
+    "index": 107,
+    "name": "hitmonchan",
+    "poses": 243
+  },
+  {
+    "index": 108,
+    "name": "lickitung",
+    "poses": 282
+  },
+  {
+    "index": 109,
+    "name": "koffing",
+    "poses": 346
+  },
+  {
+    "index": 110,
+    "name": "weezing",
+    "poses": 338
+  },
+  {
+    "index": 111,
+    "name": "rhyhorn",
+    "poses": 218
+  },
+  {
+    "index": 112,
+    "name": "rhydon",
+    "poses": 210
+  },
+  {
+    "index": 113,
+    "name": "chansey",
+    "poses": 226
+  },
+  {
+    "index": 114,
+    "name": "tangela",
+    "poses": 218
+  },
+  {
+    "index": 115,
+    "name": "kangaskhan",
+    "poses": 207
+  },
+  {
+    "index": 116,
+    "name": "horsea",
+    "poses": 194
+  },
+  {
+    "index": 117,
+    "name": "seadra",
+    "poses": 218
+  },
+  {
+    "index": 118,
+    "name": "goldeen",
+    "poses": 242
+  },
+  {
+    "index": 119,
+    "name": "seaking",
+    "poses": 274
+  },
+  {
+    "index": 120,
+    "name": "staryu",
+    "poses": 182
+  },
+  {
+    "index": 121,
+    "name": "starmie",
+    "poses": 176
+  },
+  {
+    "index": 122,
+    "name": "mr_mime",
+    "poses": 202
+  },
+  {
+    "index": 123,
+    "name": "scyther",
+    "poses": 210
+  },
+  {
+    "index": 124,
+    "name": "jynx",
+    "poses": 234
+  },
+  {
+    "index": 125,
+    "name": "electabuzz",
+    "poses": 234
+  },
+  {
+    "index": 126,
+    "name": "magmar",
+    "poses": 202
+  },
+  {
+    "index": 127,
+    "name": "pinsir",
+    "poses": 194
+  },
+  {
+    "index": 128,
+    "name": "tauros",
+    "poses": 194
+  },
+  {
+    "index": 129,
+    "name": "magikarp",
+    "poses": 210
+  },
+  {
+    "index": 130,
+    "name": "gyarados",
+    "poses": 218
+  },
+  {
+    "index": 131,
+    "name": "lapras",
+    "poses": 258
+  },
+  {
+    "index": 132,
+    "name": "ditto",
+    "poses": 170
+  },
+  {
+    "index": 133,
+    "name": "eevee",
+    "poses": 266
+  },
+  {
+    "index": 134,
+    "name": "vaporeon",
+    "poses": 226
+  },
+  {
+    "index": 135,
+    "name": "jolteon",
+    "poses": 250
+  },
+  {
+    "index": 136,
+    "name": "flareon",
+    "poses": 202
+  },
+  {
+    "index": 137,
+    "name": "porygon",
+    "poses": 226
+  },
+  {
+    "index": 138,
+    "name": "omanyte",
+    "poses": 219
+  },
+  {
+    "index": 139,
+    "name": "omastar",
+    "poses": 210
+  },
+  {
+    "index": 140,
+    "name": "kabuto",
+    "poses": 274
+  },
+  {
+    "index": 141,
+    "name": "kabutops",
+    "poses": 226
+  },
+  {
+    "index": 142,
+    "name": "aerodactyl",
+    "poses": 270
+  },
+  {
+    "index": 143,
+    "name": "snorlax",
+    "poses": 242
+  },
+  {
+    "index": 144,
+    "name": "articuno",
+    "poses": 265
+  },
+  {
+    "index": 145,
+    "name": "zapdos",
+    "poses": 264
+  },
+  {
+    "index": 146,
+    "name": "moltres",
+    "poses": 244
+  },
+  {
+    "index": 147,
+    "name": "dratini",
+    "poses": 270
+  },
+  {
+    "index": 148,
+    "name": "dragonair",
+    "poses": 290
+  },
+  {
+    "index": 149,
+    "name": "dragonite",
+    "poses": 287
+  },
+  {
+    "index": 150,
+    "name": "mewtwo",
+    "poses": 258
+  },
+  {
+    "index": 151,
+    "name": "mew",
+    "poses": 180
+  },
+  {
+    "index": 152,
+    "name": "chikorita",
+    "poses": 267
+  },
+  {
+    "index": 153,
+    "name": "bayleef",
+    "poses": 210
+  },
+  {
+    "index": 154,
+    "name": "meganium",
+    "poses": 226
+  },
+  {
+    "index": 155,
+    "name": "cyndaquil",
+    "poses": 261
+  },
+  {
+    "index": 156,
+    "name": "quilava",
+    "poses": 210
+  },
+  {
+    "index": 157,
+    "name": "typhlosion",
+    "poses": 258
+  },
+  {
+    "index": 158,
+    "name": "totodile",
+    "poses": 276
+  },
+  {
+    "index": 159,
+    "name": "croconaw",
+    "poses": 196
+  },
+  {
+    "index": 160,
+    "name": "feraligatr",
+    "poses": 218
+  },
+  {
+    "index": 161,
+    "name": "sentret",
+    "poses": 250
+  },
+  {
+    "index": 162,
+    "name": "furret",
+    "poses": 274
+  },
+  {
+    "index": 163,
+    "name": "hoothoot",
+    "poses": 178
+  },
+  {
+    "index": 164,
+    "name": "noctowl",
+    "poses": 242
+  },
+  {
+    "index": 165,
+    "name": "ledyba",
+    "poses": 186
+  },
+  {
+    "index": 166,
+    "name": "ledian",
+    "poses": 218
+  },
+  {
+    "index": 167,
+    "name": "spinarak",
+    "poses": 202
+  },
+  {
+    "index": 168,
+    "name": "ariados",
+    "poses": 218
+  },
+  {
+    "index": 169,
+    "name": "crobat",
+    "poses": 210
+  },
+  {
+    "index": 170,
+    "name": "chinchou",
+    "poses": 247
+  },
+  {
+    "index": 171,
+    "name": "lanturn",
+    "poses": 226
+  },
+  {
+    "index": 172,
+    "name": "pichu",
+    "poses": 242
+  },
+  {
+    "index": 173,
+    "name": "cleffa",
+    "poses": 202
+  },
+  {
+    "index": 174,
+    "name": "igglybuff",
+    "poses": 202
+  },
+  {
+    "index": 175,
+    "name": "togepi",
+    "poses": 222
+  },
+  {
+    "index": 176,
+    "name": "togetic",
+    "poses": 238
+  },
+  {
+    "index": 177,
+    "name": "natu",
+    "poses": 202
+  },
+  {
+    "index": 178,
+    "name": "xatu",
+    "poses": 246
+  },
+  {
+    "index": 179,
+    "name": "mareep",
+    "poses": 262
+  },
+  {
+    "index": 180,
+    "name": "flaaffy",
+    "poses": 218
+  },
+  {
+    "index": 181,
+    "name": "ampharos",
+    "poses": 226
+  },
+  {
+    "index": 182,
+    "name": "bellossom",
+    "poses": 218
+  },
+  {
+    "index": 183,
+    "name": "marill",
+    "poses": 226
+  },
+  {
+    "index": 184,
+    "name": "azumarill",
+    "poses": 234
+  },
+  {
+    "index": 185,
+    "name": "sudowoodo",
+    "poses": 250
+  },
+  {
+    "index": 186,
+    "name": "politoed",
+    "poses": 218
+  },
+  {
+    "index": 187,
+    "name": "hoppip",
+    "poses": 234
+  },
+  {
+    "index": 188,
+    "name": "skiploom",
+    "poses": 218
+  },
+  {
+    "index": 189,
+    "name": "jumpluff",
+    "poses": 202
+  },
+  {
+    "index": 190,
+    "name": "aipom",
+    "poses": 186
+  },
+  {
+    "index": 191,
+    "name": "sunkern",
+    "poses": 194
+  },
+  {
+    "index": 192,
+    "name": "sunflora",
+    "poses": 242
+  },
+  {
+    "index": 193,
+    "name": "yanma",
+    "poses": 155
+  },
+  {
+    "index": 194,
+    "name": "wooper",
+    "poses": 226
+  },
+  {
+    "index": 195,
+    "name": "quagsire",
+    "poses": 218
+  },
+  {
+    "index": 196,
+    "name": "espeon",
+    "poses": 202
+  },
+  {
+    "index": 197,
+    "name": "umbreon",
+    "poses": 218
+  },
+  {
+    "index": 198,
+    "name": "murkrow",
+    "poses": 170
+  },
+  {
+    "index": 199,
+    "name": "slowking",
+    "poses": 234
+  },
+  {
+    "index": 200,
+    "name": "misdreavus",
+    "poses": 250
+  },
+  {
+    "index": 201,
+    "name": "unown_a",
+    "poses": 97
+  },
+  {
+    "index": 202,
+    "name": "unown_b",
+    "poses": 97
+  },
+  {
+    "index": 203,
+    "name": "unown_c",
+    "poses": 97
+  },
+  {
+    "index": 204,
+    "name": "unown_d",
+    "poses": 97
+  },
+  {
+    "index": 205,
+    "name": "unown_e",
+    "poses": 97
+  },
+  {
+    "index": 206,
+    "name": "unown_f",
+    "poses": 97
+  },
+  {
+    "index": 207,
+    "name": "unown_g",
+    "poses": 97
+  },
+  {
+    "index": 208,
+    "name": "unown_h",
+    "poses": 97
+  },
+  {
+    "index": 209,
+    "name": "unown_i",
+    "poses": 97
+  },
+  {
+    "index": 210,
+    "name": "unown_j",
+    "poses": 97
+  },
+  {
+    "index": 211,
+    "name": "unown_k",
+    "poses": 97
+  },
+  {
+    "index": 212,
+    "name": "unown_l",
+    "poses": 97
+  },
+  {
+    "index": 213,
+    "name": "unown_m",
+    "poses": 97
+  },
+  {
+    "index": 214,
+    "name": "unown_n",
+    "poses": 97
+  },
+  {
+    "index": 215,
+    "name": "unown_o",
+    "poses": 97
+  },
+  {
+    "index": 216,
+    "name": "unown_p",
+    "poses": 97
+  },
+  {
+    "index": 217,
+    "name": "unown_q",
+    "poses": 97
+  },
+  {
+    "index": 218,
+    "name": "unown_r",
+    "poses": 97
+  },
+  {
+    "index": 219,
+    "name": "unown_s",
+    "poses": 97
+  },
+  {
+    "index": 220,
+    "name": "unown_t",
+    "poses": 97
+  },
+  {
+    "index": 221,
+    "name": "unown_u",
+    "poses": 97
+  },
+  {
+    "index": 222,
+    "name": "unown_v",
+    "poses": 97
+  },
+  {
+    "index": 223,
+    "name": "unown_w",
+    "poses": 97
+  },
+  {
+    "index": 224,
+    "name": "unown_x",
+    "poses": 97
+  },
+  {
+    "index": 225,
+    "name": "unown_y",
+    "poses": 97
+  },
+  {
+    "index": 226,
+    "name": "unown_z",
+    "poses": 97
+  },
+  {
+    "index": 227,
+    "name": "wobbuffet",
+    "poses": 186
+  },
+  {
+    "index": 228,
+    "name": "girafarig",
+    "poses": 218
+  },
+  {
+    "index": 229,
+    "name": "pineco",
+    "poses": 186
+  },
+  {
+    "index": 230,
+    "name": "forretress",
+    "poses": 122
+  },
+  {
+    "index": 231,
+    "name": "dunsparce",
+    "poses": 234
+  },
+  {
+    "index": 232,
+    "name": "gligar",
+    "poses": 286
+  },
+  {
+    "index": 233,
+    "name": "steelix",
+    "poses": 212
+  },
+  {
+    "index": 234,
+    "name": "snubbull",
+    "poses": 266
+  },
+  {
+    "index": 235,
+    "name": "granbull",
+    "poses": 314
+  },
+  {
+    "index": 236,
+    "name": "qwilfish",
+    "poses": 250
+  },
+  {
+    "index": 237,
+    "name": "scizor",
+    "poses": 242
+  },
+  {
+    "index": 238,
+    "name": "shuckle",
+    "poses": 242
+  },
+  {
+    "index": 239,
+    "name": "heracross",
+    "poses": 252
+  },
+  {
+    "index": 240,
+    "name": "sneasel",
+    "poses": 226
+  },
+  {
+    "index": 241,
+    "name": "teddiursa",
+    "poses": 234
+  },
+  {
+    "index": 242,
+    "name": "ursaring",
+    "poses": 258
+  },
+  {
+    "index": 243,
+    "name": "slugma",
+    "poses": 226
+  },
+  {
+    "index": 244,
+    "name": "magcargo",
+    "poses": 218
+  },
+  {
+    "index": 245,
+    "name": "swinub",
+    "poses": 218
+  },
+  {
+    "index": 246,
+    "name": "piloswine",
+    "poses": 186
+  },
+  {
+    "index": 247,
+    "name": "corsola",
+    "poses": 194
+  },
+  {
+    "index": 248,
+    "name": "remoraid",
+    "poses": 258
+  },
+  {
+    "index": 249,
+    "name": "octillery",
+    "poses": 216
+  },
+  {
+    "index": 250,
+    "name": "delibird",
+    "poses": 202
+  },
+  {
+    "index": 251,
+    "name": "mantine",
+    "poses": 218
+  },
+  {
+    "index": 252,
+    "name": "skarmory",
+    "poses": 192
+  },
+  {
+    "index": 253,
+    "name": "houndour",
+    "poses": 250
+  },
+  {
+    "index": 254,
+    "name": "houndoom",
+    "poses": 250
+  },
+  {
+    "index": 255,
+    "name": "kingdra",
+    "poses": 250
+  },
+  {
+    "index": 256,
+    "name": "phanpy",
+    "poses": 226
+  },
+  {
+    "index": 257,
+    "name": "donphan",
+    "poses": 226
+  },
+  {
+    "index": 258,
+    "name": "porygon2",
+    "poses": 216
+  },
+  {
+    "index": 259,
+    "name": "stantler",
+    "poses": 226
+  },
+  {
+    "index": 260,
+    "name": "smeargle",
+    "poses": 226
+  },
+  {
+    "index": 261,
+    "name": "tyrogue",
+    "poses": 210
+  },
+  {
+    "index": 262,
+    "name": "hitmontop",
+    "poses": 146
+  },
+  {
+    "index": 263,
+    "name": "smoochum",
+    "poses": 210
+  },
+  {
+    "index": 264,
+    "name": "elekid",
+    "poses": 242
+  },
+  {
+    "index": 265,
+    "name": "magby",
+    "poses": 203
+  },
+  {
+    "index": 266,
+    "name": "miltank",
+    "poses": 219
+  },
+  {
+    "index": 267,
+    "name": "blissey",
+    "poses": 266
+  },
+  {
+    "index": 268,
+    "name": "raikou",
+    "poses": 272
+  },
+  {
+    "index": 269,
+    "name": "entei",
+    "poses": 222
+  },
+  {
+    "index": 270,
+    "name": "suicune",
+    "poses": 198
+  },
+  {
+    "index": 271,
+    "name": "larvitar",
+    "poses": 194
+  },
+  {
+    "index": 272,
+    "name": "pupitar",
+    "poses": 178
+  },
+  {
+    "index": 273,
+    "name": "tyranitar",
+    "poses": 208
+  },
+  {
+    "index": 274,
+    "name": "lugia",
+    "poses": 224
+  },
+  {
+    "index": 275,
+    "name": "ho_oh",
+    "poses": 242
+  },
+  {
+    "index": 276,
+    "name": "celebi",
+    "poses": 234
+  },
+  {
+    "index": 277,
+    "name": "treecko",
+    "poses": 259
+  },
+  {
+    "index": 278,
+    "name": "grovyle",
+    "poses": 187
+  },
+  {
+    "index": 279,
+    "name": "sceptile",
+    "poses": 208
+  },
+  {
+    "index": 280,
+    "name": "torchic",
+    "poses": 273
+  },
+  {
+    "index": 281,
+    "name": "combusken",
+    "poses": 226
+  },
+  {
+    "index": 282,
+    "name": "blaziken",
+    "poses": 282
+  },
+  {
+    "index": 283,
+    "name": "mudkip",
+    "poses": 264
+  },
+  {
+    "index": 284,
+    "name": "marshtomp",
+    "poses": 226
+  },
+  {
+    "index": 285,
+    "name": "swampert",
+    "poses": 218
+  },
+  {
+    "index": 286,
+    "name": "poochyena",
+    "poses": 258
+  },
+  {
+    "index": 287,
+    "name": "mightyena",
+    "poses": 234
+  },
+  {
+    "index": 288,
+    "name": "zigzagoon",
+    "poses": 226
+  },
+  {
+    "index": 289,
+    "name": "linoone",
+    "poses": 258
+  },
+  {
+    "index": 290,
+    "name": "wurmple",
+    "poses": 178
+  },
+  {
+    "index": 291,
+    "name": "silcoon",
+    "poses": 114
+  },
+  {
+    "index": 292,
+    "name": "beautifly",
+    "poses": 210
+  },
+  {
+    "index": 293,
+    "name": "cascoon",
+    "poses": 130
+  },
+  {
+    "index": 294,
+    "name": "dustox",
+    "poses": 242
+  },
+  {
+    "index": 295,
+    "name": "lotad",
+    "poses": 258
+  },
+  {
+    "index": 296,
+    "name": "lombre",
+    "poses": 228
+  },
+  {
+    "index": 297,
+    "name": "ludicolo",
+    "poses": 242
+  },
+  {
+    "index": 298,
+    "name": "seedot",
+    "poses": 234
+  },
+  {
+    "index": 299,
+    "name": "nuzleaf",
+    "poses": 242
+  },
+  {
+    "index": 300,
+    "name": "shiftry",
+    "poses": 246
+  },
+  {
+    "index": 301,
+    "name": "taillow",
+    "poses": 265
+  },
+  {
+    "index": 302,
+    "name": "swellow",
+    "poses": 322
+  },
+  {
+    "index": 303,
+    "name": "wingull",
+    "poses": 218
+  },
+  {
+    "index": 304,
+    "name": "pelipper",
+    "poses": 229
+  },
+  {
+    "index": 305,
+    "name": "ralts",
+    "poses": 162
+  },
+  {
+    "index": 306,
+    "name": "kirlia",
+    "poses": 186
+  },
+  {
+    "index": 307,
+    "name": "gardevoir",
+    "poses": 226
+  },
+  {
+    "index": 308,
+    "name": "surskit",
+    "poses": 178
+  },
+  {
+    "index": 309,
+    "name": "masquerain",
+    "poses": 202
+  },
+  {
+    "index": 310,
+    "name": "shroomish",
+    "poses": 202
+  },
+  {
+    "index": 311,
+    "name": "breloom",
+    "poses": 210
+  },
+  {
+    "index": 312,
+    "name": "slakoth",
+    "poses": 218
+  },
+  {
+    "index": 313,
+    "name": "vigoroth",
+    "poses": 226
+  },
+  {
+    "index": 314,
+    "name": "slaking",
+    "poses": 210
+  },
+  {
+    "index": 315,
+    "name": "nincada",
+    "poses": 226
+  },
+  {
+    "index": 316,
+    "name": "ninjask",
+    "poses": 286
+  },
+  {
+    "index": 317,
+    "name": "shedinja",
+    "poses": 234
+  },
+  {
+    "index": 318,
+    "name": "whismur",
+    "poses": 170
+  },
+  {
+    "index": 319,
+    "name": "loudred",
+    "poses": 282
+  },
+  {
+    "index": 320,
+    "name": "exploud",
+    "poses": 222
+  },
+  {
+    "index": 321,
+    "name": "makuhita",
+    "poses": 186
+  },
+  {
+    "index": 322,
+    "name": "hariyama",
+    "poses": 194
+  },
+  {
+    "index": 323,
+    "name": "azurill",
+    "poses": 226
+  },
+  {
+    "index": 324,
+    "name": "nosepass",
+    "poses": 210
+  },
+  {
+    "index": 325,
+    "name": "skitty",
+    "poses": 267
+  },
+  {
+    "index": 326,
+    "name": "delcatty",
+    "poses": 242
+  },
+  {
+    "index": 327,
+    "name": "sableye",
+    "poses": 282
+  },
+  {
+    "index": 328,
+    "name": "mawile",
+    "poses": 234
+  },
+  {
+    "index": 329,
+    "name": "aron",
+    "poses": 254
+  },
+  {
+    "index": 330,
+    "name": "lairon",
+    "poses": 230
+  },
+  {
+    "index": 331,
+    "name": "aggron",
+    "poses": 226
+  },
+  {
+    "index": 332,
+    "name": "meditite",
+    "poses": 234
+  },
+  {
+    "index": 333,
+    "name": "medicham",
+    "poses": 234
+  },
+  {
+    "index": 334,
+    "name": "electrike",
+    "poses": 258
+  },
+  {
+    "index": 335,
+    "name": "manectric",
+    "poses": 258
+  },
+  {
+    "index": 336,
+    "name": "plusle",
+    "poses": 242
+  },
+  {
+    "index": 337,
+    "name": "minun",
+    "poses": 242
+  },
+  {
+    "index": 338,
+    "name": "volbeat",
+    "poses": 298
+  },
+  {
+    "index": 339,
+    "name": "illumise",
+    "poses": 258
+  },
+  {
+    "index": 340,
+    "name": "roselia",
+    "poses": 186
+  },
+  {
+    "index": 341,
+    "name": "gulpin",
+    "poses": 242
+  },
+  {
+    "index": 342,
+    "name": "swalot",
+    "poses": 234
+  },
+  {
+    "index": 343,
+    "name": "carvanha",
+    "poses": 202
+  },
+  {
+    "index": 344,
+    "name": "sharpedo",
+    "poses": 226
+  },
+  {
+    "index": 345,
+    "name": "wailmer",
+    "poses": 218
+  },
+  {
+    "index": 346,
+    "name": "wailord",
+    "poses": 242
+  },
+  {
+    "index": 347,
+    "name": "numel",
+    "poses": 202
+  },
+  {
+    "index": 348,
+    "name": "camerupt",
+    "poses": 226
+  },
+  {
+    "index": 349,
+    "name": "torkoal",
+    "poses": 228
+  },
+  {
+    "index": 350,
+    "name": "spoink",
+    "poses": 250
+  },
+  {
+    "index": 351,
+    "name": "grumpig",
+    "poses": 242
+  },
+  {
+    "index": 352,
+    "name": "spinda",
+    "poses": 257
+  },
+  {
+    "index": 353,
+    "name": "trapinch",
+    "poses": 194
+  },
+  {
+    "index": 354,
+    "name": "vibrava",
+    "poses": 226
+  },
+  {
+    "index": 355,
+    "name": "flygon",
+    "poses": 250
+  },
+  {
+    "index": 356,
+    "name": "cacnea",
+    "poses": 302
+  },
+  {
+    "index": 357,
+    "name": "cacturne",
+    "poses": 294
+  },
+  {
+    "index": 358,
+    "name": "swablu",
+    "poses": 234
+  },
+  {
+    "index": 359,
+    "name": "altaria",
+    "poses": 242
+  },
+  {
+    "index": 360,
+    "name": "zangoose",
+    "poses": 210
+  },
+  {
+    "index": 361,
+    "name": "seviper",
+    "poses": 210
+  },
+  {
+    "index": 362,
+    "name": "lunatone",
+    "poses": 154
+  },
+  {
+    "index": 363,
+    "name": "solrock",
+    "poses": 154
+  },
+  {
+    "index": 364,
+    "name": "barboach",
+    "poses": 242
+  },
+  {
+    "index": 365,
+    "name": "whiscash",
+    "poses": 245
+  },
+  {
+    "index": 366,
+    "name": "corphish",
+    "poses": 218
+  },
+  {
+    "index": 367,
+    "name": "crawdaunt",
+    "poses": 226
+  },
+  {
+    "index": 368,
+    "name": "baltoy",
+    "poses": 123
+  },
+  {
+    "index": 369,
+    "name": "claydol",
+    "poses": 178
+  },
+  {
+    "index": 370,
+    "name": "lileep",
+    "poses": 346
+  },
+  {
+    "index": 371,
+    "name": "cradily",
+    "poses": 290
+  },
+  {
+    "index": 372,
+    "name": "anorith",
+    "poses": 234
+  },
+  {
+    "index": 373,
+    "name": "armaldo",
+    "poses": 246
+  },
+  {
+    "index": 374,
+    "name": "feebas",
+    "poses": 226
+  },
+  {
+    "index": 375,
+    "name": "milotic",
+    "poses": 250
+  },
+  {
+    "index": 376,
+    "name": "castform",
+    "poses": 298
+  },
+  {
+    "index": 377,
+    "name": "castform_snowy",
+    "poses": 194
+  },
+  {
+    "index": 378,
+    "name": "castform_sunny",
+    "poses": 253
+  },
+  {
+    "index": 379,
+    "name": "castform_rainy",
+    "poses": 250
+  },
+  {
+    "index": 380,
+    "name": "kecleon",
+    "poses": 213
+  },
+  {
+    "index": 381,
+    "name": "shuppet",
+    "poses": 279
+  },
+  {
+    "index": 382,
+    "name": "banette",
+    "poses": 223
+  },
+  {
+    "index": 383,
+    "name": "duskull",
+    "poses": 258
+  },
+  {
+    "index": 384,
+    "name": "dusclops",
+    "poses": 259
+  },
+  {
+    "index": 385,
+    "name": "tropius",
+    "poses": 242
+  },
+  {
+    "index": 386,
+    "name": "chimecho",
+    "poses": 266
+  },
+  {
+    "index": 387,
+    "name": "absol",
+    "poses": 251
+  },
+  {
+    "index": 388,
+    "name": "wynaut",
+    "poses": 218
+  },
+  {
+    "index": 389,
+    "name": "snorunt",
+    "poses": 210
+  },
+  {
+    "index": 390,
+    "name": "glalie",
+    "poses": 194
+  },
+  {
+    "index": 391,
+    "name": "spheal",
+    "poses": 218
+  },
+  {
+    "index": 392,
+    "name": "sealeo",
+    "poses": 194
+  },
+  {
+    "index": 393,
+    "name": "walrein",
+    "poses": 202
+  },
+  {
+    "index": 394,
+    "name": "clamperl",
+    "poses": 218
+  },
+  {
+    "index": 395,
+    "name": "huntail",
+    "poses": 234
+  },
+  {
+    "index": 396,
+    "name": "gorebyss",
+    "poses": 218
+  },
+  {
+    "index": 397,
+    "name": "relicanth",
+    "poses": 178
+  },
+  {
+    "index": 398,
+    "name": "luvdisc",
+    "poses": 194
+  },
+  {
+    "index": 399,
+    "name": "bagon",
+    "poses": 250
+  },
+  {
+    "index": 400,
+    "name": "shelgon",
+    "poses": 242
+  },
+  {
+    "index": 401,
+    "name": "salamence",
+    "poses": 242
+  },
+  {
+    "index": 402,
+    "name": "beldum",
+    "poses": 178
+  },
+  {
+    "index": 403,
+    "name": "metang",
+    "poses": 218
+  },
+  {
+    "index": 404,
+    "name": "metagross",
+    "poses": 154
+  },
+  {
+    "index": 405,
+    "name": "regirock",
+    "poses": 222
+  },
+  {
+    "index": 406,
+    "name": "regice",
+    "poses": 194
+  },
+  {
+    "index": 407,
+    "name": "registeel",
+    "poses": 178
+  },
+  {
+    "index": 408,
+    "name": "latias",
+    "poses": 235
+  },
+  {
+    "index": 409,
+    "name": "latios",
+    "poses": 203
+  },
+  {
+    "index": 410,
+    "name": "kyogre",
+    "poses": 238
+  },
+  {
+    "index": 411,
+    "name": "groudon",
+    "poses": 259
+  },
+  {
+    "index": 412,
+    "name": "rayquaza",
+    "poses": 210
+  },
+  {
+    "index": 413,
+    "name": "jirachi",
+    "poses": 233
+  },
+  {
+    "index": 414,
+    "name": "deoxys_normal",
+    "poses": 250
+  },
+  {
+    "index": 415,
+    "name": "unown_emark",
+    "poses": 97
+  },
+  {
+    "index": 416,
+    "name": "unown_qmark",
+    "poses": 97
+  },
+  {
+    "index": 417,
+    "name": "deoxys_attack",
+    "poses": 306
+  },
+  {
+    "index": 418,
+    "name": "deoxys_defense",
+    "poses": 196
+  },
+  {
+    "index": 419,
+    "name": "deoxys_speed",
+    "poses": 242
+  },
+  {
+    "index": 420,
+    "name": "munchlax",
+    "poses": 267
+  },
+  {
+    "index": 421,
+    "name": "decoy",
+    "poses": 186
+  },
+  {
+    "index": 422,
+    "name": "statue",
+    "poses": 13
+  },
+  {
+    "index": 423,
+    "name": "rayquaza_cutscene",
+    "poses": 361
+  }
+]

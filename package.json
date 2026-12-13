@@ -3,6 +3,32 @@
   "private": true,
   "scripts": {
     "start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./start.ps1",
-    "start:fast": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./start.ps1 -SkipBuild"
+    "start:fast": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./start.ps1 -SkipBuild",
+    "gba:reference": "node tools/mystery-dungeon/fetch-pmd-red.mjs",
+    "gba:decompile": "node tools/mystery-dungeon/decompile-red-gba.mjs",
+    "gba:inspect": "node tools/mystery-dungeon/inspect-red-rom.mjs",
+    "gba:actors": "node tools/mystery-dungeon/extract-red-actors.mjs",
+    "gba:maps": "node tools/mystery-dungeon/extract-red-ground-maps.mjs",
+    "gba:story:audit": "node tools/mystery-dungeon/audit-explorers-story.mjs",
+    "gba:preview": "node tools/mystery-dungeon/red-intro-preview.mjs",
+    "gba:awakening:import": "node tools/mystery-dungeon/import-explorers-awakening.mjs",
+    "gba:reunion:replay": "node tools/mystery-dungeon/replay-post-rescue-reunion.mjs",
+    "gba:reunion:dialogue": "node tools/mystery-dungeon/export-reunion-dialogue.mjs",
+    "gba:reunion:map": "node tools/mystery-dungeon/export-reunion-map.mjs",
+    "gba:reunion:audio": "node tools/mystery-dungeon/export-reunion-audio.mjs",
+    "gba:reunion:portraits": "node tools/mystery-dungeon/export-reunion-portraits.mjs",
+    "gba:reunion:sweat": "node tools/mystery-dungeon/inspect-reunion-sweat.mjs",
+    "gba:species": "node tools/mystery-dungeon/extract-red-species-progression.mjs",
+    "gba:moves": "node tools/mystery-dungeon/import-red-move-catalog.mjs",
+    "gba:movement": "node tools/mystery-dungeon/extract-red-movement.mjs",
+    "gba:combat:types": "node tools/mystery-dungeon/extract-red-combat-types.mjs",
+    "gba:combat:weights": "node tools/mystery-dungeon/extract-red-combat-weights.mjs",
+    "dungeon:resources": "node tools/mystery-dungeon/organize-pmdo-local.mjs",
+    "test:dungeon:resources": "node --test tools/mystery-dungeon/organize-pmdo-local.test.mjs",
+    "test:gba:decompile": "node --test tools/mystery-dungeon/decompile-red-gba.test.mjs",
+    "test:gba:actors": "node --test tools/mystery-dungeon/extract-red-actors.test.mjs",
+    "test:gba:maps": "node --test tools/mystery-dungeon/extract-red-ground-maps.test.mjs",
+    "test:gba:story:audit": "node --test tools/mystery-dungeon/audit-explorers-story.test.mjs",
+    "test:gba:tools": "node --test tools/mystery-dungeon/decompile-red-gba.test.mjs tools/mystery-dungeon/extract-red-actors.test.mjs tools/mystery-dungeon/extract-red-ground-maps.test.mjs tools/mystery-dungeon/ground-story-control-flow.test.mjs tools/mystery-dungeon/ground-reunion-presentation-plan.test.mjs tools/mystery-dungeon/replay-post-rescue-reunion.test.mjs tools/mystery-dungeon/export-reunion-dialogue.test.mjs tools/mystery-dungeon/inspect-reunion-sweat.test.mjs"
   }
 }

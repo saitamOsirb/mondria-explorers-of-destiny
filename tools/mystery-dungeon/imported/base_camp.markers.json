@@ -1,0 +1,89 @@
+{
+  "id": "base_camp",
+  "tileSize": 8,
+  "entryMarkers": [
+    {
+      "id": "entrance_center",
+      "x": 31,
+      "y": 32
+    },
+    {
+      "id": "entrance_east",
+      "x": 61,
+      "y": 32
+    },
+    {
+      "id": "entrance_west",
+      "x": 1,
+      "y": 32
+    },
+    {
+      "id": "entrance_north",
+      "x": 31,
+      "y": 1
+    }
+  ],
+  "sourceJunctions": {
+    "north": {
+      "dungeons": [
+        "tropical_path",
+        "faultline_ridge",
+        "guildmaster_trail"
+      ],
+      "conditionalGroundMaps": [
+        {
+          "zone": "guildmaster_island",
+          "id": 3,
+          "entry": 0
+        },
+        {
+          "zone": "guildmaster_island",
+          "id": 4,
+          "entry": 0
+        },
+        {
+          "zone": "guildmaster_island",
+          "id": 5,
+          "entry": 0
+        },
+        {
+          "zone": "guildmaster_island",
+          "id": 6,
+          "entry": 0
+        },
+        {
+          "zone": "guildmaster_island",
+          "id": 7,
+          "entry": 0
+        },
+        {
+          "zone": "guildmaster_island",
+          "id": 8,
+          "entry": 0
+        }
+      ]
+    },
+    "east": {
+      "zone": "guildmaster_island",
+      "id": 2,
+      "entry": 0
+    },
+    "west": {
+      "zone": "guildmaster_island",
+      "id": 9,
+      "entry": 0
+    },
+    "ferry": {
+      "dungeons": [
+        "lava_floe_island",
+        "castaway_cave",
+        "eon_island",
+        "uncharted_waters",
+        "inscribed_cave",
+        "prism_isles"
+      ],
+      "requiresFlag": "SV.base_camp.FerryUnlocked"
+    }
+  },
+  "runtimeTransitionsEnabled": false
+}

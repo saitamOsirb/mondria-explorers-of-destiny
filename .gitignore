@@ -4,3 +4,27 @@ dist/
 !.env.example
 *.exe
 *.log
+
+# Owner-local ROM extraction and reference checkout; never commit generated media.
+*.gba
+*.nds
+*.sav
+__pycache__/
+*.py[cod]
+/tools/mystery-dungeon/local-rom-assets/
+/tools/mystery-dungeon/reference/
+/tools/mystery-dungeon/reports/
+/client/public/dungeon/gba/local-stages/
+/client/public/dungeon/gba/local-tilesets/
+/client/public/dungeon/actors/
+/client/public/dungeon/awakening/
+/client/public/dungeon/awakening.previous/
+/client/public/dungeon/.awakening-*/
+/client/public/dungeon/reunion-audio/
+/client/public/dungeon/reunion-portraits/
+/client/public/dungeon/pmdo-recursos-completo*/
+/client/public/dungeon/pmdo-prueba-local*/
+/client/public/dungeon/pmdo-ground-local*/
+/pmdo-prueba-local*/
+/pmdo-recursos-completo*/
+/dunsparce-layout.json

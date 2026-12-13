@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "verifiedSource": "audinowho/DumpAsset/Data/Script/origin/ground",
+  "links": [
+    {
+      "from": "base_camp",
+      "portal": "West_Exit",
+      "to": "guild_path",
+      "entry": "entrance_east",
+      "arrival": {
+        "x": 49,
+        "y": 64
+      }
+    },
+    {
+      "from": "guild_path",
+      "portal": "East_Exit",
+      "to": "base_camp",
+      "entry": "entrance_west",
+      "arrival": {
+        "x": 1,
+        "y": 32
+      }
+    },
+    {
+      "from": "guild_path",
+      "portal": "Hut_Entrance",
+      "to": "guild_hut",
+      "entry": "entrance_south",
+      "arrival": {
+        "x": 24,
+        "y": 36
+      }
+    },
+    {
+      "from": "guild_hut",
+      "portal": "South_Exit",
+      "to": "guild_path",
+      "entry": "entrance_hut",
+      "arrival": {
+        "x": 31,
+        "y": 26
+      }
+    },
+    {
+      "from": "base_camp",
+      "portal": "East_Exit",
+      "to": "base_camp_2",
+      "entry": "entrance_west",
+      "arrival": {
+        "x": 1,
+        "y": 72
+      }
+    },
+    {
+      "from": "base_camp_2",
+      "portal": "West_Exit",
+      "to": "base_camp",
+      "entry": "entrance_east",
+      "arrival": {
+        "x": 61,
+        "y": 32
+      }
+    },
+    {
+      "from": "base_camp_2",
+      "portal": "Post_Office_Entrance",
+      "to": "post_office",
+      "entry": "entrance_south",
+      "arrival": {
+        "x": 24,
+        "y": 36
+      }
+    },
+    {
+      "from": "post_office",
+      "portal": "South_Exit",
+      "to": "base_camp_2",
+      "entry": "entrance_post_office",
+      "arrival": {
+        "x": 52,
+        "y": 22
+      }
+    },
+    {
+      "from": "base_camp_2",
+      "portal": "North_Exit",
+      "to": "luminous_spring",
+      "entry": "entrance_south",
+      "arrival": {
+        "x": 37,
+        "y": 73
+      }
+    },
+    {
+      "from": "luminous_spring",
+      "portal": "South_Exit",
+      "to": "base_camp_2",
+      "entry": "entrance_north",
+      "arrival": {
+        "x": 20,
+        "y": 1
+      }
+    }
+  ],
+  "runtimeTransitionsEnabled": true
+}

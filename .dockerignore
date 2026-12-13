@@ -4,3 +4,8 @@ server/test/
 **/dist
 **/node_modules
 *.exe
+
+/tools/
+**/*.gba
+**/*.nds
+**/*.sav

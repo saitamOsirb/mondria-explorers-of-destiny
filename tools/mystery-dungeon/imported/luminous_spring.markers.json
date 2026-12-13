@@ -1,0 +1,13 @@
+{
+  "id": "luminous_spring",
+  "tileSize": 8,
+  "entryMarkers": [
+    {
+      "id": "entrance_south",
+      "x": 37,
+      "y": 73
+    }
+  ],
+  "runtimeTransitionsEnabled": true,
+  "source": "audinowho/DumpAsset/Data/Ground/luminous_spring.rsground + Data/Script/origin/ground/luminous_spring/init.lua"
+}
