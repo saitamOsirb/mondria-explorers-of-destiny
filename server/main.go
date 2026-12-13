@@ -44,6 +44,9 @@ func env(key, fallback string) string {
 	return fallback
 }
 func main() {
+	if err := loadServerEnv("server"); err != nil {
+		log.Fatal(err)
+	}
 	mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
 	ctx := context.Background()
 	var endpoint *url.URL
