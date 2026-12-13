@@ -1,6 +1,6 @@
 ## 2026-12-13 — Ramas regionales y caracteres de la carta
 
-- El informe local confirma 235/255 entradas españolas y cinco checkpoints instalados. Se incorpora HERO_TALK_KIND (variable regional 39) al importador: proyecta la rama nativa por defecto cuando la partida aún no registra esa variable y conserva evidencia de alternativas. La rama exacta del héroe aún no está certificada.
+- El informe local confirma 241/261 entradas españolas y cinco checkpoints instalados. Se incorpora HERO_TALK_KIND (variable regional 39) al importador: proyecta la rama nativa por defecto cuando la partida aún no registra esa variable y conserva evidencia de alternativas. La rama exacta del héroe aún no está certificada.
 - Se desambiguan grupos condicionales por contexto y orden interno de rama con coincidencia exacta, y se decodifican comillas y parámetros tipográficos documentados. El diagnóstico registra offsets, argumentos y controles pendientes sin volcar diálogo.
 
 ## 2026-12-13 — Reutilizar los botones ilustrados del tablón en el refugio
@@ -16,7 +16,7 @@
 
 - El compilador conserva la procedencia de cada mensaje y elección. El localizador alinea texto, opcode y argumento, admite correspondencias únicas en alineamientos óptimos y conserva el rechazo de ambigüedad.
 - Carta regional: admite texto distinto solo con secuencia estructural idéntica y anclas suficientes; añade diagnóstico por bloque y pruebas sintéticas.
-- Evidencia local: 4/8 checkpoints españoles instalados, 211/255 entradas resueltas; 38 ambiguas y 6 ausentes. Cobertura después de esta corrección pendiente.
+- Evidencia local: 4/8 checkpoints españoles instalados, 211/261 entradas resueltas; 38 ambiguas y 6 ausentes. Cobertura después de esta corrección pendiente.
 
 ## 2026-12-13 — Revertir rediseño del refugio por regresión visual
 
