@@ -23,6 +23,7 @@ $oldDsn = $env:MONDRIA_EXPLORERS_DATABASE_URL
 $oldAddr = $env:EXPLORERS_ADDR
 $oldWebDir = $env:EXPLORERS_WEB_DIR
 $oldGoogle = $env:VITE_GOOGLE_CLIENT_ID
+$oldServerGoogle = $env:GOOGLE_CLIENT_ID
 Push-Location $PSScriptRoot
 try {
     $go = Get-Command go.exe -ErrorAction SilentlyContinue
@@ -54,7 +55,29 @@ try {
 
     if (-not $env:EXPLORERS_ADDR) { $env:EXPLORERS_ADDR = '127.0.0.1:4001' }
     if (-not $env:EXPLORERS_WEB_DIR) { $env:EXPLORERS_WEB_DIR = 'client/dist' }
-    if ($env:GOOGLE_CLIENT_ID) { $env:VITE_GOOGLE_CLIENT_ID = $env:GOOGLE_CLIENT_ID }
+    # Read only the public OAuth client ID; never execute the config as code.
+    if (-not $env:GOOGLE_CLIENT_ID) {
+        $googleConfig = Join-Path $PSScriptRoot '.env.local'
+        if (Test-Path -LiteralPath $googleConfig) {
+            foreach ($line in (Get-Content -LiteralPath $googleConfig -Encoding UTF8)) {
+                if ($line -match '^\s*GOOGLE_CLIENT_ID\s*=\s*(.*?)\s*$') {
+                    $env:GOOGLE_CLIENT_ID = $Matches[1].Trim().Trim('"').Trim("'")
+                    break
+                }
+            }
+        }
+    }
+    if ($env:GOOGLE_CLIENT_ID) {
+        $env:GOOGLE_CLIENT_ID = $env:GOOGLE_CLIENT_ID.Trim()
+        if ($env:GOOGLE_CLIENT_ID -notmatch '^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$') {
+            throw 'Invalid GOOGLE_CLIENT_ID. Use the Google OAuth Web Client ID in .env.local.'
+        }
+        $env:VITE_GOOGLE_CLIENT_ID = $env:GOOGLE_CLIENT_ID
+        Write-Host 'Google sign-in: configured. Use npm start after changing the ID.' -ForegroundColor Cyan
+    } else {
+        Remove-Item Env:VITE_GOOGLE_CLIENT_ID -ErrorAction SilentlyContinue
+        Write-Host 'Google sign-in: disabled. Set GOOGLE_CLIENT_ID in root .env.local to enable it.' -ForegroundColor Yellow
+    }
 
     if (-not $SkipBuild) {
         $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
@@ -96,5 +119,6 @@ try {
     $env:EXPLORERS_ADDR = $oldAddr
     $env:EXPLORERS_WEB_DIR = $oldWebDir
     $env:VITE_GOOGLE_CLIENT_ID = $oldGoogle
+    $env:GOOGLE_CLIENT_ID = $oldServerGoogle
     Pop-Location
 }
