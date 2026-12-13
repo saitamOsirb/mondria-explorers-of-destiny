@@ -20,7 +20,7 @@ Para arrancar con el cliente ya compilado:
 npm run start:fast
 ```
 
-Usa el arranque normal tras cambiar el cliente. El lanzador respeta una cadena de conexión explícita en `MONDRIA_EXPLORERS_DATABASE_URL`; por defecto usa PostgreSQL en 127.0.0.1:5432, base `mondria_explorers` y usuario `explorers`. No crea bases ni cambia propietarios automáticamente. Para usar otra base, por ejemplo la base limpia `explorers`, ejecuta `npm start -- -PgDatabase explorers`. Para cambiar el rol, usa `-PgUser` (solo un rol con los permisos necesarios). No almacena contraseñas ni cambia el PATH global. Para otro puerto local: `npm start -- -PgPort 5433`. Google es opcional: define GOOGLE_CLIENT_ID antes del arranque normal y registra el origen exacto en Google. Para hot reload, mantén el servidor activo y ejecuta en otra terminal:
+Usa el arranque normal tras cambiar el cliente. El lanzador respeta una cadena de conexión explícita en `MONDRIA_EXPLORERS_DATABASE_URL`; por defecto usa PostgreSQL en 127.0.0.1:5432, base `mondria_explorers` y usuario `explorers`. No crea bases ni cambia propietarios automáticamente. Para usar otra base, por ejemplo la base limpia `explorers`, ejecuta `npm start -- -PgDatabase explorers`. Para cambiar el rol, usa `-PgUser` (solo un rol con los permisos necesarios). No almacena contraseñas ni cambia el PATH global. Para otro puerto local: `npm start -- -PgPort 5433`. Google es opcional; consulta la sección Google OAuth local para configurarlo una sola vez. Para hot reload, mantén el servidor activo y ejecuta en otra terminal:
 
 ```powershell
 $pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
@@ -28,6 +28,17 @@ $pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
 ```
 
 Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa Go 1.27.5, Node 24 como referencia y pnpm 10: instala y compila con `pnpm --dir client install --frozen-lockfile` y `pnpm --dir client build`, configura el DSN y ejecuta `go run ./server` desde la raíz. Para recuperar partidas anteriores consulta la sección Platform opcional.
+
+## Google OAuth local
+
+El registro local funciona sin Google. El botón Google solo aparece si el cliente web recibe un Client ID al compilar. Para habilitarlo:
+
+1. Copia `.env.example` a `.env.local` en la raíz (si ya existe, edítalo sin sobrescribir las demás claves).
+2. Configura `GOOGLE_CLIENT_ID=TU_ID.apps.googleusercontent.com` con el Client ID OAuth de tipo aplicación web existente de Mondria. No uses el client secret.
+3. En Google Cloud autoriza el origen JavaScript exacto `http://localhost:4001` (y `http://localhost:5173` si usas Vite). No incluyas rutas ni barras finales.
+4. Ejecuta `npm start` para recompilar y abre `http://localhost:4001/`. No uses start:fast al cambiar el Client ID.
+
+El lanzador lee únicamente GOOGLE_CLIENT_ID de .env.local, respetando una variable de proceso explícita, y lo copia a VITE_GOOGLE_CLIENT_ID para que Go y Vite usen el mismo ID. El archivo local no se versiona. Para Vite en otra terminal, configura VITE_GOOGLE_CLIENT_ID con el mismo ID antes de iniciar el cliente. Google valida el ID token y Explorers crea su propia sesión; no requiere Mondria Games.
 
 ## Despliegue y pruebas
 
