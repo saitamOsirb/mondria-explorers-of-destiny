@@ -105,3 +105,7 @@ Se extraen las ramas de rechazo y sus etiquetas de GS9 g17/g20, con validación 
 ## Corte 16 — recompensa de Cueva Onda Trueno
 
 IDs 58 y 63 corroborados con include/constants/item.h. dungeon_damage.c confirma la sustitución por ITEM_PLAIN_SEED y restauración de HP/hambre. La proyección actual actúa al cierre de turno, prioriza líder y usa bolsa compartida; no reproduce el momento exacto de impacto, IQ Item Master, held/sticky items ni reset completo de campos nativos. El recibo y la bolsa se actualizan bajo la transacción existente. Los 500 Poké siguen sin billetera utilizable. Pruebas Go añadidas, build no ejecutado.
+
+## Corte 17 — monedero y retorno a la base
+
+`script_item.c` confirma que la tabla de recompensas 3 entrega 500 Poké y `include/constants/item.h` fija MAX_TEAM_MONEY=99999. Se añade saldo y marca de liquidación, con migración de recibos históricos y rechazo íntegro al exceder el límite. No se implementan compras, banco ni pérdida por derrota. Paquete Thunderwave v2: GS181 g1, GS180 g3, GS9 g23/g25 y GS12 g6, recuento por variante {"1":{"11":1,"12":5,"13":5,"14":1,"15":9},"2":{"11":1,"12":5,"13":5,"14":1,"15":9},"3":{"11":1,"12":5,"13":5,"14":1,"15":9}}. Se verificó el parser en aislamiento JS; se conservan posiciones iniciales de g23/g25, sin certificar movimiento o temporización. Regenerar `npm run gba:thunderwave:install-local`; texto inglés local, demás idiomas provisionales. Build y Go pendientes.

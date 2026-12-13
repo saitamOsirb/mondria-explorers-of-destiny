@@ -72,7 +72,14 @@ func story(ctx context.Context, tx pgx.Tx, save, run, cmd object) (object, error
 			}
 			response["reward"] = reward
 		}
-		_, err = tx.Exec(ctx, "UPDATE"+persistence.CampaignTable+"SET "+column+"=$2,thunderwave_reward=$3 WHERE id=$1", save["id"], step, reward)
+		balance, _ := save["teamMoney"].(float64)
+		settled, _ := save["thunderwaveCashSettled"].(bool)
+		if step >= 2 && reward != nil {
+			nextBalance, nextSettled := SettleThunderwaveCash(int(balance), settled)
+			balance, settled = float64(nextBalance), nextSettled
+		}
+		response["teamMoney"] = balance
+		_, err = tx.Exec(ctx, "UPDATE"+persistence.CampaignTable+"SET "+column+"=$2,thunderwave_reward=$3,team_money=$4,thunderwave_cash_settled=$5 WHERE id=$1", save["id"], step, reward, int(balance), settled)
 	}
 	if err != nil {
 		return nil, err

@@ -40,3 +40,14 @@ ALTER TABLE mondria_explorers_campaign_expeditions ADD COLUMN IF NOT EXISTS firs
 ALTER TABLE mondria_explorers_campaign_expeditions ADD COLUMN IF NOT EXISTS revisit_json JSONB;
 
 ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS reunion_reward JSONB;
+
+-- Native team cash ceiling (pret/pmd-red include/constants/item.h).
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS team_money INTEGER NOT NULL DEFAULT 0 CHECK(team_money BETWEEN 0 AND 99999);
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS thunderwave_cash_settled BOOLEAN NOT NULL DEFAULT FALSE;
+-- Previously completed receipts were not spendable. Credit those once, never
+-- infer new rewards from a client request or from dungeon status alone.
+UPDATE mondria_explorers_campaigns
+ SET team_money=team_money+CASE WHEN team_money<=99499 THEN 500 ELSE 0 END,
+     thunderwave_cash_settled=TRUE
+ WHERE NOT thunderwave_cash_settled AND thunderwave_step>=2
+   AND thunderwave_reward->'poke'='500'::jsonb;

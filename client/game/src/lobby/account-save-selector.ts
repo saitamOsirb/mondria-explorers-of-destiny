@@ -1,6 +1,6 @@
 import {ensureExplorersDialogStyle,bindExplorersChoices} from "./explorers-dialog-ui.js";
 /** Save selection is deliberately separate from the illustrated rescue board. */
-export type AccountCampaignSave={id:string;hero:number;partner:number;heroName:string;partnerName:string;checkpoint:string;teamName?:string|null;reunionReward?:{delivered?:boolean;items:readonly {nativeId:number;kind:string;quantity:number;destination?:"bag"|"reserved"}[]}|null;thunderwaveReward?:{poke:number;delivered?:boolean;items:readonly {kind:string;quantity:number;nativeId?:number;destination?:"bag"|"reserved"}[]}|null};
+export type AccountCampaignSave={id:string;hero:number;partner:number;heroName:string;partnerName:string;checkpoint:string;teamMoney?:number;teamName?:string|null;reunionReward?:{delivered?:boolean;items:readonly {nativeId:number;kind:string;quantity:number;destination?:"bag"|"reserved"}[]}|null;thunderwaveReward?:{poke:number;delivered?:boolean;items:readonly {kind:string;quantity:number;nativeId?:number;destination?:"bag"|"reserved"}[]}|null};
 export const CAMPAIGN_SPECIES:Readonly<Record<number,string>>=Object.freeze({1:"Bulbasaur",4:"Charmander",7:"Squirtle",25:"Pikachu",52:"Meowth",54:"Psyduck",66:"Machop",104:"Cubone",133:"Eevee",152:"Chikorita",155:"Cyndaquil",158:"Totodile",252:"Treecko",255:"Torchic",258:"Mudkip",300:"Skitty"});
 interface Options {
  language:string;saves:readonly AccountCampaignSave[];onSelect:(save:AccountCampaignSave)=>void;onNew:()=>void;onExit:()=>void;onDelete:(save:AccountCampaignSave)=>void;onSettings?:()=>void;

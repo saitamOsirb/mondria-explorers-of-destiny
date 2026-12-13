@@ -79,7 +79,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   }
  }
  function refresh(){
-  label.textContent=(save.teamName?t("Equipo ","Team ","Equipe ")+save.teamName:t("Equipo de rescate","Rescue team","Equipe de resgate"))+" · "+(place==="inside"?t("Interior","Inside","Interior"):t("Refugio","Base","Base"));
+  label.textContent=(save.teamName?t("Equipo ","Team ","Equipe ")+save.teamName:t("Equipo de rescate","Rescue team","Equipe de resgate"))+" · "+(place==="inside"?t("Interior","Inside","Interior"):t("Refugio","Base","Base"))+" · "+(Number.isSafeInteger(save.teamMoney)&&save.teamMoney!>=0?save.teamMoney:0)+" Poké";
   const a=refugeAction(place,position);interact.disabled=!ready||loading||resting||!dialog.hidden||a===null;hint.textContent=loading?t("Cargando…","Loading…","Carregando…"):describe(a);
  }
  function hide(){claim.hidden=true;dialog.hidden=true;name.hidden=true;confirm.hidden=true;name.disabled=false;confirm.disabled=false;name.setCustomValidity("");keys.clear();refresh();section.focus({preventScroll:true});}

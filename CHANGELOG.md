@@ -1,3 +1,10 @@
+## 2026-12-13 — Monedero de equipo y regreso de Cueva Onda Trueno
+
+- Los 500 Poké de la segunda misión se acreditan al saldo persistente de equipo exactamente una vez; migración aditiva de recibos antiguos y límite original de 99.999 Poké.
+- El refugio muestra el saldo. Las tiendas todavía no están conectadas al monedero.
+- Se amplía el paquete local de Cueva Onda Trueno a los checkpoints 11–15, incluyendo el regreso a la base, amanecer y conversación de buzón, con tres variantes.
+- Pruebas de límites y duplicación de dinero añadidas.
+
 ## 2026-12-13 — Recompensas utilizables de Cueva Onda Trueno
 
 - Entrega de Semilla Revivir y Baya Safre en transacción con el checkpoint; recuperación del excedente y migración de recibos antiguos desde la reserva.

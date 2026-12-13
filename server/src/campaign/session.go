@@ -26,7 +26,7 @@ type Session struct {
 	engine *expedition.Engine
 }
 
-const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'reunionReward',reunion_reward,'story',post_rescue_step,'cave',thunderwave_step)`
+const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'reunionReward',reunion_reward,'story',post_rescue_step,'cave',thunderwave_step,'teamMoney',team_money,'thunderwaveCashSettled',thunderwave_cash_settled)`
 
 var namePattern = regexp.MustCompile(`^[\pL\pN][\pL\pN .'-]*$`)
 
@@ -167,7 +167,7 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 			if _,err = tx.Exec(ctx,"UPDATE mondria_explorers_campaign_expeditions SET run_json=$2,updated_at=now() WHERE campaign_id=$1",id,next);err!=nil{return nil,err}
 			if _,err = tx.Exec(ctx,"UPDATE"+persistence.CampaignTable+"SET reunion_reward=$2,thunderwave_reward=$3 WHERE id=$1",id,result,caveResult);err!=nil{return nil,err}
 		}
-		return object{"kind":"reunion-storage","claimed":claimed,"reunionReward":result,"thunderwaveReward":caveResult},tx.Commit(ctx)
+		return object{"kind":"reunion-storage","claimed":claimed,"reunionReward":result,"thunderwaveReward":caveResult,"teamMoney":save["teamMoney"]},tx.Commit(ctx)
 	}
 	if person.engine == nil {
 		person.engine = expedition.New()

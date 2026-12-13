@@ -21,7 +21,15 @@ export function accountStoryShot(step:number,language:string,save:Pick<AccountCa
  if(step>=ACCOUNT_STORY_TOTAL){
   const take=step-ACCOUNT_STORY_TOTAL;
   const tr=(es:string,en:string,pt:string)=>locale==="es"?es:locale==="pt-BR"?pt:en;
-  if(take<3){
+  if(take===2){
+   const shot=introCinematicShots("rescue-base-arrival",locale,save.heroName,save.partnerName)[0]!;
+   return {beat:"post-thunderwave-base" as const,shot:{...shot,take:0,line:tr("La misión salió bien. Volvamos a descansar.","Our rescue went well. Let’s get some rest.","A missão correu bem. Vamos descansar."),speaker:"guide" as const},index:4,count:3,rest:null};
+  }
+  if(take===4){
+   const shot=introCinematicShots("rescue-base-arrival",locale,save.heroName,save.partnerName)[1]!;
+   return {beat:"post-thunderwave-base" as const,shot:{...shot,take:1,line:tr("¡Buenos días! Revisemos el buzón.","Good morning! Let’s check the mailbox.","Bom dia! Vamos verificar a caixa de correio."),speaker:"guide" as const},index:5,count:2,rest:null};
+  }
+  if(take<2){
    const shot=introCinematicShots("magnemite-return",locale,save.heroName,save.partnerName)[take]!;
    const lines=[
     tr("¡Bzzzt! ¡Nos habéis encontrado! La fuerza que nos mantenía unidos está desapareciendo.","Bzzzt! You found us! The force holding us together is fading.","Bzzzt! Vocês nos acharam! A força que nos mantinha juntos está desaparecendo."),
@@ -30,7 +38,7 @@ export function accountStoryShot(step:number,language:string,save:Pick<AccountCa
    ];
    return {beat:"magnemite-return" as const,shot:{...shot,line:lines[take]!,speaker:take===2?"guide" as const:"magnemite" as const},index:4,count:3,rest:null};
   }
-  const night=take===3;
+  const night=false;
   const shot=introCinematicShots("resume",locale,save.heroName,save.partnerName)[night?0:1]!;
   return {beat:"resume" as const,shot:{...shot,line:night?tr("Tras reunir a los Magnemite, el equipo descansa hasta el amanecer.","After reuniting the Magnemite, the team rests until dawn.","Após reunir os Magnemite, a equipe descansa até o amanhecer."):tr("Ya es de mañana. Mi compañero quiere enseñarme Plaza Pokémon y el tablón de rescates de Pelipper.","It's morning. My partner wants to show me Pokémon Square and Pelipper's rescue board.","Já amanheceu. Meu parceiro quer me mostrar a Praça Pokémon e o quadro de resgates do Pelipper."),speaker:night?"narrator" as const:"hero" as const},index:5,count:2,rest:night?"night" as const:"dawn" as const};
  }
@@ -183,10 +191,10 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
-   const request=++pageRequest;clearWait();pageVisible=true;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||step>=11&&step<=12&&language==="en";
+   const request=++pageRequest;clearWait();pageVisible=true;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||step>=11&&step<=15&&language==="en";
    if(loadingPages&&step>=11)void loadThunderwave().then(pkg=>{
     if(!active||request!==pageRequest)return;
-    loadingPages=false;pages=pkg?thunderwavePages(pkg,step,save.partner):[];
+    loadingPages=false;pages=pkg?thunderwavePages(pkg,step,save):[];
     if(pages.length)paintReunionPage();else controller?.setShot(data.shot.take);
     refreshAdvance();
    });
