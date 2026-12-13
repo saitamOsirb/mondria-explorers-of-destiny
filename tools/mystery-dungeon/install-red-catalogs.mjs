@@ -6,15 +6,15 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {checkRom,readRomFromZip} from "./import-red-rescue-gba.mjs";
+import {SOURCE as catalogReference} from "./import-red-move-catalog.mjs";
 const here=fileURLToPath(new URL("./",import.meta.url));
 const dir=join(here,"local-rom-assets/red-rescue-extraction/progression");
-const ref=join(here,"reference/pmd-red");
 const args=process.argv.slice(2);
 if(args.length!==2||args[0]!=="--rom")throw Error("Usage: npm run gba:catalogs:install -- --rom <local GBA or ZIP>");
 const path=resolve(args[1]),input=await readFile(path),rom=input.subarray(0,2).toString("ascii")==="PK"?readRomFromZip(input):input;
 checkRom(rom);
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
-const romDigest=sha(rom),reference="ce5a84a02e9bc5101977908da470fa85fc59e5ff";
+const romDigest=sha(rom),reference=catalogReference;
 const specs=[
  ["species.json","extract-red-species-progression.mjs"],
  ["moves.json","import-red-move-catalog.mjs"],
@@ -30,7 +30,7 @@ function execute(script,params){
 }
 async function inspect(name){
  const bytes=await readFile(join(dir,name)),value=JSON.parse(bytes);
- if(value.schemaVersion!==1||value.reference?.commit!==reference)throw Error("Unexpected reference in "+name+"; preserve the existing file and review it.");
+ if(value.schemaVersion!==1||value.reference?.commit!==reference)throw Error("Unexpected reference in "+name+": schema="+(value.schemaVersion??"missing")+", commit="+(value.reference?.commit??"missing")+"; expected schema=1, commit="+reference+". Existing file preserved.");
  if(name==="moves.json"){
   if(!Array.isArray(value.moves)||!value.moves.length||!Array.isArray(value.species)||!value.species.length)throw Error("Invalid move catalog");
  }else{
@@ -50,8 +50,9 @@ for(const [name,script] of specs){
  const target=join(dir,name);
  if(!await exists(target)){
   if(name==="moves.json"){
-   execute("fetch-pmd-red.mjs",[]);
-   execute(script,["--reference",ref]);
+   // Move tables have their own pinned revision and verified Git blob hashes.
+   // The story reference checkout may intentionally use a different revision.
+   execute(script,[]);
   }else execute(script,["--rom",path]);
  }
  report.push(await inspect(name));
