@@ -43,8 +43,15 @@ func story(ctx context.Context, tx pgx.Tx, save, run, cmd object) (object, error
 		reward := save["thunderwaveReward"]
 		if !cave {
 			receipt := save["reunionReward"]
-			if receipt == nil && step >= 3 {
-				receipt = reunionReward()
+			if step >= 3 {
+				existing, _ := receipt.(object)
+				next, granted, changed := GrantReunionReward(run, existing)
+				if changed {
+					if _, err = tx.Exec(ctx, "UPDATE mondria_explorers_campaign_expeditions SET run_json=$2,updated_at=now() WHERE campaign_id=$1", save["id"], next); err != nil {
+						return nil, err
+					}
+					receipt = granted
+				}
 			}
 			response["reunionReward"] = receipt
 			_, err = tx.Exec(ctx, "UPDATE"+persistence.CampaignTable+"SET post_rescue_step=$2,reunion_reward=$3 WHERE id=$1", save["id"], step, receipt)

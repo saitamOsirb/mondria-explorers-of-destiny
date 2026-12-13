@@ -131,7 +131,7 @@ for(const key of ["stairs","ration","healing-herb","pp-tonic"])if(!worldImages.h
 function artQuad(key,frame,cx,cy){
  const img=worldImages.get(key),spec=WORLD_ART[key];return img&&spec?{image:img,...worldArtQuad(spec,frame,cx,cy)}:null;
 }
-const supplyName=kind=>({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP")})[kind]??kind;
+const supplyName=kind=>({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP"),"oran-berry":tr("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":tr("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":tr("Baya Safre","Rawst Berry","Fruta Rawst")})[kind]??kind;
 function getSprite(id,motion="Idle"){
  const meta=motion==="Walk"?quiz.walkSprites?.[id]:motion==="Idle"?quiz.wakeSprites[id]:quiz.combatSprites?.[motion]?.[id];
  if(!meta)return motion==="Idle"?null:getSprite(id,"Idle");

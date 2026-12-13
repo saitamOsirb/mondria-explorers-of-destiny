@@ -49,7 +49,7 @@ func validExpeditionTurn(turn object) bool {
 		return len(turn) == 3 && integerInRange(turn["expectedStep"], 0, 2)
 	case "use-item":
 		item := protocol.Str(turn, "kind")
-		return len(turn) == 3 && (item == "ration" || item == "healing-herb" || item == "pp-tonic")
+		return len(turn) == 3 && (item == "ration" || item == "healing-herb" || item == "pp-tonic" || item == "oran-berry" || item == "pecha-berry" || item == "rawst-berry")
 	case "walk", "attack":
 		return len(turn) == 4 && validExpeditionDirection(turn)
 	case "move":

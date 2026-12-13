@@ -56,6 +56,9 @@ func TestExpeditionCommandValidation(t *testing.T) {
 		{`"turn","turn":{"type":"scene-next","expectedRevision":1,"expectedStep":2}}`, true},
 		{`"turn","turn":{"type":"scene-next","expectedRevision":1,"expectedStep":3}}`, false},
 		{`"turn","turn":{"type":"use-item","expectedRevision":1,"kind":"pp-tonic"}}`, true},
+		{`"turn","turn":{"type":"use-item","expectedRevision":1,"kind":"oran-berry"}}`, true},
+		{`"turn","turn":{"type":"use-item","expectedRevision":1,"kind":"pecha-berry"}}`, true},
+		{`"turn","turn":{"type":"use-item","expectedRevision":1,"kind":"rawst-berry"}}`, true},
 		{`"turn","turn":{"type":"use-item","expectedRevision":1,"kind":"unknown"}}`, false},
 	} {
 		if got := expedition.DecodeCommand(prefix + tc.body); (got != nil) != tc.valid {

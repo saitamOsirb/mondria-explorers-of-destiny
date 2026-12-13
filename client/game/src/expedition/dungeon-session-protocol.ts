@@ -51,7 +51,7 @@ export interface DungeonView {
     | { readonly id: "charizard"; readonly speciesId: 6 }
     | { readonly id: "tyranitar"; readonly speciesId: 248 }
   ))[];
-  readonly bag: readonly { readonly kind: "ration" | "healing-herb" | "pp-tonic";
+  readonly bag: readonly { readonly kind: "ration" | "healing-herb" | "pp-tonic" | "oran-berry" | "pecha-berry" | "rawst-berry";
     readonly quantity: number }[];
 }
 
@@ -72,13 +72,13 @@ export type DungeonUiAction =
       readonly expectedRevision: number }
   | { readonly type: "move"; readonly slot: number;
       readonly dx: number; readonly dy: number; readonly expectedRevision: number }
-  | { readonly type: "use-item"; readonly kind: "ration" | "healing-herb" | "pp-tonic";
+  | { readonly type: "use-item"; readonly kind: "ration" | "healing-herb" | "pp-tonic" | "oran-berry" | "pecha-berry" | "rawst-berry";
       readonly expectedRevision: number }
   | { readonly type: "wait" | "stairs"; readonly expectedRevision: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REQUEST = /^[A-Za-z0-9_-]{1,48}$/;
-const SUPPLIES = new Set(["ration", "healing-herb", "pp-tonic"]);
+const SUPPLIES = new Set(["ration", "healing-herb", "pp-tonic", "oran-berry", "pecha-berry", "rawst-berry"]);
 function obj(v: unknown): Record<string, unknown> | null {
   return v !== null && typeof v === "object" && !Array.isArray(v)
     ? v as Record<string, unknown> : null;

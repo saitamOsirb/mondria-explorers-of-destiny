@@ -69,3 +69,7 @@ El consumidor productivo ejecuta la ventana final tras confirmar el mensaje 19 y
 ## Corte 7 — recibo de recompensas y retratos
 
 IDs de recompensa corroborados con include/constants/item.h: 55 Oran, 66 Pecha, 63 Rawst. Se registra recibo JSONB idempotente bajo bloqueo de partida existente. No equivale a inventario utilizable ni a un servicio de almacenamiento. El cliente puede proyectar expresiones 0/1/4 a recursos semánticos locales; restantes expresiones conservan retrato normal. El compilador conserva el parámetro original. Migración aditiva, sin borrado de partidas. Pruebas Go, PostgreSQL y ejecución B24P pendientes.
+
+## Corte 8 — entrega efectiva en bolsa
+
+La transacción de campaña aplica las tres bayas B24P al inventario existente, conserva el excedente en el recibo y evita duplicados. Los recibos antiguos se actualizan antes de iniciar Cueva Onda Trueno; no se otorgan retroactivamente a partidas que ya superaron esa transición. Aranja recupera hasta 100 PS, Meloc elimina veneno y Safre quemadura, según dungeon_config.c y dungeon_item_action.c. No se implementan todavía el almacenamiento accesible, el consumo sin efecto, ni las demás diferencias de inventario nativo. Pruebas Go y build local pendientes.

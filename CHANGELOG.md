@@ -1,3 +1,9 @@
+## 2026-12-13 — Entrega de bayas e integración de inventario
+
+- Entrega transaccional de las tres bayas de reunión a la bolsa, con protección idempotente y reserva persistente del excedente.
+- Se admite consumo de Aranja (hasta 100 PS), Meloc (veneno) y Safre (quemadura), utilizando el estado de combate existente; se mantiene la regla actual de no consumir si no hay efecto.
+- Se amplía el protocolo de expediciones y se añaden pruebas de concesión y comandos. Se actualiza la plantilla local de interfaz; regeneración del paquete local pendiente.
+
 ## 2026-12-13 — Registro de recompensas y retratos de reunión
 
 - Go persiste un recibo de las tres recompensas originales al concluir la reunión, en la misma transacción que el checkpoint. Aún no se incorporan a la bolsa utilizable.

@@ -3292,7 +3292,7 @@ var rules = (() => {
   var BAG_CAPACITY = 8;
   var dungeonBagCount = (bag) => bag.reduce((total, entry) => total + entry.quantity, 0);
   function isDungeonSupply(value) {
-    return value === "ration" || value === "healing-herb" || value === "pp-tonic";
+    return ["ration", "healing-herb", "pp-tonic", "oran-berry", "pecha-berry", "rawst-berry"].includes(value);
   }
   function stepOnDungeonTile(point, hero, belly, bag, groundItems, traps) {
     const events = [];
@@ -3325,7 +3325,8 @@ var rules = (() => {
       events
     };
   }
-  function consumeDungeonSupply(kind, hero, belly, bag) {
+  function consumeDungeonSupply(kind, hero, belly, bag, conditions) {
+    let nextConditions = conditions;
     let nextHero = hero;
     let nextBelly = belly;
     let amount = 0;
@@ -3334,11 +3335,16 @@ var rules = (() => {
       if (amount <= 0)
         return null;
       nextBelly += amount;
-    } else if (kind === "healing-herb") {
-      amount = Math.min(12, hero.maxHp - hero.hp);
+    } else if (kind === "healing-herb" || kind === "oran-berry") {
+      amount = Math.min(kind === "oran-berry" ? 100 : 12, hero.maxHp - hero.hp);
       if (amount <= 0)
         return null;
       nextHero = { ...hero, hp: hero.hp + amount };
+    } else if (kind === "pecha-berry" || kind === "rawst-berry") {
+      const status = conditions && conditions.residualStatus;
+      if (kind === "pecha-berry" ? status !== "poison" && status !== "bad-poison" : status !== "burn") return null;
+      nextConditions = { ...conditions, residualStatus: null, residualCountdown: 0 };
+      amount = 1;
     } else {
       const missing = hero.moves.reduce((total, move) => total + Math.max(0, move.maxPp - move.pp), 0);
       amount = Math.min(4, missing);
@@ -3357,6 +3363,7 @@ var rules = (() => {
       hero: nextHero,
       belly: nextBelly,
       bag: nextBag,
+      conditions: nextConditions,
       event: { type: "item-used", entityId: hero.individualId, kind, amount }
     };
   }
@@ -4025,10 +4032,11 @@ var rules = (() => {
         return fail(run, "invalid");
       if (!bag.some((entry) => entry.kind === action.kind && entry.quantity > 0))
         return fail(run, "no-item");
-      const effect = consumeDungeonSupply(action.kind, hero, belly, bag);
+      const effect = consumeDungeonSupply(action.kind, hero, belly, bag, heroConditions);
       if (!effect)
         return fail(run, "not-needed");
       hero = effect.hero;
+      heroConditions = effect.conditions;
       belly = effect.belly;
       bag = [...effect.bag];
       events.push(effect.event);

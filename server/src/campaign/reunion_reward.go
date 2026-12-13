@@ -1,12 +1,54 @@
 package campaign
 
-// Original B24P reunion service 44 requests. IDs verified against
-// pret/pmd-red include/constants/item.h. The receipt is persisted separately
-// from the expedition bag until native item semantics are implemented.
-func reunionReward() object {
-	return object{"items": []object{
+// The current expedition toolbox supports eight individual items. Overflow
+// remains in the persistent receipt, explicitly not an accessible storage yet.
+// A delivered receipt makes this operation idempotent even across reconnects.
+func GrantReunionReward(run, existing object) (object, object, bool) {
+	if existing != nil && existing["delivered"] == true {
+		return run, existing, false
+	}
+	bag, ok := run["bag"].([]any)
+	if !ok {
+		return run, existing, false
+	}
+	nextBag := make([]any, 0, len(bag)+3)
+	count := 0
+	for _, entry := range bag {
+		item, ok := entry.(object)
+		if !ok { return run, existing, false }
+		quantity, ok := item["quantity"].(float64)
+		if !ok || quantity < 1 || quantity > 8 || quantity != float64(int(quantity)) { return run, existing, false }
+		count += int(quantity)
+		copy := object{}
+		for k, v := range item { copy[k] = v }
+		nextBag = append(nextBag, copy)
+	}
+	items := []object{
 		{"nativeId": 55, "kind": "oran-berry", "quantity": 1},
 		{"nativeId": 66, "kind": "pecha-berry", "quantity": 1},
 		{"nativeId": 63, "kind": "rawst-berry", "quantity": 1},
-	}}
+	}
+	for _, item := range items {
+		if count >= 8 {
+			item["destination"] = "reserved"
+			continue
+		}
+		item["destination"] = "bag"
+		found := false
+		for _, entry := range nextBag {
+			stack := entry.(object)
+			if stack["kind"] == item["kind"] {
+				stack["quantity"] = stack["quantity"].(float64) + 1
+				found = true
+				break
+			}
+		}
+		if !found { nextBag = append(nextBag, object{"kind": item["kind"], "quantity": float64(1)}) }
+		count++
+	}
+	next := object{}
+	for k, v := range run { next[k] = v }
+	next["bag"] = nextBag
+	if rev, ok := run["revision"].(float64); ok { next["revision"] = rev + 1 }
+	return next, object{"delivered": true, "items": items}, true
 }

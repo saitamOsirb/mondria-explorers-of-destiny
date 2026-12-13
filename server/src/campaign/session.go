@@ -136,6 +136,14 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 	if kind == "rescue-story" || kind == "thunderwave-story" || kind == "name-team" {
 		return story(ctx, tx, save, main, cmd)
 	}
+	// Upgrade pre-delivery reunion receipts before the first subsequent dungeon.
+	if kind == "next-expedition" && save["story"] == float64(11) && main["status"] == "cleared" && main["dungeonId"] == "tiny-woods" {
+		existing, _ := save["reunionReward"].(object)
+		if next, receipt, changed := GrantReunionReward(main, existing); changed {
+			main = next
+			if _, err = tx.Exec(ctx, "UPDATE"+persistence.CampaignTable+"SET reunion_reward=$2 WHERE id=$1", id, receipt); err != nil { return nil, err }
+		}
+	}
 	if person.engine == nil {
 		person.engine = expedition.New()
 	}
