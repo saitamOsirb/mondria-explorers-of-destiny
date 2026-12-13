@@ -3,7 +3,7 @@ export interface DungeonTeamMember {
  readonly role:"companion"|"player";readonly playerId?:number;readonly speciesId:number;
  readonly dungeonLevel:number;readonly dungeonExperience:number;readonly expLevelStart?:number;readonly expNextLevel?:number|null;readonly hp?:number;readonly maxHp?:number;
 }
-export interface DungeonLearningMove {readonly moveId:number;readonly name:string;readonly pp:number;readonly maxPp:number}
+export interface DungeonLearningMove {readonly moveId:number;readonly name:string;readonly pp:number;readonly maxPp:number;readonly enabled?:boolean}
 export interface DungeonLearningMember {
  readonly role:"hero"|"companion";readonly slots:readonly DungeonLearningMove[];
  readonly pendingCount:number;readonly deferredCount:number;readonly offer?:DungeonLearningMove;
@@ -74,6 +74,7 @@ export type DungeonGameEvent =
       readonly code: string };
 
 export type DungeonUiAction =
+  | {readonly type:"companion-move-enabled";readonly moveId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"learn-move";readonly role:"hero"|"companion";readonly moveId:number;readonly replaceSlot:number;readonly expectedRevision:number}
   | { readonly type: "scene-next"; readonly expectedStep: number; readonly expectedRevision: number }
   | { readonly type: "walk" | "attack"; readonly dx: number; readonly dy: number;
@@ -152,7 +153,7 @@ function parseView(input: unknown): DungeonView | null {
     for(const raw of v.moveLearning){
       const m=obj(raw);
       if(!m||(m.role!=="hero"&&m.role!=="companion")||roles.has(m.role)||!Array.isArray(m.slots)||m.slots.length>4||
-       !m.slots.every(validMove)||new Set(m.slots.map(slot=>obj(slot)!.moveId)).size!==m.slots.length||
+       !m.slots.every(validMove)||m.slots.some(slot=>m.role==="companion"?typeof obj(slot)!.enabled!=="boolean":obj(slot)!.enabled!==undefined)||new Set(m.slots.map(slot=>obj(slot)!.moveId)).size!==m.slots.length||
        !int(m.pendingCount,0,412)||!int(m.deferredCount,0,412)||
        (m.offer!==undefined&&(!validMove(m.offer)||m.pendingCount===0||m.slots.some(slot=>obj(slot)!.moveId===obj(m.offer)!.moveId))))return null;
       roles.add(m.role);
