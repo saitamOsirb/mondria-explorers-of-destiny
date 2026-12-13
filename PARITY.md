@@ -148,3 +148,7 @@ Auditoría estática 2026-12-13. La investigación no se perdió: `tools/mystery
 5. Portar estados, velocidad, cargas, movimiento/terrenos, clima, generación/spawns/objetos y resto de reglas recuperadas. Eliminar Goja solamente tras equivalencia de las rutas migradas.
 
 Criterio: cada bloque conecta datos y código en server/src con la campaña real, compara con la referencia histórica y ROM, y cubre guardado/reanudación y mensajes repetidos. Mantener pruebas Go en server/test/unit e integration. Este registro es diagnóstico y plan, no una corrección de gameplay; no se han ejecutado aquí Go, PostgreSQL ni la ROM B24P.
+
+## Corte 21 — diagnóstico real de localización B24P
+
+El informe del usuario deja solo checkpoint 7 instalado y 3/4/5/6/8/9/10 incompletos. `mondria-gba-story-evidence.zip` (navigation-report y actor-scripts) corrobora nativeMapId=9 header=4096032, grupos 16–19 y seis rangos de búsqueda; mapa 10 header=4465688 contiene otros grupos. Se verifica la topología y se separa recuperación de mensajes del reconocimiento de un script completo, sin declarar ejecución alcanzable. El índice exige texto y argumentos coincidentes, conserva rechazo de ambigüedad. Falta medir cobertura con la ROM local; no se altera el guardado ni se instala traducción incompleta.

@@ -21,3 +21,8 @@ test("checkpoint atomicity rejects ambiguous or missing translations",()=>{
  assert.equal(bad.package,null);assert.equal(bad.ambiguous.length,3);
  assert.equal(localizeCheckpoint(pkg,3,new Map()).missing.length,3);
 });
+
+test("typographic differences do not require fuzzy matching",()=>{
+ assert.equal(referenceTextKey("We’re here. “Hello!”"),referenceTextKey("We're here. \"Hello!\""));
+ assert.notEqual(referenceTextKey("Hello there"),referenceTextKey("Hello here"));
+});

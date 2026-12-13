@@ -1,3 +1,8 @@
+## 2026-12-13 — Corregir mapa europeo de la primera mañana
+
+- La evidencia local sitúa formación, amanecer exterior, buzón y carta en mapa nativo 9, grupos 16–19, no mapa 10. Verifica punteros y techos de registros antes de recuperar mensajes alineados de cinco idiomas, aun cuando el decodificador de script completo no pueda certificar el tramo.
+- Índice de traducción acotado por checkpoint, sin coincidencia difusa ni sustituciones inventadas; conserva el interior ya reconocido. Informe compacto por escena y regresiones de punteros inválidos.
+
 ## 2026-12-13 — Revisiones locales independientes de la referencia GBA
 
 - El instalador de historia deja intacta la copia de pmd-red 69fd3c11 utilizada por las extracciones anteriores e instala ce5a84a en una carpeta identificada por SHA. Reutiliza una copia histórica solo si coincide y está limpia.

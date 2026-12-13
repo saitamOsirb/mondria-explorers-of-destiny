@@ -7,6 +7,7 @@ import {createHash} from "node:crypto";
 import {extractGroundNavigation} from "./ground-navigation-reader.mjs";
 import {postRescueProbe,POST_RESCUE_TARGETS} from "./probe-post-rescue-scenes.mjs";
 import {readEuropeanMessageBlock} from "./ground-localized-text-reader.mjs";
+import {earlyBaseBlocks} from "./ground-b24p-first-base-messages.mjs";
 const MD5="9837da1fdfe900c52f2109d9718d4e85";
 const LANGS=["es","de","fr","it"];
 const TAGS={"$n0":"{NAME_0}","$n1":"{NAME_1}","$n2":"{NAME_2}","$m0":"{POKEMON_0}","$t":"{TEAM_NAME}"};
@@ -14,7 +15,7 @@ export function referenceTextKey(text){
  if(typeof text!=="string")return null;
  const plain=text.replace(/\{(?:COLOR [A-Z_]+|RESET|CENTER_ALIGN)\}/g,"").replace(/\{WAIT_PRESS\}/g," ");
  if(/\{(?!NAME_[012]\}|POKEMON_0\}|TEAM_NAME\})/.test(plain))return null;
- return plain.normalize("NFC").replace(/\s+/gu," ").trim()||null;
+ return plain.normalize("NFC").replace(/[‘’]/g,"\u0027").replace(/[“”]/g,'"').replace(/\s+/gu," ").trim()||null;
 }
 export function projectNativeText(tokens){
  let result="";
@@ -101,16 +102,20 @@ async function main(){
  const folder=fileURLToPath(new URL("../../client/public/dungeon/story-local/",import.meta.url));
  const pkg=JSON.parse(await readFile(join(folder,"base.json"),"utf8"));
  if(pkg.version!==3||pkg.scene!=="first-base-morning"||pkg.choicePath!=="interactive"||pkg.timingVerified!==false)throw Error("Run gba:base:install-local first");
- const targets=POST_RESCUE_TARGETS.filter(t=>t.label!=="reunion");
- const probe=postRescueProbe(rom,extractGroundNavigation(rom),{selectedTargets:targets,scanReunion:false});
+ const nav=extractGroundNavigation(rom);
+ const early=earlyBaseBlocks(rom,nav);
+ // The old interior mapping already matched the dawn text in the owner run.
+ const targets=POST_RESCUE_TARGETS.filter(t=>t.label==="base-interior");
+ const probe=postRescueProbe(rom,nav,{selectedTargets:targets,scanReunion:false});
  const blocks=sceneBlocks(rom,probe);
- const audit={version:1,romMd5:MD5,method:"exact-text-and-placeholder-match",timingVerified:false,blocks:{exterior:blocks.exterior.length,interior:blocks.interior.length},languages:{}};
+ const audit={version:1,romMd5:MD5,method:"verified-B24P-early-base-pointers-exact-text-match",timingVerified:false,blocks:{exterior:Object.values(early.byStep).reduce((n,a)=>n+a.length,0),interior:blocks.interior.length},nativeExterior:9,scopes:early.diagnostics,languages:{}};
  await mkdir(folder,{recursive:true});
  for(const language of LANGS){
-  const indexes={exterior:buildExactTextIndex(blocks.exterior,language),interior:buildExactTextIndex(blocks.interior,language)};
+  const interior=buildExactTextIndex(blocks.interior,language);
   audit.languages[language]={};
   for(let step=3;step<=10;step++){
-   const result=localizeCheckpoint(pkg,step,indexes[step===7?"interior":"exterior"]);
+   const index=step===7?interior:buildExactTextIndex(early.byStep[step]??[],language);
+   const result=localizeCheckpoint(pkg,step,index);
    const path=join(folder,"base-"+language+"-"+step+".json");
    if(result.package){
     const tmp=path+".tmp";
