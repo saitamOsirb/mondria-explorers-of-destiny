@@ -1,3 +1,4 @@
+import {rescueDialogueVariant} from "./account-partner-talk.js";
 import {reunionMessageWindow,reunionClosingWindow} from "./account-reunion-timeline.js";
 import {REUNION_GROUPS,validateReunionPackage,reunionPages,type ReunionPage,type ReunionPackage} from "./account-reunion-pages.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
@@ -55,6 +56,7 @@ export interface AccountStoryView { update(step:number):void; dispose():void }
 /** Animated rescue scene renderer. */
 export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,language:string,onAdvance:(step:number,teamName?:string)=>boolean,volume:number,onBack:()=>void=()=>{},effectsVolume=.85):AccountStoryView{
  const doc=host.ownerDocument,win=doc.defaultView!,es=language==="es",pt=language==="pt-BR";
+ const variant=rescueDialogueVariant(save.partner);
  const t=(a:string,b:string,c:string)=>es?a:pt?c:b;
  ensureExplorersDialogStyle(doc);
  const section=doc.createElement("section");section.dataset.accountRescueStory="true";section.lang=language;
@@ -115,7 +117,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   if(pageIndex+1<pages.length){pageIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
-  const timeline=current===2&&pages.length?reunion?.timelines?.["0"]:undefined;
+  const timeline=current===2&&pages.length?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setReunionWindow(timeline,reunionClosingWindow(timeline),sceneAudio);return;}
   sendCheckpoint(name);
  }
@@ -132,7 +134,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const icons=(id:number)=>"/dungeon/awakening/portrait/"+id+".webp";
  function paintReunionPage(){
   const page=pages[pageIndex];if(!page)return;
-  const timeline=reunion?.timelines?.["0"];
+  const timeline=reunion?.timelines?.[String(variant)];
   if(timeline){const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
   const id=page.speaker==="hero"?save.hero:page.speaker==="guide"?save.partner:page.speaker==="butterfree"?12:10;
   speaker.textContent=page.speaker==="hero"?save.heroName:page.speaker==="guide"?save.partnerName:page.speaker==="butterfree"?"Butterfree":"Caterpie";
@@ -149,8 +151,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
    if(loadingPages)void loadReunion().then(pkg=>{
     if(!active||request!==pageRequest)return;
     reunion=pkg;loadingPages=false;
-    // Default variant only until the species-to-PARTNER_TALK_KIND mapping is certified.
-    pages=reunion?reunionPages(reunion,step,language,0,save):[];
+    pages=reunion?reunionPages(reunion,step,language,variant,save):[];
     if(pages.length)paintReunionPage();else controller?.setShot(data.shot.take);
     refreshAdvance();
    });

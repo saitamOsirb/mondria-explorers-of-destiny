@@ -10,7 +10,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
  music.loop=true;music.preload="auto";effect.preload="auto";
  const clamp=(n:number)=>Number.isFinite(n)?Math.min(1,Math.max(0,n)):0;
  music.volume=clamp(musicVolume);effect.volume=clamp(effectsVolume);
- type Lane={audio:HTMLAudioElement;id:number|null;version:number;failed:boolean;pending:boolean;channel:"music"|"effect";format:"webm"|"mp3"};
+ type Lane={audio:HTMLAudioElement;id:number|null;version:number;failed:boolean;pending:boolean;channel:"music"|"effect";format:"ogg"|"webm"|"mp3"};
  const bgm:Lane={audio:music,id:null,version:0,failed:false,pending:false,channel:"music",format:"webm"};
  const sfx:Lane={audio:effect,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};
  let active=true;
@@ -20,14 +20,15 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
   ++lane.version;lane.pending=false;lane.failed=false;lane.format=format;lane.id=id;
   const audio=lane.audio;
   audio.onerror=null;audio.pause();
-  if(format==="webm")audio.src=root+id+".webm";else audio.src=root+id+".mp3";
+  if(format==="ogg")audio.src="/dungeon/reunion-audio/"+id+".ogg";else audio.src=root+id+"."+format;
   const version=lane.version;
   audio.onerror=()=>{if(active&&lane.version===version)fallback(lane);};
   audio.load();
  }
  function fallback(lane:Lane){
   if(!active||lane.id===null||lane.audio.volume===0||lane.failed)return;
-  if(lane.format==="webm"){source(lane,lane.id,"mp3");play(lane);}
+  if(lane.format==="ogg"){source(lane,lane.id,"webm");play(lane);}
+  else if(lane.format==="webm"){source(lane,lane.id,"mp3");play(lane);}
   else{++lane.version;lane.pending=false;lane.failed=true;notify(lane,"missing");}
  }
  function play(lane:Lane){
@@ -64,12 +65,12 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
    if(!active||effect.volume===0||![450,457,470].includes(id))return;
    let lane=sceneLanes.get(id);
    if(!lane){const a=makeAudio();a.preload="auto";a.volume=effect.volume;lane={audio:a,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};sceneLanes.set(id,lane);}
-   source(lane,id,"webm");play(lane);
+   source(lane,id,"ogg");play(lane);
   },
   setStep(step:number){
    const wanted=accountStoryMusic(step);
    if(bgm.id!==wanted){
-    if(wanted===null)stop(bgm);else source(bgm,wanted,"webm");
+    if(wanted===null)stop(bgm);else source(bgm,wanted,wanted===103?"ogg":"webm");
    }
    resume();
   },

@@ -81,3 +81,7 @@ La reserva persistida puede reclamarse desde el refugio mientras la expedición 
 ## Corte 10 — derrota y reintento en Bosque Menudo
 
 `npm run gba:defeat:install-local` compila los 11 mensajes por variante de GS178 g2 desde la referencia fijada. El cliente productivo presenta la escena al recibir estado fainted de Tiny Woods (no en abandon ni revisit), y solo entonces solicita retry-expedition. El parser se ejecutó contra la fuente fijada en un aislamiento JS: 11 mensajes en ambas variantes. Las poses, salida y esperas son aproximadas; inglés usa variante 0, español y portugués conservan fallback. No es certificación ROM; build y prueba de flujo real pendientes.
+
+## Corte 11 — variantes y medios locales
+
+sTalkKindTable de src/main_loops.c confirma valores 1 (Squirtle/Totodile), 3 (Torchic/Chikorita) y 2 (resto). GS178 g2/g3 seleccionan caso 1 o default. Se conecta el selector a ambas vistas; salida de derrota después de confirmar el último texto, con extremos de links 10/13 corregidos. `npm run gba:reunion:install-media` instala recursos locales ya exportados en rutas consumidas por el cliente; no modifica el ROM ni incluye medios en Git. Movimiento, tiempos y expresiones siguen sin certificación audiovisual. Build y pruebas integrales pendientes.

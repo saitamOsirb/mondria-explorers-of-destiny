@@ -1,3 +1,9 @@
+## 2026-12-13 — Variantes nativas y recursos de reunión
+
+- Selección de diálogo según sTalkKindTable: Squirtle/Totodile usan caso 1; demás especies usan la rama por defecto de estas escenas.
+- La derrota espera la confirmación del último mensaje antes de mover los actores hacia los enlaces de salida y solicitar reintento.
+- Instalador local de audio Ogg/Opus y retratos WebP auditados; el reproductor utiliza Ogg con fallback a audio anterior.
+
 ## 2026-12-13 — Retorno tras derrota en Bosque Menudo
 
 - Se conecta una escena de derrota al flujo productivo de campaña antes de solicitar reintento al servidor Go, con retorno a partidas y control de teclado/mando.

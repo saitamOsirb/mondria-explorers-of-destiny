@@ -33,7 +33,7 @@ const point=(id:number,x:number,y:number,row:number,halfX=true,fromY?:number):Ac
  * These are representative poses, not an interpreter of the original scripts. */
 export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat",take:number,hero:number,partner:number):Shot|null{
  if(beat==="tiny-woods-defeat")return {map:"reunion",cx:216,cy:188,actors:[
-  ...(take===2?[{...point(hero,6,24,6,false),fromX:200},{...point(partner,9,24,6,false),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
+  ...(take===2?[{...point(hero,6,24,6,true),fromX:200},{...point(partner,9,24,6,true),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
  if(beat==="rescue-celebration")return {map:"reunion",cx:216,cy:188,actors:[
   point(hero,25,24,take===2?2:4,false),point(partner,29,24,take===2?6:4,false),
   ...(take===2?[]:[point(12,29,21,0,false),point(10,25,21,0,false)])]};
