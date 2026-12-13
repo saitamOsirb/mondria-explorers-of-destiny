@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combat"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/layout"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 )
 
@@ -74,6 +75,47 @@ func New() *Engine {
 			catalogs[key] = path
 		}
 	}
+	// Lazy loading preserves legacy campaigns when no ROM catalog is configured.
+	// Once read, the immutable native catalog pins the exact bytes for this engine.
+	var red *progression.Catalog
+	getRed := func() *progression.Catalog {
+		if red == nil {
+			path := catalogs["MONDRIA_PMD_SPECIES_JSON"]
+			if path == "" { panic(vm.NewTypeError("missing-red-catalog")) }
+			loaded, err := progression.Load(path)
+			if err != nil { panic(vm.NewGoError(err)) }
+			red = loaded
+		}
+		return red
+	}
+	vm.Set("nativeRedCatalogDigest", func() string { return getRed().Digest() })
+	vm.Set("nativeRedSpecies", func(id int, byDex bool) string {
+		p, err := getRed().Species(id, byDex)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(p)
+	})
+	vm.Set("nativeRedProgressAt", func(id, level int) string {
+		p, err := getRed().At(id, level)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(p)
+	})
+	vm.Set("nativeRedExpBounds", func(id, level int) string {
+		b, err := getRed().Bounds(id, level)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(b)
+	})
+	vm.Set("nativeRedAward", func(id int, raw string, gained int) string {
+		var p progression.Progress
+		if err := json.Unmarshal([]byte(raw), &p); err != nil { panic(vm.NewGoError(err)) }
+		next, err := getRed().Award(id, p, gained)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(next)
+	})
+	vm.Set("nativeRedEnemyExperience", func(base, level int, method string) int {
+		xp, err := progression.EnemyExperience(base, level, method)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return xp
+	})
 	vm.Set("process", object{"env": catalogs})
 	vm.Set("readCatalog", func(path string) string {
 		for _, allowed := range catalogs {
