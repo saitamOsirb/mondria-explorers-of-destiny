@@ -1,3 +1,9 @@
+## 2026-12-13 — Vista de misión de Monte Acero
+
+- El tablón y su miniatura utilizan la entrada original `MT_STEEL_ENTRY` (D03P01) en WebP, no el atlas de terrenos. Si falta el recurso se informa en lugar de mostrar un atlas.
+- Instalación selectiva local: `node tools/mystery-dungeon/repair-explorers-story-assets.mjs --mt-steel-preview`; conserva quiz, audio, atlas y partidas, registra la entrada en el manifiesto. El reparador general incorpora también el mapa final de Monte Acero.
+- La nueva misión muestra «Nuevo rescate disponible» en lugar del mensaje del rescate anterior. Prueba de regresión añadida; render y build local pendientes.
+
 ## 2026-12-13 — Buzón interactivo y primera salida de rescate
 
 - Tras la llegada de Pelipper, el checkpoint 10 requiere caminar al buzón y abrir la carta; el compañero muestra su recordatorio extraído de GS9 g19.
