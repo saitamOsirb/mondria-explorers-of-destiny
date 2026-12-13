@@ -1,0 +1,74 @@
+package expedition_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/expedition"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/test/unit/progression/fixture"
+)
+
+func TestOriginalMovesInCampaign(t *testing.T) {
+	raw:=fixture.Catalog()
+	species,err:=progression.Parse(raw)
+	if err!=nil{t.Fatal(err)}
+	m,ty,w:=fixture.Combat(species)
+	dir:=t.TempDir()
+	for key,data:=range map[string][]byte{"SPECIES":raw,"MOVES":m,"COMBAT_TYPES":ty,"COMBAT_WEIGHTS":w}{
+		path:=filepath.Join(dir,key+".json")
+		if err:=os.WriteFile(path,data,0600);err!=nil{t.Fatal(err)}
+		t.Setenv("MONDRIA_PMD_"+key+"_JSON",path)
+	}
+	t.Setenv("MONDRIA_PMD_MOVEMENT_JSON","")
+	save:=map[string]any{"id":uuid.NewString(),"hero":float64(1),"partner":float64(4),"story":float64(11),"teamName":"Test"}
+	engine:=expedition.New()
+	var run,first map[string]any
+	request:=func(kind,action string,turn map[string]any) map[string]any{
+		t.Helper()
+		params:=map[string]any{"kind":"expedition","version":1,"requestId":"moves-test","action":action}
+		if turn!=nil{params["turn"]=turn}
+		raw,err:=json.Marshal(params)
+		if err!=nil{t.Fatal(err)}
+		response,next,prior,_,err:=engine.Expedition(save,map[string]any{"kind":kind,"command":string(raw),"runId":run["runId"],"requestId":"moves-test"},run,first,nil)
+		if err!=nil||next==nil{t.Fatalf("expedition: %v %+v",err,response)}
+		run,first=next,prior
+		return response["event"].(map[string]any)
+	}
+	event:=request("expedition","state",nil)
+	if event["view"].(map[string]any)["originalMovesEnabled"]!=true{t.Fatal("original moves not projected")}
+	hero:=run["hero"].(map[string]any)
+	moves:=hero["moves"].([]any)
+	if len(moves)!=2||moves[0].(map[string]any)["name"]!="Tackle"||moves[0].(map[string]any)["pp"]!=float64(22){t.Fatalf("initial moves: %+v",moves)}
+	pilot:=run["redMovePilot"].(map[string]any)
+	if pilot["enemyMovesEnabled"]!=true||pilot["companionLearning"]==nil{t.Fatal("companion or enemy AI not initialized")}
+
+	run["floor"]=map[string]any{"dungeonId":"tiny-woods","number":1,"width":5,"height":5,
+		"rows":[]string{"#####","#...#","#...#","#..>#","#####"},
+		"rooms":[]map[string]any{{"id":0,"x":1,"y":1,"width":3,"height":3}},
+		"spawn":map[string]any{"x":1,"y":2},"stairs":map[string]any{"x":3,"y":3}}
+	hero["x"],hero["y"]=float64(1),float64(2)
+	run["storyCompanionPosition"]=map[string]any{"x":2,"y":1}
+	run["storyCompanionVitals"]=map[string]any{"hp":28,"maxHp":28}
+	run["enemies"]=[]map[string]any{{"id":"enemy","x":2,"y":2,"speciesId":16,"redPmdId":16,"redLevel":3,"hp":100,"maxHp":100,"attack":1,"defense":0,
+		"redMoves":[]map[string]any{{"moveId":154,"pp":22,"maxPp":22}}}}
+	run["groundItems"]=[]any{}
+	run["traps"]=[]any{}
+	turn:=map[string]any{"type":"move","slot":0,"dx":1,"dy":0,"expectedRevision":run["revision"]}
+	event=request("expedition","turn",turn)
+	if event["accepted"]!=true{t.Fatalf("original attack rejected: %+v",event)}
+	pp:=func()any{return run["hero"].(map[string]any)["moves"].([]any)[0].(map[string]any)["pp"]}
+	if pp()!=float64(21){t.Fatalf("incorrect PP %v",pp())}
+	if request("expedition","turn",turn)["accepted"]!=false||pp()!=float64(21){t.Fatal("duplicate command consumed PP")}
+	engine=expedition.New()
+	request("expedition","state",nil)
+	if pp()!=float64(21){t.Fatal("PP lost after restore")}
+	// Use a completed test snapshot to exercise the genuine next-expedition
+	// admission without spending an entire dungeon on a synthetic map.
+	run["status"]="cleared"
+	request("next-expedition","state",nil)
+	if run["dungeonId"]!="thunderwave-cave"||pp()!=float64(22)||run["redMovePilot"]==nil{t.Fatal("combat state not carried into next mission")}
+}
