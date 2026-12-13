@@ -1,3 +1,9 @@
+## 2026-12-13 — Retorno tras derrota en Bosque Menudo
+
+- Se conecta una escena de derrota al flujo productivo de campaña antes de solicitar reintento al servidor Go, con retorno a partidas y control de teclado/mando.
+- El compilador local recupera 11 mensajes por variante del GS178 g2 de la referencia fijada; no versiona diálogo original. El parser se comprobó contra el archivo de referencia.
+- El renderer reutiliza mapa y sprites existentes, con poses y salida aproximadas. Español y portugués usan diálogo provisional, pendiente de decodificación ROM.
+
 ## 2026-12-13 — Recuperación de recompensas reservadas
 
 - Se añade la transferencia autoritativa de bayas reservadas a la bolsa con control de capacidad, transacción y protección frente a duplicados.

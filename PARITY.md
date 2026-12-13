@@ -77,3 +77,7 @@ La transacción de campaña aplica las tres bayas B24P al inventario existente, 
 ## Corte 9 — recuperación de reserva
 
 La reserva persistida puede reclamarse desde el refugio mientras la expedición principal está cerrada y el equipo está formado. El servidor valida los IDs originales y capacidad antes de modificar bolsa y recibo en la misma transacción. UI provisional independiente de Kangaskhan; sin inventario general ni almacenamiento nativo. Pruebas pendientes.
+
+## Corte 10 — derrota y reintento en Bosque Menudo
+
+`npm run gba:defeat:install-local` compila los 11 mensajes por variante de GS178 g2 desde la referencia fijada. El cliente productivo presenta la escena al recibir estado fainted de Tiny Woods (no en abandon ni revisit), y solo entonces solicita retry-expedition. El parser se ejecutó contra la fuente fijada en un aislamiento JS: 11 mensajes en ambas variantes. Las poses, salida y esperas son aproximadas; inglés usa variante 0, español y portugués conservan fallback. No es certificación ROM; build y prueba de flujo real pendientes.

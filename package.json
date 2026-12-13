@@ -33,6 +33,7 @@
     "test:gba:awakening": "node --test client/test/awakening-timeline.test.mjs",
     "gba:awakening:cues": "node tools/mystery-dungeon/sync-awakening-cues.mjs",
     "gba:reunion:install-local": "node tools/mystery-dungeon/compile-reunion-runtime.mjs",
-    "test:gba:reunion-runtime": "node --test tools/mystery-dungeon/compile-reunion-runtime.test.mjs"
+    "test:gba:reunion-runtime": "node --test tools/mystery-dungeon/compile-reunion-runtime.test.mjs",
+    "gba:defeat:install-local": "node tools/mystery-dungeon/compile-defeat-runtime.mjs"
   }
 }

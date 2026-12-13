@@ -1,3 +1,4 @@
+import {mountAccountDefeat} from "./account-defeat-view.js";
 import { DungeonTownPresenceView } from "./town-presence-view.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import { GamepadMenuInput } from "../../../src/shared/browser/gamepad/gamepad-menu-input.js";
@@ -53,7 +54,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
  let disposed=false, socket:WebSocket|null=null, frame:HTMLIFrameElement|null=null, saves:Save[]=[], draftId:string|null=null, pending:{id:string;kind:string}|null=null, pendingIdentity:Record<string,unknown>|null=null;
  let expeditionFrame=false,selected:Save|null=null,lastView:DungeonView|null=null,renderGeneration=0,autoEnter=false;
  let campaignReplay=false,revisitStages:RevisitStage[]=[],returnToBoard=false;
- let storyView:AccountStoryView|null=null,refugeView:AccountRefugeView|null=null;
+ let storyView:AccountStoryView|null=null,refugeView:AccountRefugeView|null=null,defeatView:{dispose():void}|null=null;
  let town: DungeonTownPresenceView|null=null;
  const townKey=(event:KeyboardEvent)=>{if(town?.key(event))event.preventDefault();};
  function showTown(){
@@ -75,13 +76,13 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   const pad=activeGamepad(window);
   const modal=document.querySelector<HTMLDialogElement>("dialog[open]");
   // Cutscenes and the refuge already own their input, as do native choice dialogs.
-  const menu=document.hasFocus()&&!frame&&!storyView&&!refugeView&&!modal?root:null;
+  const menu=document.hasFocus()&&!frame&&!storyView&&!refugeView&&!defeatView&&!modal?root:null;
   gamepadMenu.sample(pad,menu,performance.now());
   return pad?null:DISCONNECTED_GAMEPAD_POLL_MS;
  });
  gamepadPolling.mount();
  const deletionText=(a:string,b:string,c:string)=>language==="es"?a:language==="pt-BR"?c:b;
- function disposeExpedition(){window.removeEventListener("keydown",townKey);town?.stop();town=null;expeditionFrame=false;++renderGeneration;storyView?.dispose();storyView=null;refugeView?.dispose();refugeView=null;}
+ function disposeExpedition(){window.removeEventListener("keydown",townKey);town?.stop();town=null;expeditionFrame=false;++renderGeneration;storyView?.dispose();storyView=null;defeatView?.dispose();defeatView=null;refugeView?.dispose();refugeView=null;}
  const button=(label:string,action:()=>void)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className="rpg-choice";b.onclick=action;return b;};
  const note=(message:string)=>{const p=document.createElement("p");p.setAttribute("role","status");p.textContent=message;p.className="explorers-rpg-window rpg-connection-note";p.style.cssText="max-width:640px;text-align:center";return p;};
  function clear(){disposeExpedition();frame=null;root.replaceChildren();root.style.padding="24px";}
@@ -179,6 +180,11 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   clear();root.style.padding="0";
   if(!selected||!lastView){menu();return;}
   if(campaignReplay&&lastView.status!=="active"){returnToBoard=true;root.append(note(tr("Volviendo al tablón…","Returning to the rescue board…","Voltando ao quadro de resgates…")));requestExpeditionState();return;}
+  if(!campaignReplay&&lastView.dungeonId==="tiny-woods"&&lastView.status==="fainted"){
+   setMenuMusic(false);
+   const runId=lastView.runId;
+   defeatView=mountAccountDefeat(root,selected,language,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>{if(!send("retry-expedition",{runId}))return false;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));return true;},()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));});return;
+  }
   if(lastView.status==="cleared"&&!storyComplete){
    setMenuMusic(false);
    root.append(note(tr("Regresando del rescate…","Returning from the rescue…","Voltando do resgate…")));

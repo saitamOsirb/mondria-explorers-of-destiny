@@ -31,7 +31,9 @@ export function fitAccountGroundCamera(viewWidth:number,viewHeight:number,dpr:nu
 const point=(id:number,x:number,y:number,row:number,halfX=true,fromY?:number):Actor=>({id,x:x*8+(halfX?4:0),y:y*8+4,row,...(fromY===undefined?{}:{fromY:fromY*8+4})});
 /** Source station coordinates: GS178 g3, GS9 g17/g18/g20, GS12 g2/g3.
  * These are representative poses, not an interpreter of the original scripts. */
-export function accountGroundShot(beat:IntroCinematicBeat,take:number,hero:number,partner:number):Shot|null{
+export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat",take:number,hero:number,partner:number):Shot|null{
+ if(beat==="tiny-woods-defeat")return {map:"reunion",cx:216,cy:188,actors:[
+  ...(take===2?[{...point(hero,6,24,6,false),fromX:200},{...point(partner,9,24,6,false),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
  if(beat==="rescue-celebration")return {map:"reunion",cx:216,cy:188,actors:[
   point(hero,25,24,take===2?2:4,false),point(partner,29,24,take===2?6:4,false),
   ...(take===2?[]:[point(12,29,21,0,false),point(10,25,21,0,false)])]};
@@ -56,7 +58,7 @@ export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
 export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
-export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat,save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
+export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
  const ctx=canvas.getContext("2d"),win=doc.defaultView!;
  canvas.width=WIDTH;canvas.height=HEIGHT;
  let active=true,generation=0,raf=0;
