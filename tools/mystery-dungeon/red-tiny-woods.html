@@ -310,7 +310,7 @@ function applyResult(action,result){
  const plan=combatPlan(action,result.events,before,allActors(),now);
  poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
  nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
- const narrative=formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const narrative=action.type==="learn-move"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
  const gained=view.hero.dungeonExperience-prev.dungeonExperience;
  if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
  if(view.hero.dungeonLevel>prev.dungeonLevel){
@@ -386,6 +386,29 @@ function update(){
  for(const [slot,move] of view.hero.moves.entries()){
   const b=button("",()=>menuAct({type:"move",slot,dx:facing[0],dy:facing[1]}),moveHost);b.dataset.commandKey="move:"+slot;b.disabled=!active||move.pp<=0;
   const name=document.createElement("span");name.textContent=moveLabel(move.name);const pp=document.createElement("span");pp.className="value";pp.textContent=move.pp+"/"+move.maxPp+" PP";b.append(name,pp);
+ }
+ // All choices come from the authenticated server projection. No local PP
+ // edits or client-generated learnsets; the same revision fence covers both actors.
+ if(campaign&&view.moveLearning){
+  for(const member of view.moveLearning){
+   if(member.role==="companion"){
+    const title=document.createElement("div");title.className="menu-empty";
+    title.textContent=selection.partnerName||tr("Compañero","Partner","Parceiro");moveHost.append(title);
+    for(const slot of member.slots){const row=document.createElement("div");row.className="menu-empty";row.textContent=moveLabel(slot.name)+" · "+slot.pp+"/"+slot.maxPp+" PP";moveHost.append(row);}
+   }
+   if(member.offer){
+    const offer=member.offer,who=member.role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):(selection.partnerName||tr("Compañero","Partner","Parceiro"));
+    const info=document.createElement("div");info.className="menu-empty";
+    info.textContent=who+" · "+tr("Aprender ","Learn ","Aprender ")+moveLabel(offer.name)+" ("+member.pendingCount+")";moveHost.append(info);
+    for(const [index,slot] of member.slots.entries()){
+     const choice=button(tr("Reemplazar ","Replace ","Substituir ")+moveLabel(slot.name),()=>menuAct({type:"learn-move",role:member.role,moveId:offer.moveId,replaceSlot:index}),moveHost);
+     choice.dataset.commandKey="learn:"+member.role+":"+index;choice.disabled=!active||!!view.encounter;
+    }
+    const decline=button(tr("No aprender","Do not learn","Não aprender"),()=>menuAct({type:"learn-move",role:member.role,moveId:offer.moveId,replaceSlot:-1}),moveHost);
+    decline.dataset.commandKey="learn:"+member.role+":decline";decline.disabled=!active||!!view.encounter;
+   }
+   if(member.deferredCount){const row=document.createElement("div");row.className="menu-empty";row.textContent=tr("Movimientos pendientes de soporte: ","Moves awaiting support: ","Golpes aguardando suporte: ")+member.deferredCount;moveHost.append(row);}
+  }
  }
  if(menu.open&&focusedKey){const target=focusableCommands().find(b=>b.dataset.commandKey===focusedKey);(target??focusableCommands()[0])?.focus({preventScroll:true});}
  el("debug").textContent=(campaign?"":tr("Prueba local · ","Local QA · ","Teste local · "))+(atlas.complete&&atlas.naturalWidth?"DTEF atlas":"terrain fallback")+(artMissing.size?" · Missing art: "+[...artMissing].join(", "):" · PMD world art ready");
