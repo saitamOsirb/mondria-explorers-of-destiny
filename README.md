@@ -31,7 +31,7 @@ Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa 
 
 ## Configuracion independiente de cliente y servidor
 
-Cada componente tiene su propio archivo, ignorado por Git:
+Cada componente tiene su propio archivo, ignorado por Git. Solo las plantillas dentro de client/ y server/ se versionan:
 
 ```powershell
 if (-not (Test-Path client/.env)) { Copy-Item client/.env.example client/.env }
@@ -59,7 +59,7 @@ GOOGLE_CLIENT_ID=TU_ID.apps.googleusercontent.com
 
 No hace falta client secret. Conserva los origenes JavaScript autorizados en Google Cloud: `http://localhost:4001` y `http://localhost:5173` para Vite. Ejecuta `npm start` (no start:fast) al cambiar el ID y abre `http://localhost:4001/`. Si los dos IDs estan vacios, el login local sigue funcionando. Si no coinciden, el lanzador informa del error sin imprimir los valores.
 
-Para migrar una configuracion anterior, copia los valores de OAuth del .env raiz a sus archivos respectivos sin sobrescribir archivos existentes. El lanzador conserva un fallback temporal de OAuth desde la raiz solo para componentes sin archivo propio; no carga secretos ni otros valores desde la raiz. Cuando ambos archivos esten configurados, deja de usar el archivo raiz para el juego. Para Vite directo usa client/.env; para Go directo usa server/.env y configura un DSN valido. Las variables de proceso prevalecen sobre los archivos; .env.local prevalece sobre .env, y Vite admite sus overrides de modo de produccion.
+No existe un archivo .env ni una plantilla .env.example en la raiz del repositorio. El lanzador no lee configuracion desde la raiz. Si tienes archivos antiguos en tu copia local, traslada cada variable a su componente sin sobrescribir valores existentes, valida el arranque y archiva los archivos antiguos fuera del repositorio. Git no puede retirar archivos locales ignorados. Para Vite directo usa client/.env; para Go directo usa server/.env y configura un DSN valido. Las variables de proceso prevalecen sobre los archivos; .env.local prevalece sobre .env, y Vite admite sus overrides de modo de produccion.
 
 ## Despliegue y pruebas
 
