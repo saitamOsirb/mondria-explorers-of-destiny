@@ -9,3 +9,5 @@ Para solicitudes como instalar desde cero, levantar el juego, configurar Postgre
 El entorno local predeterminado es Windows PowerShell con PostgreSQL nativo ya instalado. No introduzcas Docker como requisito. Consulta las versiones y variables reales del repositorio, conserva los datos existentes y no solicites contraseñas por chat. Mondria Games y Google son integraciones opcionales. No declares el arranque verificado sin resultados reales.
 
 Usa `npm start` como arranque local predeterminado. La base existente es `mondria_explorers` en PostgreSQL; conserva sus datos y revisa respaldo y permisos antes de aplicar migraciones. No crees una base duplicada si la original existe.
+
+La configuracion se separa en `client/.env` (solo valores publicos VITE_*) y `server/.env` (backend y PostgreSQL). Conserva las plantillas por componente, no publiques secretos y verifica que los IDs OAuth coincidan. El .env raiz es solo compatibilidad temporal.
