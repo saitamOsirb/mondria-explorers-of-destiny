@@ -28,6 +28,8 @@ const BASE=`
 [data-account-lobby] .account-team .mondria-dungeon__companion{margin:0;min-height:96px}
 [data-account-lobby] .account-team .mondria-dungeon__companion-art{image-rendering:pixelated;object-fit:contain;border:2px solid #cba95f;border-radius:8px;background:#173448;width:72px;height:72px;flex:0 0 72px}
 [data-account-lobby] .account-team small{color:#e5ddff;overflow-wrap:anywhere}
+[data-account-lobby] .account-mechanics-profile{margin:0;padding:8px 10px;border-radius:6px;border:1px solid #789487;background:#173e42;color:#d1e6dc;font-size:12px;line-height:1.4}
+[data-account-lobby] .account-mechanics-profile[data-mechanics-profile="legacy"]{border-color:#cba66a;background:#40301d;color:#ffe4ad}
 [data-account-lobby] .account-team .account-reward{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin:0;padding:8px 10px;color:#392716;background:#f6e4b6;border:1px solid #b28b51;border-radius:6px;font-size:13px;font-weight:700;line-height:1.35;text-shadow:none;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 [data-account-lobby] .account-reward-title{display:block;min-width:0;font-weight:800}
 [data-account-lobby] .account-reward-items{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:0}
@@ -148,6 +150,14 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   for(const member of [{id:o.selected.hero,name:o.selected.heroName,role:t("PROTAGONISTA","HERO","PROTAGONISTA")},{id:o.selected.partner,name:o.selected.partnerName,role:t("COMPAÑERO","PARTNER","PARCEIRO")}]){
    const card=make("div","mondria-dungeon__companion"),info=make("div","mondria-dungeon__companion-info");info.append(make("span","",member.role),make("strong","",member.name),make("small","",CAMPAIGN_SPECIES[member.id]??String(member.id)));card.append(portrait(member.id,"mondria-dungeon__companion-art"),info);team.append(card);
   }
+  // The server projects species thresholds only for the original progression
+  // profile. Do not imply that loading catalogs migrated an existing save.
+  const originalProgress=v.hero.expLevelStart!==undefined;
+  const profile=make("p","account-mechanics-profile",originalProgress?
+   t("Progresión GBA activa · combate aún en migración","GBA progression active · combat still migrating","Progressão GBA ativa · combate em migração"):
+   t("Partida con reglas anteriores · progresión GBA y combate del compañero no activados","Legacy save · GBA progression and partner combat are not active","Partida legada · progressão GBA e combate do parceiro não ativos"));
+  profile.dataset.mechanicsProfile=originalProgress?"gba-progression":"legacy";
+  team.append(profile);
   if(o.selected.thunderwaveReward){
    const reward=o.selected.thunderwaveReward,summary=make("div","account-reward"),items=make("div","account-reward-items");
    summary.append(make("strong","account-reward-title",t("Recompensa de Magnemite registrada:","Magnemite reward recorded:","Recompensa de Magnemite registrada:")));
