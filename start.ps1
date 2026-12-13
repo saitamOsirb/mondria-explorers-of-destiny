@@ -55,28 +55,38 @@ try {
 
     if (-not $env:EXPLORERS_ADDR) { $env:EXPLORERS_ADDR = '127.0.0.1:4001' }
     if (-not $env:EXPLORERS_WEB_DIR) { $env:EXPLORERS_WEB_DIR = 'client/dist' }
-    # Read only the public OAuth client ID; never execute the config as code.
+    # Explicit process setting wins, then root .env.local, then root .env.
+    # Read only the public OAuth ID; never execute the env file as code.
+    $googleSource = 'process environment'
     if (-not $env:GOOGLE_CLIENT_ID) {
-        $googleConfig = Join-Path $PSScriptRoot '.env.local'
-        if (Test-Path -LiteralPath $googleConfig) {
+        foreach ($configName in @('.env.local', '.env')) {
+            $googleConfig = Join-Path $PSScriptRoot $configName
+            if (-not (Test-Path -LiteralPath $googleConfig -PathType Leaf)) { continue }
+            $ids = @{}
             foreach ($line in (Get-Content -LiteralPath $googleConfig -Encoding UTF8)) {
-                if ($line -match '^\s*GOOGLE_CLIENT_ID\s*=\s*(.*?)\s*$') {
-                    $env:GOOGLE_CLIENT_ID = $Matches[1].Trim().Trim('"').Trim("'")
-                    break
+                if ($line -match '^\s*(GOOGLE_CLIENT_ID|VITE_GOOGLE_CLIENT_ID)\s*=\s*(.*?)\s*$') {
+                    $ids[$Matches[1]] = $Matches[2].Trim().Trim('"').Trim("'")
                 }
+            }
+            $id = $ids['GOOGLE_CLIENT_ID']
+            if (-not $id) { $id = $ids['VITE_GOOGLE_CLIENT_ID'] }
+            if ($id) {
+                $env:GOOGLE_CLIENT_ID = $id
+                $googleSource = $configName
+                break
             }
         }
     }
     if ($env:GOOGLE_CLIENT_ID) {
         $env:GOOGLE_CLIENT_ID = $env:GOOGLE_CLIENT_ID.Trim()
         if ($env:GOOGLE_CLIENT_ID -notmatch '^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$') {
-            throw 'Invalid GOOGLE_CLIENT_ID. Use the Google OAuth Web Client ID in .env.local.'
+            throw 'Invalid GOOGLE_CLIENT_ID. Use the Google OAuth Web Client ID in .env or .env.local.'
         }
         $env:VITE_GOOGLE_CLIENT_ID = $env:GOOGLE_CLIENT_ID
-        Write-Host 'Google sign-in: configured. Use npm start after changing the ID.' -ForegroundColor Cyan
+        Write-Host "Google sign-in: configured from $googleSource. Use npm start after changing the ID." -ForegroundColor Cyan
     } else {
         Remove-Item Env:VITE_GOOGLE_CLIENT_ID -ErrorAction SilentlyContinue
-        Write-Host 'Google sign-in: disabled. Set GOOGLE_CLIENT_ID in root .env.local to enable it.' -ForegroundColor Yellow
+        Write-Host 'Google sign-in: disabled. Set GOOGLE_CLIENT_ID in root .env to enable it.' -ForegroundColor Yellow
     }
 
     if (-not $SkipBuild) {
@@ -108,7 +118,11 @@ try {
 
     Write-Host "Starting Explorers at $env:EXPLORERS_ADDR (Ctrl+C to stop)." -ForegroundColor Green
     if ($env:EXPLORERS_ADDR -eq '127.0.0.1:4001') {
-        Write-Host 'Game: http://127.0.0.1:4001/'
+        if ($env:GOOGLE_CLIENT_ID) {
+            Write-Host 'Game: http://localhost:4001/'
+        } else {
+            Write-Host 'Game: http://127.0.0.1:4001/'
+        }
         Write-Host 'Health: http://127.0.0.1:4001/health'
     }
     Invoke-Checked $go.Source @('run','./server')
