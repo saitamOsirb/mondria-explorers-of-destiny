@@ -16,7 +16,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
  let active=true;
  const sceneLanes=new Map<number,Lane>();
  function notify(lane:Lane,kind:AudioStatus["kind"]){if(active&&lane.id!==null)report({kind,id:lane.id,channel:lane.channel});}
- function source(lane:Lane,id:number,format:"webm"|"mp3"){
+ function source(lane:Lane,id:number,format:Lane["format"]){
   ++lane.version;lane.pending=false;lane.failed=false;lane.format=format;lane.id=id;
   const audio=lane.audio;
   audio.onerror=null;audio.pause();
@@ -51,7 +51,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
  function retry(){
   if(!active||bgm.id===null)return;
   // A user gesture can recover both autoplay rejection and a repaired local file.
-  if(bgm.failed)source(bgm,bgm.id,"webm");
+  if(bgm.failed)source(bgm,bgm.id,bgm.id===103?"ogg":"webm");
   resume();
  }
  function stop(lane:Lane){

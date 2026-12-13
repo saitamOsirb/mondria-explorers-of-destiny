@@ -85,3 +85,7 @@ La reserva persistida puede reclamarse desde el refugio mientras la expedición 
 ## Corte 11 — variantes y medios locales
 
 sTalkKindTable de src/main_loops.c confirma valores 1 (Squirtle/Totodile), 3 (Torchic/Chikorita) y 2 (resto). GS178 g2/g3 seleccionan caso 1 o default. Se conecta el selector a ambas vistas; salida de derrota después de confirmar el último texto, con extremos de links 10/13 corregidos. `npm run gba:reunion:install-media` instala recursos locales ya exportados en rutas consumidas por el cliente; no modifica el ROM ni incluye medios en Git. Movimiento, tiempos y expresiones siguen sin certificación audiovisual. Build y pruebas integrales pendientes.
+
+## Corte 12 — primera base y mañana
+
+Compilación local `npm run gba:base:install-local` sobre la referencia fijada. Checkpoints existentes 3–10, variantes nativas 1/2/3, diálogos del camino de aceptación. Verificación del parser en aislamiento JS contra ambos encabezados de referencia: {"1":{"3":19,"4":5,"5":2,"6":3,"7":1,"8":29,"9":2,"10":11},"2":{"3":19,"4":5,"5":2,"6":3,"7":1,"8":29,"9":2,"10":11},"3":{"3":19,"4":5,"5":2,"6":3,"7":1,"8":29,"9":2,"10":11}}. No se modifica el progreso persistido, ni se incluye texto original en Git. Presentación inglesa con poses existentes; esperas extraídas como metadatos, no ejecutadas en este corte. Las decisiones negativas, traducciones B24P, acciones de buzón, animaciones y certificación audiovisual siguen pendientes. Compilación de cliente no ejecutada.

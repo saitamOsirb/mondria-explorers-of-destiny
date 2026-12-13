@@ -1,3 +1,4 @@
+import {validateBasePackage,basePages,type BasePage} from "./account-base-pages.js";
 import {rescueDialogueVariant} from "./account-partner-talk.js";
 import {reunionMessageWindow,reunionClosingWindow} from "./account-reunion-timeline.js";
 import {REUNION_GROUPS,validateReunionPackage,reunionPages,type ReunionPage,type ReunionPackage} from "./account-reunion-pages.js";
@@ -94,10 +95,11 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  controls.append(counter,back,retry,next,unlock,audioHint);panel.append(speaker,row,teamName,detail,controls);section.append(style,surface,panel);host.replaceChildren(section);
  let active=true,current=-1,beat:string|null=null,controller:AccountGroundController|null=null,raf=0,pressed=false;
  let sceneGeneration=0;
- let reunion:ReunionPackage|null=null, pages:ReunionPage[]=[], pageIndex=0, loadingPages=false;
+ let reunion:ReunionPackage|null=null, pages:(ReunionPage|BasePage)[]=[], pageIndex=0, loadingPages=false;
  let pageRequest=0,groundReady=false,closing=false,sending=false,closingDone=false;
  const sceneAudio=(id:number)=>audio.sceneCue(id);
  const refreshAdvance=()=>{next.disabled=loadingPages||!groundReady||closing||sending;};
+ const loadBase=()=>fetch("/dungeon/story-local/base.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Local base package unavailable");return r.json();}).then(validateBasePackage).catch(()=>null);
  const loadReunion=()=>fetch('/dungeon/reunion-local/pages.json',{cache:'no-cache',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('Local reunion package unavailable');return r.json();}).then(validateReunionPackage).catch(()=>null);
  const audio=createAccountStoryAudio(volume,effectsVolume,status=>{
   if(!active)return;
@@ -134,21 +136,28 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const icons=(id:number)=>"/dungeon/awakening/portrait/"+id+".webp";
  function paintReunionPage(){
   const page=pages[pageIndex];if(!page)return;
-  const timeline=reunion?.timelines?.[String(variant)];
+  const timeline=current<3?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline){const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
-  const id=page.speaker==="hero"?save.hero:page.speaker==="guide"?save.partner:page.speaker==="butterfree"?12:10;
-  speaker.textContent=page.speaker==="hero"?save.heroName:page.speaker==="guide"?save.partnerName:page.speaker==="butterfree"?"Butterfree":"Caterpie";
-  line.style.whiteSpace="pre-line";line.textContent=page.text;portraitFrame.hidden=false;
+  if(current>=3){controller?.setShot(page.take);teamName.hidden=current!==4||Boolean(save.teamName)||pageIndex!==pages.length-1;}
+  const id=page.speaker==="hero"?save.hero:page.speaker==="guide"?save.partner:page.speaker==="butterfree"?12:page.speaker==="caterpie"?10:page.speaker==="pelipper"?279:null;
+  speaker.textContent=page.speaker==="hero"?save.heroName:page.speaker==="guide"?save.partnerName:page.speaker==="butterfree"?"Butterfree":page.speaker==="caterpie"?"Caterpie":page.speaker==="pelipper"?"Pelipper":page.speaker==="magnemite"?"Magnemite":"";
+  line.style.whiteSpace="pre-line";line.textContent=page.text;portraitFrame.hidden=id===null;
   const emotion=page.expressionRaw===0?"Normal":page.expressionRaw===1?"Happy":page.expressionRaw===4?"Worried":null;
   delete portrait.dataset.fallback;
-  if(emotion){portrait.dataset.fallback=icons(id);portrait.src="/dungeon/reunion-portraits/"+id+"-"+emotion+".webp";}else portrait.src=icons(id);
-  counter.textContent=t("Reunión","Reunion","Reunião")+" · "+(pageIndex+1)+"/"+pages.length;
+  if(id===null)portrait.removeAttribute("src");else if(emotion){portrait.dataset.fallback=icons(id);portrait.src="/dungeon/reunion-portraits/"+id+"-"+emotion+".webp";}else portrait.src=icons(id);
+  counter.textContent=(current<3?t("Reunión","Reunion","Reunião"):t("Refugio","Base","Base"))+" · "+(pageIndex+1)+"/"+pages.length;
  }
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
-   const request=++pageRequest;pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language);
-   if(loadingPages)void loadReunion().then(pkg=>{
+   const request=++pageRequest;pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&language==="en";
+   if(loadingPages&&step>=3)void loadBase().then(pkg=>{
+    if(!active||request!==pageRequest)return;
+    loadingPages=false;pages=pkg?basePages(pkg,step,save):[];
+    if(pages.length)paintReunionPage();else{teamName.hidden=step!==4||Boolean(save.teamName);controller?.setShot(data.shot.take);}
+    refreshAdvance();
+   });
+   else if(loadingPages)void loadReunion().then(pkg=>{
     if(!active||request!==pageRequest)return;
     reunion=pkg;loadingPages=false;
     pages=reunion?reunionPages(reunion,step,language,variant,save):[];
@@ -156,7 +165,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
     refreshAdvance();
    });
    const changed=current!==step,musicChanged=accountStoryMusic(current)!==accountStoryMusic(step);current=step;next.disabled=true;retry.hidden=true;detail.hidden=true;
-   teamName.hidden=step!==4||Boolean(save.teamName);teamName.disabled=false;teamName.setCustomValidity("");if(!teamName.hidden&&changed)teamName.value="";
+   teamName.hidden=loadingPages||step!==4||Boolean(save.teamName);teamName.disabled=false;teamName.setCustomValidity("");if(changed)teamName.value="";
    if(data.rest)section.dataset.rest=data.rest;else delete section.dataset.rest;
    if(beat!==data.beat){
     const generation=++sceneGeneration;

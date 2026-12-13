@@ -35,6 +35,7 @@
     "gba:reunion:install-local": "node tools/mystery-dungeon/compile-reunion-runtime.mjs",
     "test:gba:reunion-runtime": "node --test tools/mystery-dungeon/compile-reunion-runtime.test.mjs",
     "gba:defeat:install-local": "node tools/mystery-dungeon/compile-defeat-runtime.mjs",
-    "gba:reunion:install-media": "node tools/mystery-dungeon/install-reunion-media.mjs"
+    "gba:reunion:install-media": "node tools/mystery-dungeon/install-reunion-media.mjs",
+    "gba:base:install-local": "node tools/mystery-dungeon/compile-base-runtime.mjs"
   }
 }

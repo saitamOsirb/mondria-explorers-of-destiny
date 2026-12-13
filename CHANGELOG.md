@@ -1,3 +1,10 @@
+## 2026-12-13 — Diálogos locales de llegada a la base y primera misión
+
+- Compilador de las escenas GS9 g17/g18/g20 y GS12 g3, con tres variantes de compañero y proyección de retratos/esperas.
+- Integración en los checkpoints 3–10 de la campaña, sin modificar esquema ni reiniciar partidas; nombre de equipo al final de su secuencia.
+- Ruta positiva de las decisiones, texto inglés local; elecciones negativas, localización ROM y tiempos nativos todavía pendientes.
+- Corrección del tipo de formato Ogg en el reproductor de audio.
+
 ## 2026-12-13 — Variantes nativas y recursos de reunión
 
 - Selección de diálogo según sTalkKindTable: Squirtle/Totodile usan caso 1; demás especies usan la rama por defecto de estas escenas.
