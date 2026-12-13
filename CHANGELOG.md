@@ -1,3 +1,8 @@
+## 2026-12-13 — Catálogo local completo de retratos WebP
+
+- Instalador independiente de todos los retratos PMDO de 40×40, especies, variantes y expresiones, con WebP lossless y auditoría de tamaño/hash. Conserva originales y paquete de despertar; los recursos importados permanecen fuera de Git.
+- El refugio consume el nuevo catálogo con fallback a retratos anteriores. Se añaden pruebas de descubrimiento, dimensiones y preservación ante fallos; ejecución local y comprobación visual pendientes.
+
 ## Cueva Onda Trueno — derrota y reintento
 
 - Recuperar amanecer de derrota y llegada de reintento desde los scripts de referencia.

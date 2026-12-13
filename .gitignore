@@ -32,3 +32,6 @@ __pycache__/
 /client/public/dungeon/reunion-local/
 
 /client/public/dungeon/story-local/
+
+/client/public/dungeon/portraits/
+/client/public/dungeon/.portrait-stage-*/

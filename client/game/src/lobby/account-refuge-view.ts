@@ -132,8 +132,9 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   if(species===null||!Number.isSafeInteger(species)||species<1)return;
   const img=doc.createElement("img");img.className="rpg-portrait";img.alt="";img.decoding="async";
   img.onload=()=>{if(img.parentNode===portraitFrame&&img.naturalWidth>0&&img.naturalHeight>0)portraitFrame.hidden=false;};
-  img.onerror=()=>{if(img.parentNode===portraitFrame){portraitFrame.hidden=true;img.remove();}};
-  portraitFrame.append(img);img.src=ROOT+"portrait/"+species+".webp";
+  const legacy=ROOT+"portrait/"+species+".webp";let triedLegacy=false;
+  img.onerror=()=>{if(img.parentNode!==portraitFrame)return;if(!triedLegacy){triedLegacy=true;img.src=legacy;return;}portraitFrame.hidden=true;img.remove();};
+  portraitFrame.append(img);img.src="/dungeon/portraits/"+String(species).padStart(4,"0")+"/Normal.webp";
  }
  function showPartner(text:string,ask=false){show(save.partnerName,text,ask,save.partner);}
  function show(heading:string,text:string,ask=false,species:number|null=null){claim.hidden=true;keys.clear();title.textContent=heading;message.textContent=text;setPortrait(species);name.hidden=!ask;confirm.hidden=!ask;name.disabled=false;confirm.disabled=false;name.value="";dialog.hidden=false;refresh();(ask?name:close).focus({preventScroll:true});}

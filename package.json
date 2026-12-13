@@ -42,6 +42,8 @@
     "test:gba:base-localization": "node --test tools/mystery-dungeon/localize-base-runtime.test.mjs",
     "gba:mt-steel:publish-audio": "node tools/mystery-dungeon/publish-mt-steel-audio.mjs",
     "gba:catalogs:install": "node tools/mystery-dungeon/install-red-catalogs.mjs",
-    "gba:story:install": "node tools/mystery-dungeon/install-account-story.mjs"
+    "gba:story:install": "node tools/mystery-dungeon/install-account-story.mjs",
+    "dungeon:portraits:install": "node tools/mystery-dungeon/install-portrait-catalog.mjs",
+    "test:dungeon:portraits": "node --test tools/mystery-dungeon/install-portrait-catalog.test.mjs"
   }
 }
