@@ -164,6 +164,15 @@ func New() *Engine {
 		if err != nil { panic(vm.NewGoError(err)) }
 		return encodeJSON(object{"accepted":accepted,"state":next})
 	})
+	vm.Set("nativeRedSetAIEnabled", func(raw, disabledRaw string, id int, enabled bool) string {
+		var slots []combatdata.Slot
+		var disabled []int
+		if err := json.Unmarshal([]byte(raw), &slots); err != nil { panic(vm.NewGoError(err)) }
+		if err := json.Unmarshal([]byte(disabledRaw), &disabled); err != nil { panic(vm.NewGoError(err)) }
+		next, accepted, err := combatdata.SetAIEnabled(slots, disabled, id, enabled)
+		if err != nil { panic(vm.NewGoError(err)) }
+		return encodeJSON(object{"accepted":accepted,"disabled":next})
+	})
 	vm.Set("process", object{"env": catalogs})
 	vm.Set("readCatalog", func(path string) string {
 		for _, allowed := range catalogs {
