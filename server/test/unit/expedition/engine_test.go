@@ -8,6 +8,7 @@ import (
 )
 
 func TestExpedition(t *testing.T) {
+	t.Setenv("MONDRIA_PMD_SPECIES_JSON", "")
 	save := map[string]any{"id": uuid.NewString(), "hero": float64(7), "partner": float64(255)}
 	runtime := expedition.New()
 	var run map[string]any
