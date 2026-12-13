@@ -52,6 +52,10 @@ func validExpeditionTurn(turn object) bool {
 		return len(turn) == 3 && (item == "ration" || item == "healing-herb" || item == "pp-tonic" || item == "oran-berry" || item == "pecha-berry" || item == "rawst-berry")
 	case "walk", "attack":
 		return len(turn) == 4 && validExpeditionDirection(turn)
+	case "learn-move":
+		role := protocol.Str(turn, "role")
+		return len(turn) == 5 && (role == "hero" || role == "companion") &&
+			integerInRange(turn["moveId"], 1, 412) && integerInRange(turn["replaceSlot"], -1, 3)
 	case "move":
 		return len(turn) == 5 && integerInRange(turn["slot"], 0, 3) && validExpeditionDirection(turn)
 	}
