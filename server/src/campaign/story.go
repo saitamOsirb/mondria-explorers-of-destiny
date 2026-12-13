@@ -11,7 +11,7 @@ func story(ctx context.Context, tx pgx.Tx, save, run, cmd object) (object, error
 	hero, _ := run["hero"].(object)
 	kind := protocol.Str(cmd, "kind")
 	cave := kind == "thunderwave-story"
-	if run["status"] != "cleared" || hero["individualId"] != save["id"] || cave && (run["dungeonId"] != "thunderwave-cave" || save["story"] != float64(11)) || !cave && run["dungeonId"] != "tiny-woods" {
+	if (kind != "rescue-story" && kind != "thunderwave-story" && kind != "name-team") || run["status"] != "cleared" || hero["individualId"] != save["id"] || cave && (run["dungeonId"] != "thunderwave-cave" || save["story"] != float64(11)) || !cave && run["dungeonId"] != "tiny-woods" {
 		return protocol.Failure("STORY_LOCKED"), nil
 	}
 	step := int(save["story"].(float64))
@@ -36,7 +36,8 @@ func story(ctx context.Context, tx pgx.Tx, save, run, cmd object) (object, error
 		response["teamName"] = name
 		_, err = tx.Exec(ctx, "UPDATE"+persistence.CampaignTable+"SET team_name=$2,post_rescue_step=$3 WHERE id=$1", save["id"], name, step)
 	} else {
-		if expected, ok := cmd["expectedStep"]; ok && expected == float64(step) && step < limit {
+		// Naming is a mandatory checkpoint. A generic advance must not bypass it.
+		if expected, ok := cmd["expectedStep"]; ok && expected == float64(step) && step < limit && (cave || step != 4 || save["teamName"] != nil) {
 			step++
 		}
 		reward := save["thunderwaveReward"]
