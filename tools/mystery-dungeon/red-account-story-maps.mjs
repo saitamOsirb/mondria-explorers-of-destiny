@@ -27,7 +27,19 @@ export async function exportAccountStoryMaps(reference,putImage){
    await putImage("story-base/"+species+"-"+kind+".webp",encodeGroundPng(rendered.width,rendered.height,rendered.rgba));
   }catch(error){missing.push({id:map.id,message:String(error?.message??error)});}
  }
- for(const [id,name] of [["THUNDERWAVE_CAVE_ENTRY","thunderwave-entry"],["THUNDERWAVE_CAVE_END","thunderwave-end"]]){
+ missing.push(...await exportAccountDestinationMaps(reference,putImage));
+ return missing;
+}
+export const ACCOUNT_DESTINATION_MAPS=[
+ ["THUNDERWAVE_CAVE_ENTRY","thunderwave-entry"],
+ ["THUNDERWAVE_CAVE_END","thunderwave-end"],
+ ["MT_STEEL_ENTRY","mt-steel-entry"],
+ ["MT_STEEL_END","mt-steel-end"]
+];
+export async function exportAccountDestinationMaps(reference,putImage,entries=ACCOUNT_DESTINATION_MAPS){
+ const catalog=JSON.parse(await readFile(new URL("./red-ground-map-catalog.json",import.meta.url),"utf8"));
+ const root=join(reference,"data","map_bg"),missing=[];
+ for(const [id,name] of entries){
   try{
    const map=catalog.maps.find(entry=>entry.id===id);
    if(!map)throw Error("Missing original map catalog entry "+id);
