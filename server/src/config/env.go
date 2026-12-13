@@ -18,6 +18,11 @@ var serverEnvKeys = map[string]bool{
 	"EXPLORERS_WEB_DIR": true,
 	"MONDRIA_PUBLIC_ORIGINS": true,
 	"MONDRIA_PLATFORM_INTERNAL_URL": true,
+	"MONDRIA_PMD_SPECIES_JSON": true,
+	"MONDRIA_PMD_MOVES_JSON": true,
+	"MONDRIA_PMD_MOVEMENT_JSON": true,
+	"MONDRIA_PMD_COMBAT_TYPES_JSON": true,
+	"MONDRIA_PMD_COMBAT_WEIGHTS_JSON": true,
 }
 
 func readServerEnv(path string) (map[string]string, error) {

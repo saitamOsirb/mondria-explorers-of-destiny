@@ -18,6 +18,19 @@ func Run() {
 	if err := config.Load("server"); err != nil {
 		log.Fatal(err)
 	}
+	// Explicitly report which source data are configured; a configured file
+	// is not evidence that the corresponding mechanic has native parity.
+	for _, key := range []string{"MONDRIA_PMD_SPECIES_JSON", "MONDRIA_PMD_MOVES_JSON", "MONDRIA_PMD_MOVEMENT_JSON", "MONDRIA_PMD_COMBAT_TYPES_JSON", "MONDRIA_PMD_COMBAT_WEIGHTS_JSON"} {
+		if path := os.Getenv(key); path != "" {
+			info, err := os.Stat(path)
+			if err != nil || !info.Mode().IsRegular() {
+				log.Fatalf("GBA catalog %s: configured file is unavailable", key)
+			}
+			log.Printf("GBA catalog %s: configured", key)
+		} else {
+			log.Printf("GBA catalog %s: not configured", key)
+		}
+	}
 	mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
 	ctx := context.Background()
 	var endpoint *url.URL

@@ -50,3 +50,19 @@ func TestServerEnvMissingFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestOriginalCatalogEnv(t *testing.T) {
+	dir := t.TempDir()
+	keys := []string{"MONDRIA_PMD_SPECIES_JSON", "MONDRIA_PMD_MOVES_JSON", "MONDRIA_PMD_MOVEMENT_JSON", "MONDRIA_PMD_COMBAT_TYPES_JSON", "MONDRIA_PMD_COMBAT_WEIGHTS_JSON"}
+	var content string
+	for _, key := range keys {
+		t.Setenv(key, "")
+		if err := os.Unsetenv(key); err != nil { t.Fatal(err) }
+		content += key + "=local/" + key + ".json\n"
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(content), 0600); err != nil { t.Fatal(err) }
+	if err := config.Load(dir); err != nil { t.Fatal(err) }
+	for _, key := range keys {
+		if got := os.Getenv(key); got != "local/" + key + ".json" { t.Errorf("catalog config not loaded: %s", key) }
+	}
+}

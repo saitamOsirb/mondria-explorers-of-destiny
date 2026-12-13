@@ -109,3 +109,7 @@ Usa una base desechable en `DUNGEON_TEST_DATABASE_URL` para las pruebas SQL. Las
 ## Herramientas locales de paridad GBA
 
 Las herramientas históricas de Explorers se recuperaron desde Mondria Chronicles y viven en `tools/mystery-dungeon/`. Consulta [la guía de herramientas y recuperación local](tools/mystery-dungeon/README.md). La ROM europea se mantiene en el equipo del desarrollador (por ejemplo `D:\pmd.gba`), nunca en Git. Las utilidades Node/Python no son parte del servidor Go ni del arranque. Para recuperar la investigación local previa, copia los directorios ignorados desde la antigua instalación sin sobrescribir archivos existentes. No actives las cinemáticas extraídas hasta verificar sus evidencias y tiempos.
+
+## Paridad de la campaña desde el despertar
+
+El objetivo obligatorio es reproducir la campaña original desde el despertar, incluyendo diálogos, posiciones, secuencias, audio, transiciones y mecánicas. Consulta [PARITY.md](PARITY.md) para el estado real de integración. Configura las rutas de catálogos locales en `server/.env` según su plantilla; el arranque reporta su presencia y rechaza archivos configurados que no existan. Solo el catálogo de especies tiene un consumidor confirmado en el motor productivo actual; aceptar las demás rutas no certifica su uso. No se cambia automáticamente el perfil de una partida existente.

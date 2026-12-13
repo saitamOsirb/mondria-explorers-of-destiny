@@ -1,3 +1,8 @@
+## 2026-12-13 — Paridad desde el despertar: configuración productiva
+
+- Se habilita la lectura de rutas de catálogos GBA en server/.env y el lanzador; el arranque informa cuáles se configuraron y falla si el archivo no existe.
+- Se establece el despertar como inicio del alcance obligatorio de paridad y se documentan divergencias de la campaña real. No se certifica ni se activa automáticamente una cinemática.
+
 ## 2026-12-13 — Recuperación de herramientas de paridad GBA
 
 - Se recupera el directorio histórico de herramientas de extracción, mapas, actores, audio, cinemáticas, navegación, auditorías y pruebas, con sus referencias de preview.
