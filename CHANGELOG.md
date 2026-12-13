@@ -1,3 +1,9 @@
+## Cueva Onda Trueno — derrota y reintento
+
+- Recuperar amanecer de derrota y llegada de reintento desde los scripts de referencia.
+- Volver al refugio antes de reintentar; mantener autorización y partida existentes.
+- Exigir diálogo localizado para las nuevas escenas y resolver nombres en contexto de Magnemite.
+
 ## 2026-12-13 — Retratos del interlocutor en los diálogos del refugio
 
 - El diálogo del compañero usa el retrato WebP de su especie guardada, con el marco `rpg-portrait-frame` del resto de la campaña. Se aplica también a conversaciones del buzón, primera salida y nombre del equipo cuando habla el compañero.

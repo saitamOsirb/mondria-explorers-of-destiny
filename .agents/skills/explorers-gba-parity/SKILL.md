@@ -62,3 +62,7 @@ Los catálogos MONDRIA_PMD_SPECIES_JSON, MONDRIA_PMD_MOVES_JSON, MONDRIA_PMD_MOV
 ## Entrega de cada bloque
 
 Indicar cambios productivos visibles, trazabilidad desde ROM hasta juego, pruebas ejecutadas y resultado, impacto en partidas existentes, discrepancias restantes y commit. Si solo se logró investigar o construir herramientas, declararlo como tal. No pedir confirmaciones repetidas para continuar con subtareas no destructivas ya autorizadas.
+
+## Cierre de misión
+
+Antes de declarar una misión completa, registrar evidencia por cada rama: entrada, victoria, derrota, reintento, retorno, sueño/descanso y desbloqueo de la próxima misión. Comprobar que las acciones manuales y el estado persistido no permiten saltar escenas requeridas; distinguir recuento de diálogos de paridad de ejecución. Si la ROM no está disponible, dejar el cierre explícitamente pendiente, incluso si todas las pruebas sintéticas pasan.

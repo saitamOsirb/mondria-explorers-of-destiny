@@ -11,7 +11,7 @@ const MD5="9837da1fdfe900c52f2109d9718d4e85";
 const LANGS=["es","de","fr","it"];
 // Reference GS180 g1/g3 and GS181 g1: hero/partner slots and geometry.
 // Native actor kind values for Magnemite are not assumed to match US IDs.
-const geometry={entry:[[23,19],[27,19],[23,16],[27,16]],rescue:[[23,20],[27,20],[26,15],[29,17],[23,15],[21,17]],end:[[20,34],[24,34],[22,17],[23,17]]};
+const geometry={entry:[[23,19],[27,19],[23,16],[27,16]],retry:[[23,19],[27,19],[21,16],[29,16]],rescue:[[23,20],[27,20],[26,15],[29,17],[23,15],[21,17]],end:[[20,34],[24,34],[22,17],[23,17]]};
 export function matchingSector(sector,kind){
  const a=sector?.lives,points=geometry[kind];
  return !!a&&a.length===points.length&&a[0].kind===0&&a[1].kind===34&&points.every(([x,y],i)=>a[i].position?.xTiles===x&&a[i].position?.yTiles===y)&&Number.isInteger(a[0].scriptOffsets?.[0])&&sector.stations?.length===1;
@@ -60,6 +60,7 @@ export function localizePages(pages,scopes,language,{partnerVariant,heroDefaults
     const b=blocks[i],en=b.translations.find(t=>t.language==="en"),target=b.translations.find(t=>t.language===language);
     if(!en||!target||en.unknownTokenCount||target.unknownTokenCount)continue;
     if(page.speakerSlot!==undefined&&(b.op!==52||b.arg!==page.speakerSlot))continue;
+    if(page.mode==="dark"&&(b.op!==57||b.arg!==30))continue;
     if(page.mode==="thought"&&(b.op!==51||b.arg!==0))continue;
     const source=nativeText(en.tokens),value=nativeText(target.tokens);
     if(!value||!key(page.text)||key(source)!==key(page.text)||args(page.text)!==args(value))continue;
@@ -107,7 +108,7 @@ export function matchesWakeSector(s){
 export function discoverThunderwaveScopes(rom,nav){
  const table=nav.scriptMapTable;
  if(table?.profile!=="B24P-split-town-and-base"||table.commandStride!==24||!Number.isInteger(table.offset))throw Error("B24P navigation table not verified");
- const scopes={entry:[],rescue:[],end:[],exterior:[],wake:[],morning:[]};
+ const scopes={entry:[],retry:[],defeat:[],rescue:[],end:[],exterior:[],wake:[],morning:[]};
  const diagnostics=[];
  // Same bounded table window used by ground-post-rescue-discovery.mjs.
  const headers=new Set();
@@ -117,7 +118,7 @@ export function discoverThunderwaveScopes(rom,nav){
   if(offset<0||offset%4||offset+12>rom.length||headers.has(offset))continue;
   headers.add(offset);let h;
   try{h=decodeGroundScriptHeader(rom,offset,24);}catch{continue;}
-  for(const g of h.groups)for(const s of g.sectors)for(const kind of ["entry","rescue","end"]){
+  for(const g of h.groups)for(const s of g.sectors)for(const kind of ["entry","retry","rescue","end"]){
    if(!matchingSector(s,kind))continue;
    const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
    scopes[kind].push(...records);diagnostics.push({kind,headerOffset:offset,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
@@ -136,6 +137,7 @@ export function discoverThunderwaveScopes(rom,nav){
       scopes.morning.push(...records);diagnostics.push({kind:"morning",nativeMapId:id,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
      }
     }else if(matchesWakeSector(s)){
+     if(id===13&&g.group===18&&s.sector===0)scopes.defeat.push(...scriptBlocks(rom,h,s.stations.map(r=>r.scriptOffset)));
      const records=scriptBlocks(rom,h,[s.lives[0].scriptOffsets[0]]);
      scopes.wake.push(...records.map(r=>({...r,context:{nativeMapId:id,group:g.group,sector:s.sector}})));diagnostics.push({kind:"wake",nativeMapId:id,group:g.group,sector:s.sector,records:records.map(r=>({start:r.start,count:r.blocks.length}))});
     }
@@ -164,11 +166,16 @@ async function main(){
     (report.checkpoints[step]??={})[v]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct,...(result.candidateOffsets?{candidateOffsets:result.candidateOffsets}:{})};
    }
   }
+  const defeat=localizePages(pkg.defeat,scopes.defeat,language),retries={};
+  report.defeat={installed:!!defeat.pages,candidates:defeat.candidates,distinct:defeat.distinct};
+  report.retries={};
+  for(const v of ["1","2","3"]){const result=localizePages(pkg.retries[v],scopes.retry,language,{partnerVariant:Number(v)});if(result.pages)retries[v]=result.pages;report.retries[v]={installed:!!result.pages,candidates:result.candidates,distinct:result.distinct,...(result.candidateOffsets?{candidateOffsets:result.candidateOffsets}:{})};}
+  report.retryComplete=report.defeat.installed&&Object.values(report.retries).every(x=>x.installed);
   const complete=Object.values(report.checkpoints).every(v=>Object.values(v).every(r=>r.installed));
   report.complete=complete;
   audit.languages[language]=report;
   // Publish independent entry and return checkpoints, never partial pages.
-  const output={...pkg,language,romMd5:MD5,entry:entry.pages??[],variants};
+  const output={...pkg,language,romMd5:MD5,entry:entry.pages??[],defeat:defeat.pages??[],retries,variants};
   const path=join(folder,"thunderwave-"+language+".json"),tmp=path+".tmp";
   try{await writeFile(tmp,JSON.stringify(output));await rename(tmp,path);}finally{await rm(tmp,{force:true});}
  }

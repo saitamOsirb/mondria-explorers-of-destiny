@@ -12,7 +12,7 @@ type ActorArt={idle:HTMLImageElement;meta:Meta;walk?:HTMLImageElement;walkMeta?:
 type Quiz={wakeSprites:Record<string,Meta>;walkSprites?:Record<string,Meta>};
 const ROOT="/dungeon/awakening/";
 export interface AccountRefugeView {dispose():void}
-export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,language:string,options:{musicVolume:number;effectsVolume:number;onBack:()=>void;onName:(name:string)=>boolean;onExpeditions:()=>void;onTown:()=>void;onClaimStorage?:()=>boolean;missionCleared?:boolean;firstMailbox?:()=>void;firstDeparture?:boolean}):AccountRefugeView{
+export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,language:string,options:{musicVolume:number;effectsVolume:number;onBack:()=>void;onName:(name:string)=>boolean;onExpeditions:()=>void;onTown:()=>void;onClaimStorage?:()=>boolean;missionCleared?:boolean;firstMailbox?:()=>void;firstDeparture?:boolean;retryWake?:boolean}):AccountRefugeView{
  const doc=host.ownerDocument,win=doc.defaultView!,t=(es:string,en:string,pt:string)=>language==="es"?es:language==="pt-BR"?pt:en;
  ensureExplorersDialogStyle(doc);
  const section=doc.createElement("section");section.dataset.accountRefuge="true";section.tabIndex=0;
@@ -99,7 +99,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
  const close=button(t("Cerrar","Close","Fechar"),()=>hide());const confirm=button(t("Confirmar","Confirm","Confirmar"),()=>submitName());confirm.hidden=true;
  const claim=button(t("Recuperar objetos","Retrieve items","Recuperar itens"),()=>{if(options.onClaimStorage?.())claim.disabled=true;});claim.hidden=true;
  actions.append(close,confirm,claim);dialog.append(title,line,name,actions);section.append(style,canvas,night,top,bottom,dialog);host.replaceChildren(section);
- let active=true,ready=false,place:RefugePlace="outside",position=options.firstMailbox?{x:276,y:292}:options.firstDeparture?{x:252,y:292}:{...REFUGE_SPAWN.outside},previous={...position},direction=0,moveTime=-Infinity,raf=0,restTimer=0,resting=false,loading=false;
+ let active=true,ready=false,place:RefugePlace=options.retryWake?"inside":"outside",position=options.retryWake?{x:240,y:268}:options.firstMailbox?{x:276,y:292}:options.firstDeparture?{x:252,y:292}:{...REFUGE_SPAWN.outside},previous={...position},direction=0,moveTime=-Infinity,raf=0,restTimer=0,resting=false,loading=false;
  let map:HTMLImageElement|null=null,hero:ActorArt|null=null,partner:ActorArt|null=null;
  const partnerPosition=options.firstMailbox?{x:276,y:260}:options.firstDeparture?{x:276,y:276}:REFUGE_PARTNER;
  const keys=new Set<string>();let lastMove=-Infinity,walkStartedAt=-Infinity,pressed=false,backPressed=false;
@@ -121,7 +121,7 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
    default:if(options.firstMailbox)return t("Acércate al buzón y pulsa Enter.","Approach the mailbox and press Enter.","Aproxime-se da caixa de correio e pressione Enter.");if(options.firstDeparture)return t("Sigue el camino hacia el sur.","Follow the path south.","Siga pelo caminho ao sul.");return t("← ↑ ↓ → / WASD · Plaza al este · Enter para interactuar","Arrows / WASD · Square to the east · Enter to interact","Setas / WASD · Praça a leste · Enter para interagir");
   }
  }
- function availableAction(){const a=refugeAction(place,position,partnerPosition);if(options.firstMailbox)return a==="mail"||a==="partner"?a:null;if(options.firstDeparture)return a==="route"||a==="partner"||a==="mail"?a:null;return a;}
+ function availableAction(){const a=refugeAction(place,position,partnerPosition);if(options.firstMailbox)return a==="mail"||a==="partner"?a:null;if(options.firstDeparture)return a==="route"||a==="partner"||a==="mail"||options.retryWake&&a==="exit"?a:null;return a;}
  function refresh(){
   label.textContent=(save.teamName?t("Equipo ","Team ","Equipe ")+save.teamName:t("Equipo de rescate","Rescue team","Equipe de resgate"))+" · "+(place==="inside"?t("Interior","Inside","Interior"):t("Refugio","Base","Base"))+" · "+(Number.isSafeInteger(save.teamMoney)&&save.teamMoney!>=0?save.teamMoney:0)+" Poké";
   const a=availableAction();interact.disabled=!ready||loading||resting||!dialog.hidden||a===null;hint.textContent=loading?t("Cargando…","Loading…","Carregando…"):describe(a);

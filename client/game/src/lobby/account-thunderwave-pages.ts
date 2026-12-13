@@ -2,7 +2,9 @@ import {nativePartnerTalkKind} from "./account-partner-talk.js";
 import {baseText,type BasePage} from "./account-base-pages.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 export const THUNDERWAVE_ENTRY_STEP=16; // presentation only; never a persisted checkpoint
-type Package={version:3;scene:"thunderwave-rescue";timingVerified:false;entry:BasePage[];variants:Record<string,Record<string,BasePage[]>>;language?:string;romMd5?:string};
+export const THUNDERWAVE_RETRY_STEP=17, THUNDERWAVE_DEFEAT_STEP=18; // presentation only
+export const isThunderwavePresentation=(step:number)=>step>=11&&step<=THUNDERWAVE_DEFEAT_STEP;
+type Package={version:3;scene:"thunderwave-rescue";timingVerified:false;entry:BasePage[];defeat?:BasePage[];retries?:Record<string,BasePage[]>;variants:Record<string,Record<string,BasePage[]>>;language?:string;romMd5?:string};
 const counts=[1,5,5,4,9],takes=[0,1,0,0,1];
 function validPage(e:BasePage,speaker:BasePage["speaker"],take:number){
  return !!e&&e.speaker===speaker&&e.take===take&&typeof e.text==="string"&&e.text.length>0&&e.text.length<=4096&&Number.isInteger(e.waitFrames)&&e.waitFrames>=0&&e.waitFrames<=180;
@@ -15,6 +17,8 @@ export function validateThunderwavePackage(raw:unknown,step?:number,language="en
   if(!Array.isArray(p.entry)||p.entry.length!==3||p.entry.some(e=>!validPage(e,"magnemite",0)||e.speakerSlot!==2)||!p.entry[2]!.text.includes("{VALUE_0}"))throw Error("Invalid Thunderwave entry");
   return p;
  }
+ if(step===THUNDERWAVE_DEFEAT_STEP){if(p.defeat?.length!==1||!validPage(p.defeat[0]!,"narrator",0)||p.defeat[0]!.mode!=="dark")throw Error("Missing Thunderwave defeat");return p;}
+ if(step===THUNDERWAVE_RETRY_STEP){for(const v of ["1","2","3"]){const a=p.retries?.[v];if(a?.length!==2||a.some(e=>!validPage(e,"guide",0)))throw Error("Missing Thunderwave retry");}return p;}
  for(const v of ["1","2","3"])for(let s=11;s<=15;s++){
   if(step!==undefined&&s!==step)continue;
   const pages=p.variants?.[v]?.[String(s)],slots=[4,5,4,3,2];
@@ -24,8 +28,9 @@ export function validateThunderwavePackage(raw:unknown,step?:number,language="en
  return p;
 }
 export function thunderwavePages(p:Package,step:number,save:AccountCampaignSave):BasePage[]{
- const pages=step===THUNDERWAVE_ENTRY_STEP?p.entry:p.variants[String(nativePartnerTalkKind(save.partner))]?.[String(step)]??[];
- return pages.map(page=>({...page,text:baseText(page.text,save).replaceAll("{VALUE_0}","6")}));
+ const variant=String(nativePartnerTalkKind(save.partner));
+ const pages=step===THUNDERWAVE_ENTRY_STEP?p.entry:step===THUNDERWAVE_DEFEAT_STEP?p.defeat??[]:step===THUNDERWAVE_RETRY_STEP?p.retries?.[variant]??[]:p.variants[variant]?.[String(step)]??[];
+ return pages.map(page=>({...page,text:baseText(page.text.replaceAll("{NAME_2}","Magnemite"),save).replaceAll("{VALUE_0}","6")}));
 }
 export async function loadThunderwavePackage(step:number,language:string):Promise<Package>{
  const locale=["es","de","fr","it"].includes(language)?language:"en";

@@ -23,7 +23,11 @@ export function compileThunderwave(entry,end,outside,inside){
  const dawn=block(inside,"s_gs12_g19_s0_lives0_dlg0");
  if(!dawn.includes("CALL_SCRIPT(WAKEUP_FUNC)"))throw Error("Unexpected post-Magnemite awakening");
  const nextDay=block(outside,"s_gs9_g25_s0_lives0_dlg0");
- const variants={};
+ const retry=block(entry,"s_gs180_g2_s0_lives0_dlg0");
+ const retryStation=block(entry,"s_gs180_g2_s0_station_sref_script");
+ const defeat=readBasePages(block(inside,"s_gs12_g18_s0_station_sref_script"),1,0);
+ if(!retryStation.includes("NEXT_DUNGEON(0, SCRIPT_DUNGEON_THUNDERWAVE_CAVE)")||!retry.includes("WALK_GRID(153, 1)")||defeat.length!==1||defeat[0].mode!=="dark")throw Error("Unexpected retry/defeat source");
+ const retries={},variants={};
  for(const variant of [1,2,3]){
   let wait=0;
   const rescued=[];
@@ -38,6 +42,9 @@ export function compileThunderwave(entry,end,outside,inside){
   const alt=exit.match(/\bVARIANT\(\/\* == \*\/\s*1,\s*_\("((?:\\.|[^"\\])*)"\)\)/);
   const def=exit.match(/\bVARIANT_DEFAULT\(_\("((?:\\.|[^"\\])*)"\)\)/);
   if(!alt||!def||rescued.map(p=>p.speakerSlot).join(",")!=="4,5,4,3,2")throw Error("Unexpected Thunderwave message sequence");
+  const retryPages=readBasePages(retry,variant,0);
+  if(retryPages.length!==2||retryPages.some(p=>p.speaker!=="guide")||!retryPages[0].text.includes("{NAME_2}"))throw Error("Unexpected retry pages");
+  retries[variant]=retryPages;
   variants[variant]={
    11:[{speaker:"guide",text:JSON.parse('"'+(variant===1?alt[1]:def[1])+'"'),take:0,waitFrames:15,expressionRaw:0}],
    12:rescued,
@@ -47,7 +54,7 @@ export function compileThunderwave(entry,end,outside,inside){
   };
  }
  if(Object.values(variants).some(v=>v[13].length!==5||v[14].length!==4||v[15].length!==9))throw Error("Unexpected post-rescue checkpoint count");
- return {version:3,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
+ return {version:3,scene:"thunderwave-rescue",sourceCommit:REF,timingVerified:false,entry:entryPages,defeat,retries,variants,rewards:[{nativeId:3,service:"item-reward",poke:500},{nativeId:58,service:"receive-item",quantity:1},{nativeId:63,service:"receive-item",quantity:1}]};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const checkout=resolve(process.argv[2]??storyReferencePath());

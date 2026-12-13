@@ -1,4 +1,4 @@
-import {loadThunderwavePackage,thunderwavePages,THUNDERWAVE_ENTRY_STEP} from "./account-thunderwave-pages.js";
+import {loadThunderwavePackage,thunderwavePages,THUNDERWAVE_ENTRY_STEP,THUNDERWAVE_RETRY_STEP,THUNDERWAVE_DEFEAT_STEP,isThunderwavePresentation} from "./account-thunderwave-pages.js";
 import {loadAccountBasePackage,basePages,baseChoice,type BaseChoice,type BasePage} from "./account-base-pages.js";
 import {rescueDialogueVariant} from "./account-partner-talk.js";
 import {reunionMessageWindow,reunionClosingWindow} from "./account-reunion-timeline.js";
@@ -16,6 +16,8 @@ const ACCOUNT_STORY_LENGTHS=[3,3,2,3] as const;
 export const ACCOUNT_STORY_TOTAL=ACCOUNT_STORY_LENGTHS.reduce<number>((total,count)=>total+count,0);
 export const ACCOUNT_THUNDERWAVE_TOTAL=5;
 export function accountStoryShot(step:number,language:string,save:Pick<AccountCampaignSave,"heroName"|"partnerName">){
+ if(step===THUNDERWAVE_DEFEAT_STEP){const shot=introCinematicShots("resume","en",save.heroName,save.partnerName)[1]!;return {beat:"resume" as const,shot:{...shot,take:0,line:"",speaker:"narrator" as const},index:4,count:1,rest:"dawn" as const};}
+ if(step===THUNDERWAVE_RETRY_STEP){const shot=introCinematicShots("magnemite-return","en",save.heroName,save.partnerName)[0]!;return {beat:"thunderwave-retry" as const,shot:{...shot,take:0,line:"",speaker:"guide" as const},index:4,count:1,rest:null};}
  if(step===THUNDERWAVE_ENTRY_STEP){
   const shot=introCinematicShots("magnemite-return","en",save.heroName,save.partnerName)[0]!;
   return {beat:"thunderwave-arrival" as const,shot:{...shot,take:0,line:"",speaker:"magnemite" as const},index:4,count:1,rest:null};
@@ -166,7 +168,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   if(pageIndex+1<pages.length){pageIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
-  if(current===THUNDERWAVE_ENTRY_STEP&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(1);return;}
+  if((current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP)&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(1);return;}
  const timeline=current===2&&pages.length?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setReunionWindow(timeline,reunionClosingWindow(timeline),sceneAudio);return;}
   sendCheckpoint(name);
@@ -206,7 +208,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
-   const request=++pageRequest;clearWait();pageVisible=true;missingOriginal=false;lastTake=-1;segment=0;delete section.dataset.pageMode;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||step>=11&&step<=THUNDERWAVE_ENTRY_STEP;
+   const request=++pageRequest;clearWait();pageVisible=true;missingOriginal=false;lastTake=-1;segment=0;delete section.dataset.pageMode;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||isThunderwavePresentation(step);
    if(loadingPages&&step>=11)void loadThunderwavePackage(step,language).then(pkg=>{
     if(!active||request!==pageRequest)return;
     loadingPages=false;pages=thunderwavePages(pkg,step,save);

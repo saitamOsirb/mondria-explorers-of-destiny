@@ -72,3 +72,6 @@ test("regional projection never accepts unrelated variables or non-hero speaker"
   assert.equal(localizePages([page],[{start:100,blocks:[b]}],"es",{heroDefaults:true}).pages,null);
  }
 });
+
+test("retry has different Magnemite placement than first arrival",()=>{const lives=[[23,19],[27,19],[21,16],[29,16]].map(([xTiles,yTiles],i)=>({kind:[0,34,64,65][i],position:{xTiles,yTiles},scriptOffsets:[24]}));assert.equal(matchingSector({lives,stations:[{}]},"retry"),true);assert.equal(matchingSector({lives,stations:[{}]},"entry"),false);});
+test("defeat requires original automatic background message",()=>{const p={text:"A",mode:"dark"};assert.equal(localizePages([p],[{start:1,blocks:[block("A","x")]}],"es").pages,null);assert.equal(localizePages([p],[{start:1,blocks:[{...block("A","x"),op:57,arg:30}]}],"es").pages[0].text,"x");});
