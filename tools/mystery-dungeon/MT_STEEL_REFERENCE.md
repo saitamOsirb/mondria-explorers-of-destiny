@@ -53,3 +53,7 @@ Si la pista falta, puede extraerse de la ROM local con agbplay
 (https://github.com/ipatix/agbplay/releases): abrir B24P, seleccionar
 song 120, exportar WAV, guardar como 120.wav en la carpeta de audio local.
 El proyecto no descarga música ni instala sustitutos.
+
+## Publicación selectiva del audio
+
+La cuarta ejecución local confirma 6/6 pruebas de índice y pista 120 ya instalada. Desde la raíz: `npm run gba:mt-steel:publish-audio` valida el WebM local con ffprobe y SHA-256; `npm run gba:mt-steel:publish-audio -- --publish` publica únicamente audio/120.webm, quiz.json y manifest.json en main, si el propietario tiene autorización para distribuir la grabación. Se usa un worktree temporal de origin/main; no se modifica el checkout local ni se incluyen originales WAV/GBA. El perfil de conversión existente es Opus estéreo 128 kbps (rango 96–128 kbps del estándar de assets). Un push concurrente se rechaza sin fuerza. Si el push falla se conserva el worktree aislado. La publicación no sincroniza los cambios locales de quiz/manifest; no sobrescribir los recursos privados para resolver un pull.

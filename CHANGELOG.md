@@ -1,3 +1,9 @@
+## 2026-12-13 — Publicación selectiva del audio optimizado de Monte Acero
+
+- Instalación local confirmada (6/6 pruebas del índice); pista 120 disponible y verificada por manifiesto.
+- Comando de publicación desde el equipo propietario: valida Opus estéreo, tamaño, hash y bitrate; publica únicamente pista 120 y dos metadatos mediante worktree aislado y push no forzado. Solo para recursos autorizados para redistribución.
+- No se incluyen WAV, ROM, partidas ni otros recursos locales. El binario aún requiere ejecución en el equipo que lo contiene.
+
 ## 2026-12-13 — Corrección y diagnóstico del índice WebM
 
 - Respeta los IDs solicitados también en WebM, incluidos nombres numéricos dobles, y evita validar archivos ajenos a la solicitud.

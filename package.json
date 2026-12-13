@@ -39,6 +39,7 @@
     "gba:base:install-local": "node tools/mystery-dungeon/compile-base-runtime.mjs",
     "gba:thunderwave:install-local": "node tools/mystery-dungeon/compile-thunderwave-runtime.mjs",
     "gba:base:localize": "node tools/mystery-dungeon/localize-base-runtime.mjs",
-    "test:gba:base-localization": "node --test tools/mystery-dungeon/localize-base-runtime.test.mjs"
+    "test:gba:base-localization": "node --test tools/mystery-dungeon/localize-base-runtime.test.mjs",
+    "gba:mt-steel:publish-audio": "node tools/mystery-dungeon/publish-mt-steel-audio.mjs"
   }
 }
