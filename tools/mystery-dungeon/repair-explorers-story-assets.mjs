@@ -21,7 +21,9 @@ async function image(name,png){
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
  const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await copyFile(output,dest);pending.set(name,dest);
 }
-const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("--dream");
+const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("--dream"),combatRoster=args.includes("--combat-roster");
+// Dex identities from the pinned ordinary encounter tables for the first three dungeons.
+const combatSpecies=[16,191,265,102,19,29,261,100,239,311,312,21,263,304,343,74,236,307,374,127,227];
 try{
  if(dreamOnly){
   const missing=await exportAccountDestinationMaps(reference,image,[["PERSONALITY_TEST_CYAN","thunderwave-dream"]]);
@@ -30,10 +32,13 @@ try{
   const missing=await exportAccountDestinationMaps(reference,image,ACCOUNT_DESTINATION_MAPS.filter(([id])=>id==="MT_STEEL_ENTRY"));
   if(missing.length)throw Error(missing.map(item=>item.id+": "+item.message).join("\n"));
  }else{
+ if(!combatRoster){
  const missing=await exportAccountStoryMaps(reference,image);
  if(missing.length){for(const item of missing)console.error(item.id+": "+item.message);throw Error("Original base maps unavailable. Check --reference: "+reference);}
+ }
  const thunderwave=args.includes("--thunderwave"),steel=args.includes("--mt-steel");
  let nativeRom=null;
+ if(combatRoster){const rom=arg("--rom",process.env.MONDRIA_PMD_ROM);if(rom)nativeRom=await readFile(resolve(rom));}
  quiz.storyActorSources??={};
  if(steel){
   const {compileGbaStageAtlas,validateStageAtlas}=await import("./compile-explorers-stage-atlas.mjs");
@@ -49,7 +54,7 @@ try{
   console.log("Thunderwave terrain "+id+" ("+mode+"): "+source);
   await image("thunderwave-cave-atlas.webp",png);
  }
- for(const id of new Set([...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,74,304,66,95,337,227]:[])]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")){
+ for(const id of new Set(combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,74,304,66,95,337,227]:[])]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")){
   let assets;
   try{assets=await resolvePmdoActorSource(repo,id,requestedAssets);}
   catch(error){
@@ -72,11 +77,11 @@ try{
   await image("awakening-sprite/"+id+".webp",png);quiz.wakeSprites??={};quiz.wakeSprites[id]=meta;
   if(shadowPng)await image("tiny-woods-shadow/Idle/"+id+".webp",shadowPng);
   try{const {png:walk,shadowPng:shadow,...walkMeta}=await loadAwakeningSprite(assets,id,"Walk");await image("tiny-woods-walk/"+id+".webp",walk);quiz.walkSprites??={};quiz.walkSprites[id]=walkMeta;if(shadow)await image("tiny-woods-shadow/Walk/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional Walk animation unavailable for "+id);}
-  if(thunderwave||steel)for(const motion of ["Attack","Hurt","Faint"]){try{const {png:sheet,shadowPng:shadow,...motionMeta}=await loadAwakeningSprite(assets,id,motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet);quiz.combatSprites??={};quiz.combatSprites[motion]??={};quiz.combatSprites[motion][id]=motionMeta;if(shadow)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional "+motion+" animation unavailable for "+id);}}
+  if(thunderwave||steel||combatRoster)for(const motion of ["Attack","Hurt","Faint"]){try{const {png:sheet,shadowPng:shadow,...motionMeta}=await loadAwakeningSprite(assets,id,motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet);quiz.combatSprites??={};quiz.combatSprites[motion]??={};quiz.combatSprites[motion][id]=motionMeta;if(shadow)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional "+motion+" animation unavailable for "+id);}}
   for(const face of ["Normal.png","Happy.png"])try{await image("portrait/"+id+".webp",await readFile(join(assets,"Portrait",String(id).padStart(4,"0"),face)));break;}catch(error){if(error.code!=="ENOENT")throw error;}
  }
- quiz.storyMapMissing=[];
- const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+ if(!combatRoster)quiz.storyMapMissing=[];
+ const newQuiz=join(stage,"quiz.json");const nextQuiz=JSON.stringify(quiz);if(nextQuiz!==oldQuiz.toString("utf8")){await writeFile(newQuiz,nextQuiz);pending.set("quiz.json",newQuiz);}
  }
  if(pending.size){
  for(const [name,source] of pending)manifest.files[name]=await assetMetadata(source);
@@ -91,5 +96,5 @@ try{
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
  }
- console.log(dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
+ console.log(combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}
