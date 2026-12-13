@@ -1,3 +1,8 @@
+## 2026-12-13 — Limpieza de recursos gráficos públicos
+
+- Retirados 302 archivos heredados de Legacy y PokéRogue. Los atlas PMDCollab activos se trasladan íntegros a `client/public/dungeon/pmd`, sin modificar metadatos ni fotogramas; el cargador admite WebP preferente con PNG transitorio.
+- Conversión física de los atlas y pruebas de navegador pendientes.
+
 ## 2026-12-13 — Recuperación del motor GBA: movimientos e IA en campaña
 
 - Catálogos nativos Go de movimientos, learnsets, tipos y pesos; validación al arrancar, selección inicial y aprendizaje por nivel.

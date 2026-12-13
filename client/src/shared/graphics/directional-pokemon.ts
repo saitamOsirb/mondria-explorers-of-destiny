@@ -25,7 +25,7 @@ type Entry = {state:"loading"|"ready"|"failed"; at:number; actions:Partial<Recor
 export const PMD_SOURCE_REVISION = "d72890816adf4952c5177779a985c7c3f962a9c1";
 export const arenaPmdSpriteRoot = (dex:number):string|null =>
   Number.isSafeInteger(dex)&&dex>0&&dex<=2000
-    ? `/assets/battle-arena/pmd/remote/${String(dex).padStart(4,"0")}`
+    ? `/dungeon/pmd/remote/${String(dex).padStart(4,"0")}`
     : null;
 /** Read only explicit source frame metadata; never infer a grid from portrait dimensions. */
 export function parseArenaPmdAnimData(xml:string):Partial<Record<PmdAction,PmdAtlasInfo>> {
@@ -121,7 +121,8 @@ export class ArenaDirectionalPokemon {
       await Promise.all((["Idle", "Walk", "Attack", "Hurt", "Faint"] as const).map(async action => {
         const info = infos[action];
         if (!info || this.disposed) return;
-        const image = await this.imageAt(root + "/" + action + "-Anim.png");
+        const image = await this.imageAt(root + "/" + action + "-Anim.webp") ??
+          await this.imageAt(root + "/" + action + "-Anim.png");
         if (!image || this.disposed ||
             image.naturalWidth !== info.frameWidth * info.durations.length ||
             image.naturalHeight !== info.frameHeight * 8) return;
