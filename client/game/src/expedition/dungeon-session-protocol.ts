@@ -3,10 +3,16 @@ export interface DungeonTeamMember {
  readonly role:"companion"|"player";readonly playerId?:number;readonly speciesId:number;
  readonly dungeonLevel:number;readonly dungeonExperience:number;readonly expLevelStart?:number;readonly expNextLevel?:number|null;readonly hp?:number;readonly maxHp?:number;
 }
+export interface DungeonLearningMove {readonly moveId:number;readonly name:string;readonly pp:number;readonly maxPp:number}
+export interface DungeonLearningMember {
+ readonly role:"hero"|"companion";readonly slots:readonly DungeonLearningMove[];
+ readonly pendingCount:number;readonly deferredCount:number;readonly offer?:DungeonLearningMove;
+}
 export interface DungeonView {
   readonly version: 1;
   readonly wallActorsEnabled?:true;
   readonly originalMovesEnabled?:true;
+  readonly moveLearning?:readonly DungeonLearningMember[];
   readonly runId: string;
   readonly dungeonId: string;
   readonly status: "active" | "cleared" | "fainted" | "abandoned";
@@ -68,6 +74,7 @@ export type DungeonGameEvent =
       readonly code: string };
 
 export type DungeonUiAction =
+  | {readonly type:"learn-move";readonly role:"hero"|"companion";readonly moveId:number;readonly replaceSlot:number;readonly expectedRevision:number}
   | { readonly type: "scene-next"; readonly expectedStep: number; readonly expectedRevision: number }
   | { readonly type: "walk" | "attack"; readonly dx: number; readonly dy: number;
       readonly expectedRevision: number }
@@ -138,6 +145,20 @@ function parseView(input: unknown): DungeonView | null {
       !v.bag.every(item => { const i = obj(item); return i &&
         typeof i.kind === "string" && SUPPLIES.has(i.kind) &&
         int(i.quantity, 0, 999); })) return null;
+  if(v.moveLearning!==undefined){
+    if(v.originalMovesEnabled!==true||!Array.isArray(v.moveLearning)||v.moveLearning.length<1||v.moveLearning.length>2)return null;
+    const roles=new Set<string>();
+    const validMove=(raw:unknown):boolean=>{const m=obj(raw);return !!m&&int(m.moveId,1,412)&&typeof m.name==="string"&&m.name.length>0&&m.name.length<=80&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);};
+    for(const raw of v.moveLearning){
+      const m=obj(raw);
+      if(!m||(m.role!=="hero"&&m.role!=="companion")||roles.has(m.role)||!Array.isArray(m.slots)||m.slots.length>4||
+       !m.slots.every(validMove)||new Set(m.slots.map(slot=>obj(slot)!.moveId)).size!==m.slots.length||
+       !int(m.pendingCount,0,412)||!int(m.deferredCount,0,412)||
+       (m.offer!==undefined&&(!validMove(m.offer)||m.pendingCount===0||m.slots.some(slot=>obj(slot)!.moveId===obj(m.offer)!.moveId))))return null;
+      roles.add(m.role);
+    }
+    if(!roles.has("hero"))return null;
+  }
   const interiorWall=(p:Record<string,unknown>)=>v.wallActorsEnabled===true&&Number(p.x)>0&&Number(p.y)>0&&Number(p.x)<Number(floor.width)-1&&Number(p.y)<Number(floor.height)-1;
   for(const raw of v.visibleEnemies as unknown[]){const p=obj(raw)!;const tile=(floor.rows as string[])[p.y as number]?.[p.x as number];if(tile==="#"&&!interiorWall(p))return null;}
   if (v.rescueTarget !== undefined) {
