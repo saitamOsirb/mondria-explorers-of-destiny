@@ -11,6 +11,7 @@ import (
 	"time"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/config"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/persistence"
 )
 
@@ -26,7 +27,13 @@ func Run() {
 			if err != nil || !info.Mode().IsRegular() {
 				log.Fatalf("GBA catalog %s: configured file is unavailable", key)
 			}
-			log.Printf("GBA catalog %s: configured", key)
+			if key == "MONDRIA_PMD_SPECIES_JSON" {
+				catalog, err := progression.Shared(path)
+				if err != nil { log.Fatalf("GBA catalog %s: validation failed: %v", key, err) }
+				log.Printf("GBA catalog %s: validated (native progression, digest %s); legacy saves unchanged", key, catalog.Digest()[:12])
+			} else {
+				log.Printf("GBA catalog %s: configured (gameplay integration pending)", key)
+			}
 		} else {
 			log.Printf("GBA catalog %s: not configured", key)
 		}
