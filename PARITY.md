@@ -418,3 +418,7 @@ Incorporar siete habilidades de inmunidad a estados (Limber, Own Tempo, Insomnia
 ## Monte Acero — coherencia de sprites PMD
 
 Se elimina el fallback GBA de la ruta general de reparación de actores y se fuerza la reinstalación de las nueve especies de Monte Acero con PMD, incluyendo Dugtrio y Magnemite. Se sincronizan Idle/Walk de cinemática y mazmorra y metadatos de combate; si falta una animación opcional se usa Idle PMD, si falta Idle/Walk se cancela la instalación. Se mantienen mapas y atlas GBA, historia, audio y partidas. Los grupos nativos históricos de sueño/efectos no se migran aquí. Instalación real y cotejo visual pendientes; no se certifica paridad.
+
+## Monte Acero — instalación PMD y alias
+
+El propietario confirmó instalación local de los diez actores (incluido Pelipper) con el reparador 4cce427; ocho avisos Faint no fatales. Se inspeccionaron los XML fijados de 50,51,81,227: Faint no está declarado. El cargador resuelve CopyOf explícito y detecta cadenas inválidas; diagnóstico agrupado de especies faltantes. No certifica animaciones ausentes ni modifica reglas. Pruebas añadidas, ejecución pendiente; comparación visual pendiente.

@@ -127,12 +127,15 @@ try{
   await image("thunderwave-cave-atlas.webp",png);
  }
  const roster=new Set(forceMagnemite?[81]:combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?steelSpecies:[])]);
+ const sources=new Map(),missing=[];
+ for(const id of roster){try{sources.set(id,await resolvePmdoActorSource(repo,id,requestedAssets));}catch(error){if(!String(error.message).startsWith("Original PMD actor "))throw error;missing.push(id);}}
+ if(missing.length)throw Error("Missing PMD species: "+missing.join(", ")+". Install all from SpriteCollab before retrying.");
  for(const id of roster){
   const force=forceMagnemite||steel&&steelSpecies.includes(id)||quiz.storyActorSources?.[id]?.source!=="local-pmdo"||quiz.storyActorSprites?.[id]?.source==="local-gba";
   if(!force&&quiz.wakeSprites?.[id]&&quiz.walkSprites?.[id]&&await hasVerifiedAsset("awakening-sprite/"+id+".webp")&&await hasVerifiedAsset("tiny-woods-walk/"+id+".webp")&&!combatRoster)continue;
   // Source and metadata are replaced together. A valid old hash does not prove PMD provenance.
   replaceActors.add(id);
-  const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+  const assets=sources.get(id);
   const load=async motion=>{const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,motion);return {png,shadowPng,meta};};
   const idle=await load("Idle"),walk=await load("Walk");
   quiz.wakeSprites??={};quiz.walkSprites??={};quiz.storyActorSprites??={};

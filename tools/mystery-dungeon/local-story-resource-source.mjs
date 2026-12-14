@@ -19,7 +19,7 @@ export async function resolvePmdoActorSource(repo,id,explicit){
   checked.push(actor);
   if(await isFile(join(actor,"AnimData.xml"))&&await isFile(join(actor,"Idle-Anim.png")))return root;
   if(depth>=2||!await isDirectory(root))continue;
-  const dirs=(await readdir(root,{withFileTypes:true})).filter(e=>e.isDirectory()&&!e.isSymbolicLink()&&!["Sprite","Portrait","Tile","TileDtef","BG","Item","Object","node_modules",".git"].includes(e.name)).sort((a,b)=>a.name.localeCompare(b.name));
+  const dirs=(await readdir(root,{withFileTypes:true})).filter(e=>e.isDirectory()&&!e.isSymbolicLink()&&!["sprite","portrait","tile","tiledtef","bg","item","object","node_modules",".git"].includes(e.name.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name));
   for(const e of dirs)queue.push({root:join(root,e.name),depth:depth+1});
  }
  throw Error("Original PMD actor "+id+" unavailable. Expected AnimData.xml and Idle-Anim.png. Checked: "+checked.join("; ")+". Specify --assets with the extracted PMDO folder.");

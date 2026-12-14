@@ -80,3 +80,5 @@ Pruebas: `npm run test:dungeon:portraits`. Ejecutar `npm start` sin SkipBuild pa
 ### Monte Acero: sprites PMD sin fallback
 
 `node tools/mystery-dungeon/repair-explorers-story-assets.mjs --mt-steel --rom D:/pmd.gba` utiliza la ROM únicamente para atlas de terreno; reinstala los actores desde PMD. Si la biblioteca local está incompleta, indicar `--assets <carpeta SpriteCollab>` con los recursos requeridos. No se extraen sprites de personajes de la ROM en esta ruta. Los grupos de sueño nativos históricos son una ruta separada pendiente de migración.
+
+El cargador PMD resuelve cadenas `CopyOf` explícitas y rechaza ciclos o destinos inválidos. La reparación general enumera las especies faltantes en un único diagnóstico. En SpriteCollab@1ba5fbb1, los XML de Diglett, Dugtrio, Magnemite y Skarmory no declaran Faint; no se inventa un alias a Sleep ni se usa arte GBA.

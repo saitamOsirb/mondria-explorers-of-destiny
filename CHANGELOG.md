@@ -1,5 +1,10 @@
 ## 2026-12-14 — Habilidades de inmunidad
 
+## 2026-12-14 — Alias de animación PMD
+
+- Resolver CopyOf transitivo desde AnimData.xml, reutilizando hoja, dimensiones, duración y sombra del destino; distinguir ausencia de animación y referencia rota. Diagnóstico agrupado de especies faltantes y búsqueda sin descender en carpetas sprite/portrait.
+- Instalación PMD de diez actores confirmada por el propietario; Faint no declarado en cuatro XML contrastados. No inventar poses ni introducir fallback GBA. Pruebas nuevas pendientes de ejecución.
+
 ## 2026-12-14 — Fuente PMD obligatoria para Monte Acero
 
 - Reparador sin fallback GBA para actores; fuerza sprites y metadatos PMD del roster de Monte Acero (incluye Dugtrio y Magnemite), incluso con hashes previos válidos. Falta de Idle/Walk cancela antes de aplicar; movimientos opcionales usan Idle PMD.

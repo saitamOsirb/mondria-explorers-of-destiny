@@ -76,20 +76,39 @@ export function readButterfreePath(source){
  }
  return coords;
 }
+// SpriteCollab uses explicit CopyOf aliases rather than duplicated PNG sheets.
+export function resolvePmdAnimation(xml,motion){
+ const entries=new Map();
+ for(const match of xml.matchAll(/<Anim>([\s\S]*?)<\/Anim>/g)){
+  const entry=match[1],name=entry.match(/<Name>\s*([A-Za-z0-9_-]+)\s*<\/Name>/)?.[1];
+  if(!name||entries.has(name))throw Error("Invalid or duplicate PMD animation name");
+  entries.set(name,entry);
+ }
+ const seen=new Set();let name=motion;
+ while(true){
+  if(seen.has(name))throw Error("Cyclic PMD animation alias "+motion);seen.add(name);
+  const entry=entries.get(name);
+  if(!entry){const error=Error("Missing PMD animation "+name);if(name===motion)error.code="ENOENT";throw error;}
+  if(!entry.includes("<CopyOf>"))return {name,entry};
+  const target=entry.match(/<CopyOf>\s*([A-Za-z0-9_-]+)\s*<\/CopyOf>/)?.[1];
+  if(!target)throw Error("Invalid PMD animation alias "+name);
+  name=target;
+ }
+}
 export async function loadAwakeningSprite(assets,id,motion="Idle"){
  if(!["Idle","Walk","Attack","Hurt","Faint","Sleep"].includes(motion))throw Error("Unsupported animation "+motion);
  const folder=join(assets,"Sprite",String(id).padStart(4,"0"));
  const xml=await readFile(join(folder,"AnimData.xml"),"utf8");
- const entry=[...xml.matchAll(/<Anim>([\s\S]*?)<\/Anim>/g)].map(m=>m[1]).find(s=>s.includes("<Name>"+motion+"</Name>"));
+ const {name:sourceMotion,entry}=resolvePmdAnimation(xml,motion);
  const field=tag=>Number(entry?.match(new RegExp("<"+tag+">(\\d+)</"+tag+">"))?.[1]);
  const width=field("FrameWidth"),height=field("FrameHeight");
- const png=await readFile(join(folder,motion+"-Anim.png"));
+ const png=await readFile(join(folder,sourceMotion+"-Anim.png"));
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>256||height>256||png.length<24||png.length>16*1024*1024||png.toString("ascii",12,16)!=="IHDR")throw Error("Invalid local "+motion+" sprite "+id);
  const sheetWidth=png.readUInt32BE(16),sheetHeight=png.readUInt32BE(20);
  if(sheetWidth%width||sheetHeight%height||![1,8].includes(sheetHeight/height))throw Error("Misaligned local Idle sprite "+id);
  const frames=sheetWidth/width;
  let shadowPng=null;
- try{const candidate=await readFile(join(folder,motion+"-Shadow.png"));if(candidate.length>=24&&candidate.length<=16*1024*1024&&candidate.toString("ascii",12,16)==="IHDR"&&candidate.readUInt32BE(16)===sheetWidth&&candidate.readUInt32BE(20)===sheetHeight)shadowPng=candidate;}catch{/* Optional original shadow anchor sheet. */}
+ try{const candidate=await readFile(join(folder,sourceMotion+"-Shadow.png"));if(candidate.length>=24&&candidate.length<=16*1024*1024&&candidate.toString("ascii",12,16)==="IHDR"&&candidate.readUInt32BE(16)===sheetWidth&&candidate.readUInt32BE(20)===sheetHeight)shadowPng=candidate;}catch{/* Optional original shadow anchor sheet. */}
  const durations=[...(entry??"").matchAll(/<Duration>(\d+)<\/Duration>/g)].map(m=>Number(m[1]));
- return {png,shadowPng,hasShadow:Boolean(shadowPng),width,height,sheetWidth,sheetHeight,durations:durations.length===frames&&durations.every(n=>n>0)?durations:[...Array(frames)].map(()=>8)};
+ return {png,shadowPng,hasShadow:Boolean(shadowPng),sourceMotion,width,height,sheetWidth,sheetHeight,durations:durations.length===frames&&durations.every(n=>n>0)?durations:[...Array(frames)].map(()=>8)};
 }
