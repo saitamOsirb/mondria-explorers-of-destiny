@@ -51,3 +51,11 @@ UPDATE mondria_explorers_campaigns
      thunderwave_cash_settled=TRUE
  WHERE NOT thunderwave_cash_settled AND thunderwave_step>=2
    AND thunderwave_reward->'poke'='500'::jsonb;
+
+-- Permanent Friend Area ownership and reserve identities are independent of
+-- expedition progression. Lazy initialization preserves existing campaigns.
+CREATE TABLE IF NOT EXISTS mondria_explorers_team_areas (
+ campaign_id UUID PRIMARY KEY REFERENCES mondria_explorers_campaigns(id) ON DELETE CASCADE,
+ state_json JSONB NOT NULL CHECK(jsonb_typeof(state_json)='object'),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
