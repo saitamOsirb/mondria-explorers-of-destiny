@@ -74,6 +74,12 @@ func New() *Engine {
 	vm.Set("nativeResidualDamage", mechanics.ResidualDamage)
 	vm.Set("nativeAccuracyCheck", mechanics.AccuracyCheck)
 	vm.Set("nativeStageMultiplier", mechanics.StageMultiplier)
+	vm.Set("nativeCanApplyStatus", mechanics.CanApplyStatus)
+	vm.Set("nativeStatusDuration", func(status string, roll int) int {
+		duration, ok := mechanics.StatusDuration(status, roll)
+		if !ok { panic(vm.NewTypeError("invalid-red-status-duration")) }
+		return duration
+	})
 	vm.Set("nativeStatusRemaining", func(turns int) int {
 		remaining, _, _ := mechanics.StatusCounter(turns)
 		return remaining

@@ -971,26 +971,14 @@ var rules = (() => {
   var redIsPoisoned = (state) => (state == null ? void 0 : state.residualStatus) === "poison" || (state == null ? void 0 : state.residualStatus) === "bad-poison";
   var redStatusRollUpper = (status) => status === "freeze" ? 2 : status === "confusion" ? 6 : status === "constriction" ? 3 : status === "flinch" ? 1 : 4;
   function redCanInflict(status, target2) {
-    var _a, _b, _c, _d;
-    if (target2.hp <= 0)
-      return false;
-    if (status === "flinch")
-      return !((_a = target2.flinchTurns) != null ? _a : 0);
-    if (status === "constriction")
-      return !((_b = target2.constrictionTurns) != null ? _b : 0);
-    if (status === "confusion")
-      return !((_c = target2.confusionTurns) != null ? _c : 0);
-    if (status === "freeze")
-      return !redIsFrozen(target2) && !target2.types.includes("TYPE_ICE");
-    if (status === "sleep")
-      return !(target2.iqFlags&(1<<17)) && !((_d = target2.sleepTurns) != null ? _d : 0);
-    if (status === "burn" && target2.types.includes("TYPE_FIRE"))
-      return false;
-    if (status === "poison" && target2.residualStatus === "bad-poison")
-      return false;
-    if ((status === "poison" || status === "bad-poison") && (target2.types.includes("TYPE_POISON") || target2.types.includes("TYPE_STEEL")))
-      return false;
-    return target2.residualStatus !== status;
+    if (target2.hp <= 0) return false;
+    const active = status === "flinch" ? Boolean(target2.flinchTurns) :
+      status === "constriction" ? Boolean(target2.constrictionTurns) :
+      status === "confusion" ? Boolean(target2.confusionTurns) :
+      status === "freeze" ? redIsFrozen(target2) :
+      status === "sleep" ? Boolean(target2.sleepTurns) : false;
+    return nativeCanApplyStatus(status, target2.residualStatus ?? "", target2.hp, active,
+      Boolean(target2.iqFlags & (1 << 17)), target2.types ?? []);
   }
   function iqCurableTurns(target,rolled){
     return target.iqFlags&(1<<18)?nativeRedIQDuration(rolled,true,true)+1:rolled+1;
@@ -1004,25 +992,25 @@ var rules = (() => {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 3)
         throw Error("invalid-red-constriction-roll");
-      return { ...target2, ...redClearFrozenLinks(target2), constrictionTurns: iqCurableTurns(target2,3+n), constrictionCountdown: 0, frozenTurns: 0, ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {} };
+      return { ...target2, ...redClearFrozenLinks(target2), constrictionTurns: iqCurableTurns(target2,nativeStatusDuration("constriction",n)), constrictionCountdown: 0, frozenTurns: 0, ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {} };
     }
     if (status === "confusion") {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 6)
         throw Error("invalid-red-confusion-roll");
-      return { ...target2, confusionTurns: iqCurableTurns(target2,6+n), flinchTurns: 0 };
+      return { ...target2, confusionTurns: iqCurableTurns(target2,nativeStatusDuration("confusion",n)), flinchTurns: 0 };
     }
     if (status === "freeze") {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 2)
         throw Error("invalid-red-freeze-roll");
-      return { ...target2, ...redClearFrozenLinks(target2), frozenTurns: iqCurableTurns(target2,3+n), ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {}, constrictionTurns: 0, constrictionCountdown: 0 };
+      return { ...target2, ...redClearFrozenLinks(target2), frozenTurns: iqCurableTurns(target2,nativeStatusDuration("freeze",n)), ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {}, constrictionTurns: 0, constrictionCountdown: 0 };
     }
     if (status === "sleep") {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 4)
         throw Error("invalid-red-sleep-roll");
-      return { ...target2, sleepTurns: 3 + n };
+      return { ...target2, sleepTurns: nativeStatusDuration("sleep",n) };
     }
     return { ...target2, residualStatus: status, residualCountdown: 0, paralysisTurns: 0 };
   }
@@ -1365,7 +1353,7 @@ var rules = (() => {
       return "immobilize";
   }
   function redCanSeed(target2) {
-    return target2.hp > 0 && !target2.leechSeed && !target2.types.includes("TYPE_GRASS");
+    return nativeCanApplyStatus("leech-seed", "", target2.hp, Boolean(target2.leechSeed), false, target2.types ?? []);
   }
   function redApplySeed(target2, sourceId, roll) {
     if (!redCanSeed(target2))
@@ -1375,7 +1363,7 @@ var rules = (() => {
     const n = roll();
     if (!Number.isInteger(n) || n < 0 || n >= 2)
       throw Error("invalid-red-seed-duration");
-    return { ...target2, leechSeed: { sourceId, turns: 11 + n, countdown: 0 } };
+    return { ...target2, leechSeed: { sourceId, turns: nativeStatusDuration("leech-seed",n), countdown: 0 } };
   }
   function redApplyImmobilize(target2, roll) {
     if (target2.immobilizedTurns)
@@ -1383,7 +1371,7 @@ var rules = (() => {
     const n = roll();
     if (!Number.isInteger(n) || n < 0 || n >= 3)
       throw Error("invalid-red-immobilize-duration");
-    return { ...target2, ...redClearFrozenLinks(target2), immobilizedTurns: 3 + n, constrictionTurns: 0, constrictionCountdown: 0, frozenTurns: 0 };
+    return { ...target2, ...redClearFrozenLinks(target2), immobilizedTurns: nativeStatusDuration("immobilize",n), constrictionTurns: 0, constrictionCountdown: 0, frozenTurns: 0 };
   }
   function redSeedPhase(actors) {
     var _a;

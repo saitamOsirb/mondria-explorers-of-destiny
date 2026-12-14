@@ -1,3 +1,7 @@
+## 2026-12-14 — Admisión de estados nativa
+
+- Migrar admisión de estados, inmunidades por tipo, Insomne, Drenadoras y duración base de seis condiciones a Go. El reductor mantiene RNG, validaciones, ajustes IQ, campos opcionales y resolución de eventos. Equivalencia con reglas existentes, no incorporación de habilidades pasivas nuevas. Sintaxis JS comprobada; pruebas Go añadidas, ejecución y ROM pendientes.
+
 ## 2026-12-14 — Estados y curación nativos
 
 - Migrar decremento de seis contadores de estados, bloqueo de parálisis, daño residual/constricción y límite de curación de movimientos al paquete Go mechanics. Se preservan campos opcionales, orden de eventos y validaciones JS; no se añaden estados ni inmunidades nuevos. Sintaxis del reductor comprobada; pruebas Go añadidas sin ejecución confirmada. Paridad ROM pendiente.
