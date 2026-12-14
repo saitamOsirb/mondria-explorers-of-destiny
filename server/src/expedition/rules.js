@@ -998,7 +998,7 @@ var rules = (() => {
     if (status === "freeze")
       return !redIsFrozen(target2) && !target2.types.includes("TYPE_ICE");
     if (status === "sleep")
-      return !((_d = target2.sleepTurns) != null ? _d : 0);
+      return !(target2.iqFlags&(1<<17)) && !((_d = target2.sleepTurns) != null ? _d : 0);
     if (status === "burn" && target2.types.includes("TYPE_FIRE"))
       return false;
     if (status === "poison" && target2.residualStatus === "bad-poison")
@@ -1006,6 +1006,9 @@ var rules = (() => {
     if ((status === "poison" || status === "bad-poison") && (target2.types.includes("TYPE_POISON") || target2.types.includes("TYPE_STEEL")))
       return false;
     return target2.residualStatus !== status;
+  }
+  function iqCurableTurns(target,rolled){
+    return target.iqFlags&(1<<18)?nativeRedIQDuration(rolled,true,true)+1:rolled+1;
   }
   function redInflictStatus(target2, status, roll) {
     if (!redCanInflict(status, target2))
@@ -1016,19 +1019,19 @@ var rules = (() => {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 3)
         throw Error("invalid-red-constriction-roll");
-      return { ...target2, ...redClearFrozenLinks(target2), constrictionTurns: 4 + n, constrictionCountdown: 0, frozenTurns: 0, ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {} };
+      return { ...target2, ...redClearFrozenLinks(target2), constrictionTurns: iqCurableTurns(target2,3+n), constrictionCountdown: 0, frozenTurns: 0, ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {} };
     }
     if (status === "confusion") {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 6)
         throw Error("invalid-red-confusion-roll");
-      return { ...target2, confusionTurns: 7 + n, flinchTurns: 0 };
+      return { ...target2, confusionTurns: iqCurableTurns(target2,6+n), flinchTurns: 0 };
     }
     if (status === "freeze") {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 2)
         throw Error("invalid-red-freeze-roll");
-      return { ...target2, ...redClearFrozenLinks(target2), frozenTurns: 4 + n, ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {}, constrictionTurns: 0, constrictionCountdown: 0 };
+      return { ...target2, ...redClearFrozenLinks(target2), frozenTurns: iqCurableTurns(target2,3+n), ...target2.immobilizedTurns !== void 0 ? { immobilizedTurns: 0 } : {}, constrictionTurns: 0, constrictionCountdown: 0 };
     }
     if (status === "sleep") {
       const n = roll();
@@ -1359,7 +1362,8 @@ var rules = (() => {
     return { damage, critical: critical && damage !== 0, stab, physical, effectiveness: type.effectiveness, baseQ16, attack: atk, defense: def };
   }
   function redAccuracyCheck(input) {
-    const accuracy = integer2(input.accuracy, 0, 125, "accuracy");
+    const baseAccuracy = integer2(input.accuracy, 0, 125, "accuracy");
+    const accuracy=input.quickDodger?nativeRedIQAccuracy(baseAccuracy,true):baseAccuracy;
     const roll = integer2(input.roll, 0, 99, "accuracy-roll");
     const a = redStageMultiplierQ8("accuracy", input.accuracyStage);
     integer2(input.evasionStage, 0, 20, "stage");
@@ -1808,7 +1812,7 @@ var rules = (() => {
     var _a;
     if (target2.hp <= 0 || ((_a = target2.paralysisTurns) != null ? _a : 0) > 0)
       return target2;
-    return { ...target2, paralysisTurns: RED_PARALYSIS_TURNS, ...target2.residualStatus ? { residualStatus: null, residualCountdown: 0 } : {} };
+    return { ...target2, paralysisTurns: iqCurableTurns(target2,RED_PARALYSIS_TURNS-1), ...target2.residualStatus ? { residualStatus: null, residualCountdown: 0 } : {} };
   }
   function redParalysisTurn(target2) {
     var _a;
@@ -2135,6 +2139,7 @@ var rules = (() => {
       var _a2, _b2;
       return redAccuracyCheck({
         accuracy: check === 1 ? move.accuracy1 : move.accuracy2,
+        quickDodger:!!t.iqFlags&&!!(t.iqFlags&(1<<5)),
         accuracyStage: (_a2 = actor.accuracyStage) != null ? _a2 : 10,
         evasionStage: (_b2 = t.evasionStage) != null ? _b2 : 10,
         roll: roll(check === 1 ? "accuracy1" : "accuracy2", rollId, 100),
@@ -2179,6 +2184,7 @@ var rules = (() => {
           }
         };
         const applyExtra = (t, status) => {
+          if(status==="sleep"&&(t.iqFlags&(1<<17))){outcomes.push({kind:"status-blocked",targetId:id,status:"sleep"});return;}
           const updated = redInflictStatus(t, status, () => roll("status-duration", rollId, redStatusRollUpper(status)));
           if (updated !== t) {
             next.set(id, updated);
@@ -3627,6 +3633,7 @@ var rules = (() => {
           ...heroOffense,
           ...heroConditions,
           ...run.redHeroCharge ? { activeChargeMoveId: run.redHeroCharge.moveId } : {},
+          ...run.redIQ?.hero?{iqFlags:run.redIQ.hero.flags}:{},
           id: nextHero.individualId,
           level: nextHero.dungeonLevel,
           teamMember: true,
@@ -3642,6 +3649,7 @@ var rules = (() => {
             ...companion,
             ...companionOffense,
             ...companionConditions,
+            ...run.redIQ?.companion?{iqFlags:run.redIQ.companion.flags}:{},
             id: "story-companion",
             hp: companionHp,
             level: p.dungeonLevel,
@@ -4283,7 +4291,7 @@ var rules = (() => {
       ];
       const targetable = red && companion && companionProgress && companionVitals ? { ...companion, hp: companionVitals.hp, defense: redProgressAt(red.byDex(companionProgress.speciesId), companionProgress.dungeonLevel).defense } : void 0;
       const enemyPilot = (movePilot == null ? void 0 : movePilot.enemyMovesEnabled) && red && options.redMoveCombat ? {
-        run: { ...run, hero, ...heroCharge !== void 0 ? { redHeroCharge: heroCharge } : {}, ...companionProgress ? { companionProgress } : {}, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...companionOffense ? { redCompanionOffense: companionOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {}, ...waterSportTurns !== void 0 ? { redWaterSportTurns: waterSportTurns } : {} },
+        run: { ...run, hero, ...iqState?{redIQ:iqState}:{}, ...heroCharge !== void 0 ? { redHeroCharge: heroCharge } : {}, ...companionProgress ? { companionProgress } : {}, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...companionOffense ? { redCompanionOffense: companionOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {}, ...waterSportTurns !== void 0 ? { redWaterSportTurns: waterSportTurns } : {} },
         red,
         context: options.redMoveCombat,
         obstacles: [...(_J = options.occupiedAllies) != null ? _J : [], ...rescueTarget ? [rescueTarget] : [], ...assistant ? [assistant] : []]
@@ -4360,7 +4368,12 @@ var rules = (() => {
           survivors[i] = { ...enemy, hp: updated.hp, ...redFrozenFields(updated.state), ...updated.state.leechSeed !== void 0 ? { leechSeed: updated.state.leechSeed } : {} };
       }
     }
-    let remainingTenths = rescueRules ? Math.max(0, Math.round(belly * 10) - (heroActs ? 1 : 0)) : 0;
+    let hungerCarry=iqState?(run.redHungerQuarterCarry??0):0;
+    if(!Number.isInteger(hungerCarry)||hungerCarry<0||hungerCarry>3)throw Error("invalid-red-hunger-carry");
+    const hungerCost=heroActs?(iqState?nativeRedIQHunger(iqEnabled(iqState.hero,16)):4):0;
+    const hungerTenths=Math.floor((hungerCarry+hungerCost)/4);
+    hungerCarry=(hungerCarry+hungerCost)%4;
+    let remainingTenths = rescueRules ? Math.max(0, Math.round(belly * 10) - hungerTenths) : 0;
     belly = rescueRules ? Math.ceil(remainingTenths / 10) : Math.max(0, belly - (heroActs ? 1 : 0));
     let recoveryCarry = heroActs ? 0 : (_K = run.recoveryCarry) != null ? _K : 0;
     if (heroActs && rescueRules && remainingTenths > 0 && hero.hp > 0 && hero.hp < hero.maxHp && !redIsPoisoned(heroConditions)) {
@@ -4384,6 +4397,7 @@ var rules = (() => {
         heroCharge = null;
         belly = 100;
         remainingTenths = 1000;
+        hungerCarry=0;
         recoveryCarry = 0;
         events.push({ type: "item-used", entityId: hero.individualId, kind: "reviver-seed", amount: hero.maxHp });
       }
@@ -4404,7 +4418,7 @@ var rules = (() => {
     const next = {
       ...run,
       ...movePilot ? { redMovePilot: movePilot } : {},
-      ...iqState ? { redIQ: iqState } : {},
+      ...iqState ? { redIQ: iqState,redHungerQuarterCarry:hungerCarry } : {},
       ...heroCharge !== void 0 ? { redHeroCharge: status === "active" ? heroCharge : null } : {},
       hero,
       belly,
@@ -4653,7 +4667,7 @@ var rules = (() => {
     if(!run.redProgression||!run.companionProgress)return;
     return ["hero","companion"].map(role=>{
       const state=campaignIQ(run,role);
-      const choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:role==="companion"&&c.integrated}));
+      const choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:nativeRedIQIntegrated(role,c.id)}));
       return {role,points:state.points,skills:choices};
     });
   }
