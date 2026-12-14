@@ -138,6 +138,7 @@ import {GRAPHICS_FILTERS,readGraphicsFilter,writeGraphicsFilter,graphicsFilterLa
 import {frameCacheUsage,frameWorkerDiagnostics} from "./sprite-remaster.mjs";
 import {createGraphicsMonitor} from "./graphics-performance.mjs";
 const graphicsMonitor=createGraphicsMonitor();
+import {awakeningSpriteFrame} from "../../dungeon-runtime/awakening-sprite-frame.mjs";
 import {awakeningFrame,supportsAwakeningTimeline,AWAKENING_CUES} from "../../dungeon-runtime/awakening-timeline.mjs";
 import {SPECIES,newIntroState,resumeIntroState,introView,advanceIntroState,createIntroHistory,gamepadLabels,gamepadActions,fitIntroViewport,fitIntroBackdrop} from "./model.mjs";
 const el=id=>document.getElementById(id),text=el("text"),status=el("status"),choices=el("choices"),portraits=el("portraits"),screen=el("screen");
@@ -589,12 +590,13 @@ function renderActors(){
  if(view.butterfree)roles.push(["butterfree",12]);
  function imageFor(url){if(!actorImages.has(url)){const image=new Image();image.src=url;actorImages.set(url,image);}return actorImages.get(url);}
  for(const [role,id] of roles){
-  const sprite=quiz.wakeSprites[id],at=quiz.wakeActors[role];
+  const native=quiz.storyActorSprites?.[id],sprite=native?.idle??quiz.wakeSprites[id],at=quiz.wakeActors[role];
   if(!sprite){status.textContent+=" · Sprite local ausente: "+(SPECIES[id]?.[0]??"Butterfree");continue;}
-  const actor=document.createElement("span"),idleUrl="./awakening-sprite/"+id+".webp";
-  const walk=quiz.walkSprites?.[id],walkUrl="./tiny-woods-walk/"+id+".webp";
+  const actor=document.createElement("span"),idleUrl=(native?"./story-actors/idle/":"./awakening-sprite/")+id+".webp";
+  const walk=native?.walk??quiz.walkSprites?.[id],walkUrl=(native?"./story-actors/walk/":"./tiny-woods-walk/")+id+".webp";
+  const order=native?.directionOrder??(native?.source==="local-gba"?"gba":"pmd");
   const row=view.butterfree&&role!=="butterfree"?4:at.row;
-  layer.append(actor);actors.push({actor,role,sprite,at,row,image:imageFor(idleUrl),idle:sprite,idleUrl,
+  layer.append(actor);actors.push({actor,role,sprite,at,row,order,image:imageFor(idleUrl),idle:sprite,idleUrl,
    idleImage:imageFor(idleUrl),walk,walkUrl,walkImage:walk?imageFor(walkUrl):null,frame:0,facing:row});
  }
  updateAwakening(performance.now());
@@ -616,18 +618,18 @@ function updateAwakening(now){
    for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
     if(length>0&&remaining<length){pos={x:a.x+dx*remaining/length,y:a.y+dy*remaining/length,row:(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8,walking:true};blocked=true;break;}remaining-=length;}
   }
-  const walking=pos.walking&&entry.walkImage?.complete&&entry.walkImage.naturalWidth>0;
+  const walking=Boolean(pos.walking);
   const sprite=walking?entry.walk:entry.idle,url=walking?entry.walkUrl:entry.idleUrl;
   entry.sprite=sprite;entry.image=walking?entry.walkImage:entry.idleImage;
-  const durations=sprite.durations,cycle=durations.reduce((a,b)=>a+b,0);
-  let tick=Math.floor(now*60/1000)%cycle,frame=0;
-  while(frame<durations.length-1&&tick>=durations[frame])tick-=durations[frame++];
-  const rows=sprite.sheetHeight/sprite.height,facing=rows===8?pos.row:0;
+  const pose=awakeningSpriteFrame(sprite,entry.image,pos.row,now-sceneStart,entry.order);
+  if(!pose){actor.style.visibility="hidden";blocked=true;if(!entry.image||entry.image.complete)status.textContent=view.label+" · Sprite inválido: "+role+" ("+url+"). Repara los recursos y recarga.";continue;}
+  actor.style.visibility="visible";
+  const {frame,facing,rows,columns,anchorX,anchorY}=pose;
   entry.frame=frame;entry.facing=facing;
   Object.assign(actor.style,{width:sprite.width/quiz.wakeArt.fullWidth*100+"%",height:sprite.height/quiz.wakeArt.fullHeight*100+"%",
-   backgroundImage:"url("+url+")",backgroundSize:sprite.sheetWidth/sprite.width*100+"% "+sprite.sheetHeight/sprite.height*100+"%",
-   left:pos.x/quiz.wakeArt.fullWidth*100+"%",top:pos.y/quiz.wakeArt.fullHeight*100+"%",
-   backgroundPosition:(durations.length>1?frame/(durations.length-1)*100:0)+" "+(rows===8?facing/7*100:0)+"%"});
+   backgroundImage:"url("+url+")",backgroundSize:columns*100+"% "+rows*100+"%",
+   left:(pos.x-anchorX)/quiz.wakeArt.fullWidth*100+"%",top:(pos.y-anchorY)/quiz.wakeArt.fullHeight*100+"%",transform:"none",
+   backgroundPosition:(columns>1?frame/(columns-1)*100:0)+" "+(rows===8?facing/7*100:0)+"%"});
   const scale=sceneScale(graphicsFilter,sprite.width,sprite.height);
   const q=entry.image?.complete&&entry.image.naturalWidth>0?filterFrame({image:entry.image,sx:frame*sprite.width,sy:facing*sprite.height,sw:sprite.width,sh:sprite.height},scale,document,graphicsFilter):null;
   if(q&&q.image!==entry.image){

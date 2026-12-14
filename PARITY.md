@@ -378,3 +378,7 @@ Fuente ce5a84a ground_data_b01p01a_station.h: MSG_OVERHEARD Flap precede llegada
 ## Migración nativa Go — terreno, reloj y umbrales
 
 Se trasladan ocho reglas productivas de rules.js a dungeon/mechanics, con bindings de Goja: clases de movimiento dependientes de lava, ocupación por terreno, permiso autónomo, fases de velocidad, avance de fase, multiplicación Q8 y umbrales de confusión/parálisis secundaria. Se conserva la validación JS y el orden de consumo de RNG. Fuente de equivalencia: implementación productiva previa a este commit, no nueva comprobación ROM. Pruebas Go de matrices y límites añadidas, aún sin ejecución confirmada. No cambia persistencia ni desbloquea nuevos contenidos. Goja y el reductor de turnos permanecen.
+
+## Despertar y llegada de Butterfree — render productivo
+
+El iframe usa atlas storyActorSprites prioritarios, dirección PMD/GBA explícita, anclajes y duración por dirección, con stride completo para filas cortas. Se bloquea avance durante carga o atlas inválido con diagnóstico, en vez de mostrar un atlas recortado o caminar con Idle. Se conserva la trayectoria GS178 existente; su velocidad continúa proyectada. Hash HTML actualizado y comprobado contra manifiesto previo. Prueba lógica de frame ejecutada; suite Node, build y cotejo audiovisual pendientes. No se certifican misiones 1/2 ni se modifica persistencia.

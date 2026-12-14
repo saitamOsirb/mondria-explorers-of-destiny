@@ -1,5 +1,7 @@
 ## 2026-12-14 — Reglas nativas de expedición
 
+- Use validated PMD story atlases and direction-specific frame timing in the playable awakening scene.
+
 - Migrar ocho reglas de terreno, reloj de velocidad y combate a Go, conservando el contrato del motor híbrido y guardados. Añadir pruebas de equivalencia de matrices y límites; certificación ROM pendiente.
 
 ## 2026-12-14 — Calidad adaptativa opcional en expediciones
