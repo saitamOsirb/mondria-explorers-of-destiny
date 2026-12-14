@@ -6,7 +6,7 @@ export async function isFile(path){try{return (await stat(path)).isFile();}catch
 async function isDirectory(path){try{return (await stat(path)).isDirectory();}catch(e){if(["ENOENT","ENOTDIR"].includes(e.code))return false;throw e;}}
 export function pmdoSourceCandidates(repo,explicit){
  const base=resolve(repo);
- return [...new Set([explicit,...[base,resolve(base,".."),resolve(base,"../public/dungeon"),resolve(base,"client/public/dungeon")].flatMap(p=>[join(p,"pmdo-recursos-completo"),join(p,"mistery_dungeon")])].filter(Boolean).map(p=>resolve(p)))];
+ return [...new Set([explicit,join(base,"tools/mystery-dungeon/local-rom-assets/pmdo"),...[base,resolve(base,".."),resolve(base,"../public/dungeon"),resolve(base,"client/public/dungeon")].flatMap(p=>[join(p,"pmdo-recursos-completo"),join(p,"mistery_dungeon")])].filter(Boolean).map(p=>resolve(p)))];
 }
 export async function resolvePmdoActorSource(repo,id,explicit){
  const dex=String(id).padStart(4,"0"),checked=[];

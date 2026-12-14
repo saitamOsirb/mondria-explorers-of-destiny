@@ -354,3 +354,7 @@ Revalidación posterior del corte 8: CI 49204086246 completa, los tres jobs apro
 ## Sprite del protagonista en refugio jugable
 
 Video del propietario (10 s): Charmander aparece recortado o desaparece durante movimiento en refugio con objetivo salida sur; Pikachu visible. El consumidor account-refuge-view seguía usando wakeSprites/walkSprites antiguos, no storyActorSprites restaurados. Ahora usa los mismos atlas PMD que escenas, valida dimensiones y duraciones de Idle/Walk, respeta anclajes y orden por fuente. No se modifica mapa, movimiento, guardado ni atlas. Pendiente reproducir visualmente con filtros y sin filtros; no se afirma que sea la única causa del recorte.
+
+## Reparación transversal PMD
+
+Evidencia local: Wurmple invisible representado por cuadrado rojo en Bosque Menudo B2F; video de despertar muestra Butterfree recortada/intermitente. Los iframe index.html y tiny-woods.html siguen consumiendo wakeSprites/walkSprites, distintos de storyActorSprites del refugio. --repair-all-pmd sustituye atlas y metadata en ambos contratos, fuerza reemplazo aun con hash anterior válido, instala sombras y movimientos de combate disponibles para iniciales y roster conocido de tres mazmorras. Sin fallback GBA; si falta Idle/Walk aborta antes del commit local. No certifica todos los Pokémon del juego ni elimina posibles defectos del filtro. Pruebas locales pendientes, persistencia intacta.

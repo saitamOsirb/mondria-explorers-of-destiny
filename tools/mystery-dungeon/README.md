@@ -72,3 +72,7 @@ Salida: `client/public/dungeon/portraits/`. Se conserva el catálogo previo hast
 **Publicación no comercial autorizada:** `npm run dungeon:portraits:install -- --publish` instala y verifica el catálogo público fijado, luego crea un commit exclusivo de retratos y lo sube a main sin force-push. Requiere main actualizado, origin correcto e índice sin cambios staged. Los retratos de procedencia local continúan ignorados; el modo publish añade expresamente solo el catálogo validado. La licencia de contribuciones es CC BY-NC 4.0 y no concede derechos sobre arte oficial o marcas de terceros; verificar permisos aplicables antes de redistribuir. Si el push falla por un cambio remoto concurrente, el commit queda local y no se fuerza la rama. No se añaden PNG, ROM ni recursos extraídos del cartucho.
 
 Pruebas: `npm run test:dungeon:portraits`. Ejecutar `npm start` sin SkipBuild para servir el catálogo actualizado.
+
+### Reparación integral de sprites PMD
+
+`node tools/mystery-dungeon/repair-explorers-story-assets.mjs --repair-all-pmd --assets <SpriteCollab>` reinstala Idle/Walk de despertar, refugio y mazmorra, además de Attack/Hurt/Faint disponibles y sombras. Incluye los 16 iniciales y el roster de las primeras tres mazmorras; --species permite subconjunto. Deben existir los directorios Sprite correspondientes (Windows admite sprite minúscula). No se utiliza la ROM como fallback gráfico. Si falta Idle/Walk de una especie, se cancela antes de aplicar cambios. No altera partidas.
