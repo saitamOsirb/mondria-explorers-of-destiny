@@ -160,10 +160,10 @@ func New() *Engine {
 		if err != nil { panic(vm.NewGoError(err)) }
 		return encodeJSON(rows)
 	})
-	vm.Set("nativeRedDecideLearning", func(id, level int, raw string, moveID, replaceSlot int) string {
+	vm.Set("nativeRedDecideLearning", func(id, level int, raw string, moveID, replaceSlot, points int) string {
 		var state combatdata.LearningState
 		if err := json.Unmarshal([]byte(raw), &state); err != nil { panic(vm.NewGoError(err)) }
-		next, accepted, err := getMoves().DecideLearning(id, level, state, moveID, replaceSlot)
+		next, accepted, err := getMoves().DecideLearningWithIQ(id, level, points, state, moveID, replaceSlot)
 		if err != nil { panic(vm.NewGoError(err)) }
 		return encodeJSON(object{"accepted":accepted,"state":next})
 	})
