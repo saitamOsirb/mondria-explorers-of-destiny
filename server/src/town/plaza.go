@@ -5,6 +5,9 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"os"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/friendarea"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +40,7 @@ type visitor struct {
 	species, level, x, y int
 	facing            string
 	seen, moved, chat time.Time
+	friendAreas *friendarea.Preview
 }
 
 //go:embed town-terrain.txt
@@ -155,13 +159,21 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 	ack := object{"kind": "town-ack"}
 	candidate := &visitor{person: person, x: 64, y: 40, facing: "s"}
 	if action == "join" {
-		err := person.DB.QueryRow(ctx, `SELECT c.hero_name,c.hero_species,COALESCE((e.run_json->'hero'->>'dungeonLevel')::integer,5) FROM mondria_explorers_campaigns c LEFT JOIN mondria_explorers_campaign_expeditions e ON e.campaign_id=c.id WHERE c.id=$1 AND c.account_id=$2 AND c.post_rescue_step=11`, person.Selected, person.Owner).Scan(&candidate.name, &candidate.species, &candidate.level)
+		var partner int
+		err := person.DB.QueryRow(ctx, `SELECT c.hero_name,c.hero_species,c.partner_species,COALESCE((e.run_json->'hero'->>'dungeonLevel')::integer,5) FROM mondria_explorers_campaigns c LEFT JOIN mondria_explorers_campaign_expeditions e ON e.campaign_id=c.id WHERE c.id=$1 AND c.account_id=$2 AND c.post_rescue_step=11`, person.Selected, person.Owner).Scan(&candidate.name, &candidate.species, &partner, &candidate.level)
 		if errors.Is(err, pgx.ErrNoRows) {
 			person.Notify(town("unavailable"))
 			return ack, nil
 		}
 		if err != nil {
 			return nil, err
+		}
+		if path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");path!=""{
+			catalog,err:=progression.Shared(path)
+			if err!=nil{return nil,err}
+			preview,err:=friendarea.StarterPreview(catalog,candidate.species,partner)
+			if err!=nil{return nil,err}
+			candidate.friendAreas=&preview
 		}
 	}
 	p.Lock()
@@ -186,6 +198,7 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 			p.visitors[person.Owner] = v
 		}
 		v.level = candidate.level
+		v.friendAreas = candidate.friendAreas
 		v.seen = now
 		avatars := append([]object{}, p.Citizens...)
 		for _, other := range p.visitors {
@@ -228,6 +241,7 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 			if interaction := p.NearestInteraction(v.x, v.y); interaction != nil {
 				event := town("interaction")
 				event["interaction"] = interaction
+				if interaction["id"]=="wigglytuff" && v.friendAreas!=nil {event["friendAreas"]=v.friendAreas}
 				person.Notify(event)
 			}
 			return ack, nil
