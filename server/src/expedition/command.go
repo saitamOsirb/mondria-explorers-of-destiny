@@ -52,6 +52,9 @@ func validExpeditionTurn(turn object) bool {
 		return len(turn) == 3 && (item == "ration" || item == "healing-herb" || item == "pp-tonic" || item == "oran-berry" || item == "pecha-berry" || item == "rawst-berry")
 	case "walk", "attack":
 		return len(turn) == 4 && validExpeditionDirection(turn)
+	case "companion-tactic":
+		return len(turn)==3 && integerInRange(turn["tacticId"],0,10) &&
+			turn["tacticId"]!=float64(4) && turn["tacticId"]!=float64(5)
 	case "companion-move-enabled":
 		_, ok := turn["enabled"].(bool)
 		return len(turn) == 4 && ok && integerInRange(turn["moveId"], 1, 412)
