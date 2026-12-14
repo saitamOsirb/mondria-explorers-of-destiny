@@ -204,6 +204,10 @@ func New() *Engine {
 		return encodeJSON(meal)
 	})
 	vm.Set("nativeRedFloorGummi",iq.FloorGummi)
+	vm.Set("nativeRedIQAccuracy",iq.Accuracy)
+	vm.Set("nativeRedIQDuration",iq.StatusTurns)
+	vm.Set("nativeRedIQHunger",iq.Hunger)
+	vm.Set("nativeRedIQIntegrated",iq.Integrated)
 	vm.Set("process", object{"env": catalogs})
 	vm.Set("readCatalog", func(path string) string {
 		for _, allowed := range catalogs {
