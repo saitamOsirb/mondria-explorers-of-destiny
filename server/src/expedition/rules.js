@@ -812,21 +812,19 @@ var rules = (() => {
     return { ...positioned, storyCompanionVitals: { hp: stats.maxHp, maxHp: stats.maxHp } };
   }
   function dungeonBasicDamage(attack, defense) {
-    return Math.max(1, 3 + attack - Math.floor(defense / 2));
+    return nativeBasicDamage(attack, defense);
   }
   function chooseCompanionMelee(floor, position, enemies, wallAttacker = false, released = [], statusChecker = false) {
     return enemies.findIndex((e) => e.hp > 0 && (!statusChecker || !redIsFrozen(e)) && (!e.boss||released.includes(e.id)) && canSeeDungeonPosition(floor, position, e) && redAttackStep(floor, position, e.x - position.x, e.y - position.y, wallAttacker));
   }
   function growCompanionVitals(vitals, maximum) {
-    return { ...vitals, maxHp: maximum, hp: Math.min(maximum, vitals.hp + Math.max(0, maximum - vitals.maxHp)) };
+    return { ...vitals, maxHp: maximum, hp: nativeGrowVitals(vitals.hp, vitals.maxHp, maximum) };
   }
   function healCompanionTurn(vitals) {
     var _a;
     if (vitals.hp === 0 || vitals.hp >= vitals.maxHp)
       return { ...vitals, recoveryCarry: 0 };
-    const recovery = ((_a = vitals.recoveryCarry) != null ? _a : 0) + vitals.maxHp;
-    const hp = Math.min(vitals.maxHp, vitals.hp + Math.floor(recovery / 200));
-    return { ...vitals, hp, recoveryCarry: hp === vitals.maxHp ? 0 : recovery % 200 };
+    return { ...vitals, ...nativeCompanionRecovery(vitals.hp, vitals.maxHp, (_a = vitals.recoveryCarry) != null ? _a : 0) };
   }
   function enemyTargetsCompanion(floor, enemy, hero, partner, attackAllowed = canWalk) {
     const distance2 = (p) => Math.max(Math.abs(enemy.x - p.x), Math.abs(enemy.y - p.y));
@@ -1128,11 +1126,7 @@ var rules = (() => {
     return !!redChargeProfile(moveId) && (!redTerrainChargeMove(moveId) || hasTerrainCharge);
   }
   function redChargeTerrainAllowed(kind, terrain) {
-    if (kind === "digging")
-      return terrain.isGround && terrain.isNormalTerrain;
-    if (kind === "diving")
-      return !terrain.isGround;
-    return true;
+    return nativeChargeTerrainAllowed(kind, !!terrain.isGround, !!terrain.isNormalTerrain);
   }
   function redChargeImmediate(kind, weather) {
     return nativeChargeImmediate(kind, weather);
@@ -1141,19 +1135,7 @@ var rules = (() => {
     return nativeChargeReleaseMultiplier(kind, weather);
   }
   function redChargeHitPolicy(kind, moveId, naturePowerCalledMoveId) {
-    if (kind === "flying" || kind === "bouncing") {
-      const allowed = moveId === 136 || moveId === 162 || moveId === 57 || moveId === 64;
-      return { allowed, multiplierQ8: moveId === 162 || moveId === 57 ? 512 : 256 };
-    }
-    if (kind === "diving") {
-      const allowed = moveId === 32 || moveId === 219;
-      return { allowed, multiplierQ8: allowed ? 512 : 256 };
-    }
-    if (kind === "digging") {
-      const allowed = moveId === 118 || moveId === 296 || moveId === 119 && naturePowerCalledMoveId === 118;
-      return { allowed, multiplierQ8: allowed ? 512 : 256 };
-    }
-    return { allowed: true, multiplierQ8: 256 };
+    return nativeChargeHitPolicy(kind ?? "", moveId, naturePowerCalledMoveId ?? 0);
   }
   function redIncomingChargePolicy(activeMoveId, incomingMoveId) {
     var _a, _b;
@@ -1166,8 +1148,7 @@ var rules = (() => {
   function redDirection(index) {
     if (!Number.isInteger(index) || index < 0 || index >= RED_DIRECTIONS.length)
       throw RangeError("invalid-red-direction");
-    const [dx, dy] = RED_DIRECTIONS[index];
-    return { dx, dy };
+    return nativeDirection(index);
   }
   function traceRedProjectile(floor, origin, dx, dy, targets, obstacles) {
     var _a;
@@ -1258,7 +1239,7 @@ var rules = (() => {
     return TABLES[kind][integer2(stage, 0, 20, "stage")];
   }
   function redLowerStage(stage, amount = 1) {
-    return Math.max(0, integer2(stage, 0, 20, "stage") - integer2(amount, 1, 20, "stage-drop"));
+    return nativeClampStage(integer2(stage, 0, 20, "stage"), -integer2(amount, 1, 20, "stage-drop"));
   }
   function mulFixed(a, b, scale) {
     const product = a * b;
@@ -1355,10 +1336,7 @@ var rules = (() => {
     const a = redStageMultiplierQ8("accuracy", input.accuracyStage);
     integer2(input.evasionStage, 0, 20, "stage");
     const e = redStageMultiplierQ8("evasion", input.targetExposed ? 10 : input.evasionStage);
-    if (accuracy > 100)
-      return { hit: true, threshold: accuracy };
-    const threshold = Math.floor(Math.floor(accuracy * a / Q8) * e / Q8);
-    return { hit: roll < threshold, threshold };
+    return nativeAccuracyCheck(accuracy, roll, a, e);
   }
   function redScaledStat(value, kind, stage = 10, multiplierQ8 = 256) {
     return Math.floor(redMultiplyQ8(value * redStageMultiplierQ8(kind, stage), redValidateMultiplier(multiplierQ8)) / 256);
@@ -1452,7 +1430,7 @@ var rules = (() => {
   function redMagnitudeSample(index) {
     if (!Number.isInteger(index) || index < 0 || index >= RED_MAGNITUDE_DAMAGE.length)
       throw RangeError("invalid-red-magnitude-roll");
-    return { level: index + 4, baseDamage: RED_MAGNITUDE_DAMAGE[index] };
+    return nativeMagnitudeSample(index);
   }
   function redMagnitudeDamage(baseDamage, actor, target2, multiplierQ8, exposed = false) {
     const type = redTypeEffect("TYPE_GROUND", target2.types, exposed);
@@ -1720,7 +1698,7 @@ var rules = (() => {
     const key4 = stat + "Stage", previous = (_a = state[key4]) != null ? _a : 10;
     if (!Number.isInteger(previous) || previous < 0 || previous > 20 || !Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 20)
       throw new RangeError("invalid-red-stage-change");
-    const next = Math.max(0, Math.min(20, previous + delta));
+    const next = nativeClampStage(previous, delta);
     return { stat, previous, next, patch: { [key4]: next } };
   }
   function redStageFields(state) {

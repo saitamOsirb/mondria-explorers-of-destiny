@@ -386,3 +386,7 @@ El iframe usa atlas storyActorSprites prioritarios, dirección PMD/GBA explícit
 ## Migración nativa Go — contadores, cadenas y daño residual
 
 Nueve reglas adicionales del motor productivo pasan a Go: cálculo de velocidad efectiva, decremento de contadores, duración de cambios de velocidad, recuento y potencia de cadenas multigolpe, carga solar inmediata, modificador climático de carga y tablas de intervalo/daño residual. Se conservan validación, orden de RNG, mutación de estado y eventos en el reductor existente. La referencia es el código previo, no una nueva certificación B24P. Pruebas unitarias añadidas sin ejecución confirmada. No se habilitan movimientos nuevos, clima global ni estados nuevos; sin migraciones de guardados.
+
+## Migración Go — resolución de combate y recuperación
+
+Nueve funciones nativas adicionales consumidas por el reductor productivo: precisión con doble truncamiento Q8, límites de etapas (dos consumidores), daño básico, terreno de carga, impactos contra estados de carga, dirección, magnitud y recuperación/crecimiento de PS del compañero. Se conservan validaciones JS y campos JSON. Equivalencia estática con el motor previo, no certificación ROM. No se añaden movimientos, cambios de guardado ni desbloqueos. Pruebas Go añadidas, ejecución pendiente.

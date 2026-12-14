@@ -1,3 +1,7 @@
+## 2026-12-14 — Resolución de combate nativa
+
+- Portar precisión, etapas, daño básico, reglas de carga, dirección, magnitud y recuperación del compañero a Go. Mantener contratos de estado existentes; pruebas añadidas y ejecución pendiente.
+
 ## 2026-12-14 — Migración Go de reglas de combate
 
 - Portar nueve reglas de velocidad, multigolpe, carga solar y daño residual al paquete nativo de mecánicas, conservando RNG, validación y formato de partidas. Añadir pruebas de regresión; ejecución y certificación ROM pendientes.
