@@ -399,3 +399,8 @@ El módulo pasa a server/go.mod y server/go.sum; los imports existentes se prese
 ## Migración Go — tablas de combate
 
 Portar tablas de etapas, clasificación física/especial, efectividad dual Q16 y Nature Power por tileset a Go; el reductor productivo consume los bindings nativos. Se conservan fórmulas, RNG y guardados. Sintaxis JS comprobada; pruebas Go y cotejo ROM pendientes. No añade efectos nuevos.
+
+
+## Migración Go — resolución de estados y curación
+
+Migrar decremento de seis contadores de estados, bloqueo de parálisis, daño residual/constricción y límite de curación de movimientos al paquete Go mechanics. Se preservan campos opcionales, orden de eventos y validaciones JS; no se añaden estados ni inmunidades nuevos. Sintaxis del reductor comprobada; pruebas Go añadidas sin ejecución confirmada. Paridad ROM pendiente.

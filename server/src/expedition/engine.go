@@ -74,6 +74,19 @@ func New() *Engine {
 	vm.Set("nativeResidualDamage", mechanics.ResidualDamage)
 	vm.Set("nativeAccuracyCheck", mechanics.AccuracyCheck)
 	vm.Set("nativeStageMultiplier", mechanics.StageMultiplier)
+	vm.Set("nativeStatusRemaining", func(turns int) int {
+		remaining, _, _ := mechanics.StatusCounter(turns)
+		return remaining
+	})
+	vm.Set("nativeParalysisCounter", func(turns int) object {
+		remaining, attack, movement, ended := mechanics.ParalysisCounter(turns)
+		return object{"remaining": remaining, "attack": attack, "movement": movement, "ended": ended}
+	})
+	vm.Set("nativeDamageTick", func(hp, countdown, interval, amount int, frozen bool) object {
+		next, damage := mechanics.DamageTick(hp, countdown, interval, amount, frozen)
+		return object{"next": next, "damage": damage}
+	})
+	vm.Set("nativeBoundedHealing", mechanics.BoundedHealing)
 	vm.Set("nativeIsPhysical", mechanics.IsPhysical)
 	vm.Set("nativeNaturePowerMove", mechanics.NaturePowerMove)
 	vm.Set("nativeTypeEffect", func(move, first, second string, exposed bool) object {

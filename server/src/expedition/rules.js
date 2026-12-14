@@ -1043,7 +1043,7 @@ var rules = (() => {
     const immobilized = (_f = state.immobilizedTurns) != null ? _f : 0;
     if (!Number.isInteger(immobilized) || immobilized < 0 || immobilized > 5)
       throw Error("invalid-red-immobilized-turns");
-    const next = sleep || frozen || confused || flinch || constriction || immobilized ? { ...state, ...immobilized ? { immobilizedTurns: immobilized - 1 } : {}, ...sleep ? { sleepTurns: sleep - 1 } : {}, ...frozen ? { frozenTurns: frozen - 1 } : {}, ...confused ? { confusionTurns: confused - 1 } : {}, ...flinch ? { flinchTurns: flinch - 1 } : {}, ...constriction ? { constrictionTurns: constriction - 1, ...constriction === 1 ? { constrictionCountdown: 0 } : {} } : {} } : state;
+    const next = sleep || frozen || confused || flinch || constriction || immobilized ? { ...state, ...immobilized ? { immobilizedTurns: nativeStatusRemaining(immobilized) } : {}, ...sleep ? { sleepTurns: nativeStatusRemaining(sleep) } : {}, ...frozen ? { frozenTurns: nativeStatusRemaining(frozen) } : {}, ...confused ? { confusionTurns: nativeStatusRemaining(confused) } : {}, ...flinch ? { flinchTurns: nativeStatusRemaining(flinch) } : {}, ...constriction ? { constrictionTurns: nativeStatusRemaining(constriction), ...constriction === 1 ? { constrictionCountdown: 0 } : {} } : {} } : state;
     return { state: next, asleep: sleep > 0, woke: sleep === 1, frozen: frozen > 0, thawed: frozen === 1, confused: confused > 0, clearheaded: confused === 1, flinched: flinch > 0, flinchEnded: flinch === 1, immobilized: immobilized > 0, immobilizeEnded: immobilized === 1, constricted: constriction > 0, constrictionEnded: constriction === 1 };
   }
   function redResidualTick(target2) {
@@ -1057,8 +1057,8 @@ var rules = (() => {
       throw Error("invalid-red-residual-countdown");
     if (countdown > 1)
       return { target: { ...target2, residualCountdown: countdown - 1 }, damage: 0 };
-    const damage = redIsFrozen(target2) ? 0 : Math.min(target2.hp, nativeResidualDamage(status));
-    return { target: { ...target2, hp: target2.hp - damage, residualCountdown: interval }, damage, status };
+    const tick = nativeDamageTick(target2.hp, countdown, interval, nativeResidualDamage(status), redIsFrozen(target2));
+    return { target: { ...target2, hp: target2.hp - tick.damage, residualCountdown: tick.next }, damage: tick.damage, status };
   }
   function redConstrictionTick(target2) {
     var _a, _b;
@@ -1069,8 +1069,8 @@ var rules = (() => {
       throw Error("invalid-red-constriction-countdown");
     if (countdown > 1)
       return { target: { ...target2, constrictionCountdown: countdown - 1 }, damage: 0 };
-    const damage = Math.min(target2.hp, 5);
-    return { target: { ...target2, hp: target2.hp - damage, constrictionCountdown: 2 }, damage };
+    const tick = nativeDamageTick(target2.hp, countdown, 2, 5, false);
+    return { target: { ...target2, hp: target2.hp - tick.damage, constrictionCountdown: tick.next }, damage: tick.damage };
   }
 
   // expeditions/engine/red-liquid-contact.js
@@ -1671,8 +1671,8 @@ var rules = (() => {
       throw new RangeError("invalid-red-paralysis-turns");
     if (!turns)
       return { enemy: target2, blocksAttack: false, blocksMovement: false, ended: false };
-    const next = { ...target2, paralysisTurns: turns - 1 };
-    return { enemy: next, blocksAttack: true, blocksMovement: turns === 2, ended: turns === 1 };
+    const tick = nativeParalysisCounter(turns);
+    return { enemy: { ...target2, paralysisTurns: tick.remaining }, blocksAttack: tick.attack, blocksMovement: tick.movement, ended: tick.ended };
   }
 
   // expeditions/engine/red-move-planner.js
@@ -2216,7 +2216,7 @@ var rules = (() => {
     }), outcomes };
   }
   function redMoveHealing(execution, hp, maxHp) {
-    return Math.max(0, Math.min(maxHp - hp, execution.outcomes.reduce((sum, o) => sum + (o.kind === "heal" ? o.amount : 0), 0)));
+    return nativeBoundedHealing(hp, maxHp, execution.outcomes.reduce((sum, o) => sum + (o.kind === "heal" ? o.amount : 0), 0));
   }
   function redSelfStagePatch(execution) {
     const patch = {};
