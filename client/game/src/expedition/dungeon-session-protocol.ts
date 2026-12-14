@@ -169,7 +169,7 @@ function parseView(input: unknown): DungeonView | null {
       const ids=new Set<number>(),enabledGroups=new Set<number>(),points=member.points;
       for(const rawSkill of member.skills){
         const a=obj(rawSkill);
-        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==(member.role==="companion"&&(a.id===21||a.id===23)))return null;
+        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==([5,17,18].includes(a.id)||(member.role==="hero"&&a.id===16)||(member.role==="companion"&&[21,23].includes(a.id))))return null;
         ids.add(a.id);
         if(a.enabled){if(enabledGroups.has(groups[a.id]))return null;enabledGroups.add(groups[a.id]);}
       }
