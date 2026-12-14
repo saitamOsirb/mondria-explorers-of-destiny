@@ -14,14 +14,14 @@ import { mountAwakeningIntro } from "./awakening-intro.js";
 import { mountAwakeningReveal } from "./awakening-reveal.js";
 import { DUNGEON_TOWN_PLACES, type DungeonTownLocale,
   type DungeonTownPage } from "./town-model.js";
-import { friendAreaStatus } from "./town-friend-areas.js";
+import { friendAreaStatus, parseFriendAreaShop } from "./town-friend-areas.js";
 import { parseTownGroundInteraction, townGroundDialogue,
   type GroundInteraction } from "./town-ground-dialogue.js";
 
 const KEYS = { ArrowUp: "n", KeyW: "n", ArrowDown: "s", KeyS: "s",
   ArrowLeft: "w", KeyA: "w", ArrowRight: "e", KeyD: "e" } as const;
 type Direction = (typeof KEYS)[keyof typeof KEYS];
-export type TownPresenceCommand = { action: "join" | "leave" | "ping" | "interact" | "enter-ground" } |
+export type TownPresenceCommand = {action:"friend-area-shop"} | {action:"friend-area-buy";areaId:number} | { action: "join" | "leave" | "ping" | "interact" | "enter-ground" } |
   { action: "move"; direction: Direction } | { action: "chat"; message: string };
 interface Avatar { id: number; name: string; species: number; level?: number; x: number; y: number; facing: Direction; npc?: true }
 interface SceneActor { node: HTMLElement; sprite: HTMLCanvasElement; fallback: HTMLElement; avatar: Avatar; movedAt: number; walkStartedAt: number }
@@ -109,6 +109,7 @@ export class DungeonTownPresenceView {
   private readonly dialogue: HTMLElement;
   private readonly dialogueTitle: HTMLElement;
   private readonly dialogueBody: HTMLElement;
+  private readonly friendShopList: HTMLElement;
   private readonly dialogueAction: HTMLButtonElement;
   private readonly groundEntryAction: HTMLButtonElement;
   private readonly storyButton: HTMLButtonElement;
@@ -256,11 +257,15 @@ export class DungeonTownPresenceView {
     this.dialogue.hidden = true;
     this.dialogueTitle = make("h3", "");
     this.dialogueBody = make("p", "");
+    this.friendShopList = make("div", "");
+    this.friendShopList.style.cssText="display:grid;gap:6px;max-height:36vh;overflow-y:auto";
+    this.friendShopList.hidden=true;
     const actions = make("div", "md-plaza__dialog-actions");
     this.dialogueAction = make("button", "");
     this.dialogueAction.type = "button";
     this.dialogueAction.addEventListener("click", () => {
       const place = this.activeGroundPlace;
+      if(this.accountCampaign&&place==="friend-areas"){this.send({action:"friend-area-shop"});return;}
       this.hideInteraction();
       if (place) this.enter(place);
     });
@@ -281,7 +286,7 @@ export class DungeonTownPresenceView {
       language === "en" ? "Close dialogue" : "Fechar diálogo");
     close.addEventListener("click", () => this.hideInteraction());
     actions.append(this.dialogueAction, this.groundEntryAction, close);
-    this.dialogue.append(this.dialogueTitle, this.dialogueBody, actions);
+    this.dialogue.append(this.dialogueTitle, this.dialogueBody, this.friendShopList, actions);
     this.storyOverlay = make("section", "md-plaza__story");
     this.storyOverlay.hidden = true;
     this.storyOverlay.setAttribute("role", "dialog");
@@ -482,6 +487,8 @@ export class DungeonTownPresenceView {
         // The north passage opens the existing expedition selection. Its
         // availability and stages remain governed by the expedition system.
         this.enter("expeditions");
+      } else if (data.action === "friend-area-shop") {
+        this.showFriendAreaShop(data.shop);
       } else if (data.action === "interaction") {
         const interaction = parseTownGroundInteraction(data.interaction);
         if (interaction) this.showInteraction(interaction,data.friendAreas);
@@ -603,20 +610,47 @@ export class DungeonTownPresenceView {
     const dialogue = townGroundDialogue(this.language, value);
     this.activeGroundPlace = dialogue.place;
     this.dialogueTitle.textContent = dialogue.title;
+    this.friendShopList.replaceChildren();this.friendShopList.hidden=true;
     const isFriendClub=this.accountCampaign&&value.kind==="npc"&&value.id==="wigglytuff";
-    this.dialogueBody.textContent = isFriendClub?friendAreaStatus(this.language,friendAreas):dialogue.body;
+    const shopOpen=isFriendClub&&!!friendAreas&&typeof friendAreas==="object"&&"shopOpen" in friendAreas&&friendAreas.shopOpen===true;
+    this.dialogueBody.textContent = isFriendClub?(shopOpen?this.friendText("Consulta las zonas disponibles y las que ya posees.","Browse available and owned Friend Areas.","Veja as áreas disponíveis e adquiridas."):friendAreaStatus(this.language,friendAreas)):dialogue.body;
     this.dialogueBody.style.whiteSpace=isFriendClub?"pre-line":"";
     this.dialogueAction.textContent = dialogue.action;
     // Do not offer a button to an unrelated page for services not implemented yet.
     this.dialogueAction.hidden = dialogue.place === null ||
-      (this.accountCampaign && dialogue.place !== "base" && dialogue.place !== "expeditions");
+      (this.accountCampaign && dialogue.place !== "base" && dialogue.place !== "expeditions" && !shopOpen);
     this.groundEntryAction.hidden = this.accountCampaign || dialogue.place !== "base";
     this.releaseInput();this.dialogue.hidden = false;
     if (!this.dialogueAction.hidden) this.dialogueAction.focus({ preventScroll: true });
   }
 
+  private friendText(es:string,en:string,pt:string):string{return this.language==="es"?es:this.language==="pt-BR"?pt:en;}
+
+  private showFriendAreaShop(raw:unknown):void{
+    if(!this.accountCampaign||this.dialogue.hidden||this.activeGroundPlace!=="friend-areas")return;
+    const shop=parseFriendAreaShop(raw);
+    if(!shop)return;
+    const t=(a:string,b:string,c:string)=>this.friendText(a,b,c);
+    this.friendShopList.replaceChildren();
+    this.friendShopList.hidden=false;
+    this.dialogueAction.hidden=true;
+    const status=shop.outcome==="purchased"?t("Zona adquirida.","Area purchased.","Área adquirida."):
+      shop.outcome==="insufficient"?t("No tienes suficientes Poké.","Not enough Poké.","Poké insuficientes."):
+      shop.outcome==="locked"?t("Servicio bloqueado.","Service locked.","Serviço bloqueado."):"";
+    this.dialogueBody.textContent=[status,shop.money+" Poké",...shop.areas.areas.map(a=>a.name+" · "+a.occupied+"/"+a.capacity)].filter(Boolean).join("\n");
+    this.dialogueBody.style.whiteSpace="pre-line";
+    for(const area of shop.available){
+      const b=this.doc.createElement("button");b.type="button";b.textContent=area.name+" · "+area.price+" Poké";
+      b.disabled=area.price>shop.money;
+      b.addEventListener("click",()=>{if(this.send({action:"friend-area-buy",areaId:area.id})!==false)b.disabled=true;});
+      this.friendShopList.append(b);
+    }
+    this.friendShopList.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({preventScroll:true});
+  }
+
   private hideInteraction(focus = true): void {
     this.activeGroundPlace = null;
+    this.friendShopList.replaceChildren();this.friendShopList.hidden=true;
     this.dialogue.hidden = true;
     if (focus && this.map.isConnected) this.map.focus({ preventScroll: true });
   }
