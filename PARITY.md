@@ -374,3 +374,7 @@ Referencia ce5a84a ground_data_b01p02a_station.h: BGM_STOP, MSG_ON_BG_AUTO(30), 
 ## GS9 g18 — entrega de Pelipper
 
 Fuente ce5a84a ground_data_b01p01a_station.h: MSG_OVERHEARD Flap precede llegada, actor link3, giro al sur, pausa20 y sonido501 Clunk, salida link4 con451. Se separa aviso fuera de pantalla, llegada y entrega; se habilitan SFX451/501 y exportación opcional local. El compilador base contiene Flap y pregunta del compañero, pero Clunk pertenece a lane2 y no está en paquete base; no se declara entrega completa ni altura/animación22 verificadas. Referencia audiovisual localizada: https://www.youtube.com/watch?v=0vCpYKNJ_JU, capítulo 16:42–44:54, sin acceso a fotogramas ni medición. Sin build ni prueba de navegador en este turno.
+
+## Migración nativa Go — terreno, reloj y umbrales
+
+Se trasladan ocho reglas productivas de rules.js a dungeon/mechanics, con bindings de Goja: clases de movimiento dependientes de lava, ocupación por terreno, permiso autónomo, fases de velocidad, avance de fase, multiplicación Q8 y umbrales de confusión/parálisis secundaria. Se conserva la validación JS y el orden de consumo de RNG. Fuente de equivalencia: implementación productiva previa a este commit, no nueva comprobación ROM. Pruebas Go de matrices y límites añadidas, aún sin ejecución confirmada. No cambia persistencia ni desbloquea nuevos contenidos. Goja y el reductor de turnos permanecen.

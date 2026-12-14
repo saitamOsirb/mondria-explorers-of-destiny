@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"os"
 	"github.com/dop251/goja"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/mechanics"
 	"github.com/google/uuid"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combat"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combatdata"
@@ -59,6 +60,14 @@ func New() *Engine {
 		}
 		return object{"damage": damage, "baseQ16": base}
 	})
+	vm.Set("nativeCrossableTerrain", mechanics.CrossableTerrain)
+	vm.Set("nativeCanOccupyTerrain", mechanics.CanOccupyTerrain)
+	vm.Set("nativeAutonomousMovement", mechanics.AutonomousMovement)
+	vm.Set("nativeSpeedCanAct", mechanics.SpeedCanAct)
+	vm.Set("nativeNextSpeedPhase", mechanics.NextSpeedPhase)
+	vm.Set("nativeMultiplyQ8", mechanics.MultiplyQ8)
+	vm.Set("nativeConfusionSkipsAttack", mechanics.ConfusionSkipsAttack)
+	vm.Set("nativeSecondaryParalysis", mechanics.SecondaryParalysis)
 	vm.Set("makeUUID", uuid.NewString)
 	vm.Set("randomSeed", func(low, high int64) int64 {
 		value, err := rand.Int(rand.Reader, big.NewInt(high-low))

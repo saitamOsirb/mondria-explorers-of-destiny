@@ -267,31 +267,18 @@ var rules = (() => {
   function redCrossableTerrain(movementType, isLavaTileset) {
     if (!isRedMovementType(movementType) || typeof isLavaTileset !== "boolean")
       throw RangeError("invalid-red-movement-type");
-    if (movementType === 4)
-      return isLavaTileset ? 1 : 0;
-    if (movementType === 5)
-      return isLavaTileset ? 0 : 1;
-    return movementType;
+    return nativeCrossableTerrain(movementType, isLavaTileset);
   }
   function redAutonomousMovementAllowed(profile2, role) {
     if (!isRedMovementType(profile2.movementType) || typeof profile2.canMove !== "boolean" || !["leader", "companion", "enemy"].includes(role))
       return false;
-    return role === "leader" || profile2.canMove;
+    return nativeAutonomousMovement(role, profile2.canMove);
   }
   var valid = (tile) => !!tile && Number.isInteger(tile.terrain) && tile.terrain >= 0 && tile.terrain <= 3;
   function redCanOccupyTerrain(crossable, tile) {
     if (!Number.isInteger(crossable) || crossable < 0 || crossable > 3 || !valid(tile) || tile.impassable || tile.occupied)
       return false;
-    switch (crossable) {
-      case 0:
-        return tile.terrain === 1;
-      case 1:
-        return tile.terrain === 1 || tile.terrain === 2;
-      case 2:
-        return tile.terrain !== 0;
-      case 3:
-        return true;
-    }
+    return nativeCanOccupyTerrain(crossable, tile.terrain);
   }
   function redCanStepTerrain(input) {
     const { crossable, from, dx, dy, tileAt } = input;
@@ -1215,7 +1202,7 @@ var rules = (() => {
   function redConfusionSkipsAttack(roll) {
     if (!Number.isInteger(roll) || roll < 0 || roll >= 100)
       throw RangeError("invalid-red-confusion-ai-roll");
-    return roll < 70;
+    return nativeConfusionSkipsAttack(roll);
   }
 
   // expeditions/engine/red-stat-multipliers.js
@@ -1227,7 +1214,7 @@ var rules = (() => {
     return value;
   }
   function redMultiplyQ8(a, b) {
-    return Math.floor((a * b + 128) / 256);
+    return nativeMultiplyQ8(a, b);
   }
   function redMultiplierPolicy(move) {
     if (move.numberOfChainedHits !== 1)
@@ -1621,12 +1608,12 @@ var rules = (() => {
   function redSpeedCanAct(stage, phase) {
     if (!Number.isInteger(stage) || stage < 0 || stage > 4 || !Number.isInteger(phase) || phase < 0 || phase >= RED_SPEED_PHASES)
       throw new RangeError("invalid-red-speed-phase");
-    return activePhases[stage].includes(phase);
+    return nativeSpeedCanAct(stage, phase);
   }
   function redNextSpeedPhase(phase) {
     if (!Number.isInteger(phase) || phase < 0 || phase >= RED_SPEED_PHASES)
       throw new RangeError("invalid-red-speed-phase");
-    return (phase + 1) % RED_SPEED_PHASES;
+    return nativeNextSpeedPhase(phase);
   }
   function redActorCanAct(state, phase) {
     var _a, _b;
@@ -1806,7 +1793,7 @@ var rules = (() => {
   function redSecondaryParalysis(roll) {
     if (!Number.isInteger(roll) || roll < 0 || roll >= 100)
       throw new RangeError("invalid-red-secondary-roll");
-    return roll < 10;
+    return nativeSecondaryParalysis(roll);
   }
   function redApplyParalysis(target2) {
     var _a;
