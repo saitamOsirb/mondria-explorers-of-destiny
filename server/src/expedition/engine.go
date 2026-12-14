@@ -17,6 +17,7 @@ import (
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/recruitment"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/tactics"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/iq"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 )
 
@@ -182,6 +183,27 @@ func New() *Engine {
 		if err!=nil{panic(vm.NewGoError(err))}
 		return encodeJSON(policy)
 	})
+	readIQ := func(raw string) iq.State {
+		var state iq.State
+		if err:=json.Unmarshal([]byte(raw),&state);err!=nil{panic(vm.NewGoError(err))}
+		if err:=state.Validate();err!=nil{panic(vm.NewGoError(err))}
+		return state
+	}
+	vm.Set("nativeRedIQDefault",func()string{return encodeJSON(iq.Default())})
+	vm.Set("nativeRedIQChoices",func(raw string)string{
+		rows,err:=readIQ(raw).Choices();if err!=nil{panic(vm.NewGoError(err))}
+		return encodeJSON(rows)
+	})
+	vm.Set("nativeRedIQSet",func(raw string,id int,enabled bool)string{
+		next,accepted,err:=readIQ(raw).Set(id,enabled);if err!=nil{panic(vm.NewGoError(err))}
+		return encodeJSON(object{"state":next,"accepted":accepted})
+	})
+	vm.Set("nativeRedEatGummi",func(raw string,pmdID,itemID int)string{
+		types,err:=getMoves().Types(pmdID);if err!=nil{panic(vm.NewGoError(err))}
+		meal,err:=iq.Eat(readIQ(raw),types,itemID);if err!=nil{panic(vm.NewGoError(err))}
+		return encodeJSON(meal)
+	})
+	vm.Set("nativeRedFloorGummi",iq.FloorGummi)
 	vm.Set("process", object{"env": catalogs})
 	vm.Set("readCatalog", func(path string) string {
 		for _, allowed := range catalogs {
