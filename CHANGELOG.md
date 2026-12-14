@@ -1,5 +1,7 @@
 ## 2026-12-14 — Web Worker para remasterización de mapas
 
+- Refine GS180 rescue reactions, departures and three sequential reward notices from original script.
+
 - Ejecutar los algoritmos existentes de escalado de mapas en un Web Worker local, un bloque activo por procesador, buffers transferibles, timeout de 10 segundos y fallback síncrono. Mantener los sprites de actores en su ruta de caché actual. xBRZ pendiente por revisión de licencia; pruebas reales de navegador pendientes.
 
 ## 2026-12-14 — HQ2x, HQ3x y HQ4x

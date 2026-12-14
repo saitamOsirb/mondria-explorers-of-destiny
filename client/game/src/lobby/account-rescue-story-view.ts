@@ -1,3 +1,4 @@
+import {MAGNEMITE_REWARD_PAGES} from "./account-magnemite-scene.mjs";
 import {loadThunderwavePackage,thunderwavePages,THUNDERWAVE_ENTRY_STEP,THUNDERWAVE_RETRY_STEP,THUNDERWAVE_DEFEAT_STEP,THUNDERWAVE_DREAM_STEP,THUNDERWAVE_MAILBOX_STEP,THUNDERWAVE_MAILBOX_WARNING_STEP,THUNDERWAVE_MAILBOX_REMINDER_STEP,isThunderwavePresentation} from "./account-thunderwave-pages.js";
 import {loadAccountBasePackage,basePages,baseChoice,type BaseChoice,type BasePage} from "./account-base-pages.js";
 import {rescueDialogueVariant} from "./account-partner-talk.js";
@@ -173,11 +174,13 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  win.addEventListener("keydown",unlockGesture);
  back.onclick=()=>{audio.cue(ACCOUNT_STORY_AUDIO.back);onBack();};
  function advance(){if(!active||current<0||next.disabled||loadingPages)return;audio.resume();
-  const parts=segments(shownPage());if(segment+1<parts.length){segment++;line.textContent=parts[segment]!;if(segment===parts.length-1&&current===4&&!refusal&&pageIndex===pages.length-1&&!save.teamName)teamName.hidden=false;refreshAdvance();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
+  const rewardIndex=panel.dataset.rewardShown===undefined?-1:Number(panel.dataset.rewardShown);
+  if(current===12&&rewardIndex>=0&&rewardIndex<MAGNEMITE_REWARD_PAGES.length-1){const i=rewardIndex+1,reward=MAGNEMITE_REWARD_PAGES[i]!;panel.dataset.rewardShown=String(i);line.textContent=t(reward.es,reward.en,reward.pt);audio.cue(ACCOUNT_STORY_AUDIO.reward);return;}
+  const parts=segments(shownPage());if(rewardIndex<0&&segment+1<parts.length){segment++;line.textContent=parts[segment]!;if(segment===parts.length-1&&current===4&&!refusal&&pageIndex===pages.length-1&&!save.teamName)teamName.hidden=false;refreshAdvance();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
   segment=0;
   if(refusal){if(refusalIndex+1<refusal.length){refusalIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);}return;}
   if(pageIndex+1<pages.length){pageIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
-  if(current===12&&!closingDone&&!closing&&panel.dataset.rewardShown!=="true"){panel.dataset.rewardShown="true";speaker.textContent="";portraitFrame.hidden=true;line.textContent=t("500 Poké · Semilla Revivir · Baya Safre","500 Poké · Reviver Seed · Rawst Berry","500 Poké · Semente Reviver · Fruta Rawst");audio.cue(ACCOUNT_STORY_AUDIO.reward);return;}
+  if(current===12&&!closingDone&&!closing&&rewardIndex<0){panel.dataset.rewardShown="0";speaker.textContent="";portraitFrame.hidden=true;const reward=MAGNEMITE_REWARD_PAGES[0]!;line.textContent=t(reward.es,reward.en,reward.pt);audio.cue(ACCOUNT_STORY_AUDIO.reward);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
   if((current===9||current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP||current===11||current===12||current===13||current===15)&&!closing&&!closingDone){closing=true;if(current===11||current===13||current===15)audio.fadeMusic(current===11?120:current===13?60:150);refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(current===9?54:current===11?3:current===12?2:current===13?20:current===15?21:1);return;}

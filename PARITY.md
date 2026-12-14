@@ -362,3 +362,7 @@ Evidencia local: Wurmple invisible representado por cuadrado rojo en Bosque Menu
 ## Conservación de animaciones locales al actualizar
 
 El propietario confirmó 48/48 atlas nativos de sueño/despertar reinstalados tras el bloqueo de Torchic 255 comando 38. Reconciliación de quiz por campos de recursos y tres versiones (base/local/remoto); narrativa remota siempre prevalece, altas locales compatibles se conservan, conflicto de archivos de imagen sigue bloqueando reconciliación para evitar metadata incoherente. Hash del quiz recalculado. Prueba lógica JS ejecutada; prueba de integración Windows pendiente. Misiones 1/2 todavía no certificadas.
+
+## GS180 g3 — cierre del rescate de Magnemite
+
+Fuente ce5a84a ground_data_d02p01_station.h: slots 4/5/4/3/2; Smile de slot3 durante agradecimiento, dos ciclos de giro slot4 en primer mensaje, un ciclo slots5 y4 en siguientes, giro final de slot5 al SE, links 2/3. Se integran reacciones, ocultación de actores al salir y tres avisos de recompensa independientes IDs3/58/63. La liquidación autoritativa existente de campaña (story.go, reunion_reward.go, cash.go) conserva recibos idempotentes y cap; no se toca DB. Duraciones de giro y WALK_GRID siguen proyectadas; avisos son texto localizado propio, no extracción exacta del servicio SPECIAL_TEXT; faltan audio y cotejo B24P. Prueba lógica de slots/giros ejecutada, build pendiente. El propietario confirmó actualización Windows y 2/2 pruebas de reconciliación en 8c302ab9. No se certifica aún misión 1/2.

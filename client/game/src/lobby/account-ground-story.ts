@@ -1,4 +1,5 @@
 import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter, remasterScale, drawRemasteredMap, remasteredMapRevision } from "../graphics-remaster.js";
+import {magnemiteReactions} from "./account-magnemite-scene.mjs";
 import {storyAtlasRow,groundDirection} from "./account-story-directions.mjs";
 import {thunderwaveApproach,thunderwaveDeparture} from "./account-story-cues.js";
 import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
@@ -85,21 +86,24 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   // GS181 links 1/3, followed by the station white flash.
   if(take===3)return {map:"thunderwave-end",cx:180,cy:204,actors:[
    {...point(hero,20,19,5,true,23),durationMs:667},{...point(partner,24,19,3,true,23),durationMs:667},floating(22,17,7,false),floating(23,17,1,false)],flashOut:true,holdMs:1667};
-  // GS180 g3 native actor placement, slots 2,3,4,5.
-  if(take===2)return {map:"thunderwave-entry",cx:200,cy:148,actors:[
-   {...point(hero,23,20,0,false),turns:[4,3,2,1,0],delayMs:600},
-   {...point(partner,27,20,0,false),turns:[4,5,6,7,0],delayMs:600},
-   {...floating(31,33,0,false),fromX:212,fromY:124,durationMs:2200},
-   {...floating(31,33,0,false),fromX:232,fromY:140,durationMs:2000},
-   {...floating(18,33,0,false),fromX:188,fromY:124,durationMs:2200},
-   {...floating(18,33,0,false),fromX:168,fromY:140,durationMs:2000}],holdMs:2500};
+  // GS180 g3: slot positions and link flags from the native station.
+  const slots=[floating(26,15,0,true),floating(29,17,0,false),floating(23,15,0,true),floating(21,17,0,false)];
+  if(take===2){
+   const durationMs=2200; // projected WALK_GRID duration, not ROM-measured
+   return {map:"thunderwave-entry",cx:200,cy:148,actors:[
+    {...point(hero,23,20,4,false),turns:[4,3,2,1,0],turnDelayMs:1000,turnFrameMs:1000/60*8},
+    {...point(partner,27,20,4,false),turns:[4,5,6,7,0],turnDelayMs:1000,turnFrameMs:1000/60*8},
+    ...slots.map((actor,i)=>({...floating(i<2?31:18,33,0,false),fromX:actor.x,fromY:actor.y,delayMs:500,durationMs,faceMovement:true,exit:true}))
+   ],holdMs:Math.max(2700,1000+32*1000/60+1500)};
+  }
   if(take===1||take>=10&&take<=14){
-   const page=take===1?0:take-10;
-   const captives=[floating(23,15,0,true),floating(21,17,0,false)];
-   const visitors=[floating(26,15,page<4?2:0,true),floating(29,17,page===3?1:2,false)];
-   if(page===0||page===2)captives[0]={...captives[0]!,effect:93,turns:[0,7,6,5,4,3,2,1,0]};
-   if(page===1)captives[1]={...captives[1]!,effect:93,turns:[0,7,6,5,4,3,2,1,0]};
-   return {map:"thunderwave-entry",cx:200,cy:148,actors:[point(hero,23,20,4,false),point(partner,27,20,page<4?3:4,false),...visitors,...captives],flashIn:page===0,holdMs:page===0?1500:page<3?600:500};
+   const page=take===1?0:take-10,plan=magnemiteReactions(page);
+   const actors=slots.map((actor,i)=>{
+    const reaction=plan.actors[i]!;
+    return {...actor,row:reaction.row,...(reaction.effect?{effect:reaction.effect}:{}),...(reaction.turns?{turns:reaction.turns,turnDelayMs:plan.holdTicks*1000/60,turnFrameMs:4*1000/60}:{})};
+   });
+   const spinTicks=Math.max(0,...plan.actors.map(a=>((a.turns?.length??1)-1)*4));
+   return {map:"thunderwave-entry",cx:200,cy:148,actors:[point(hero,23,20,4,false),point(partner,27,20,page<4?3:4,false),...actors],flashIn:page===0,holdMs:(plan.holdTicks+spinTicks)*1000/60};
   }
  }
  // GS9 g18 initial positions, links 13/14, and Pelipper link 3.
