@@ -1,11 +1,14 @@
 import { mountStandaloneGame } from "../../src/shared/browser/standalone-game.js";
-import { loadExplorersSettings } from "./explorers-settings.js";
+import { loadExplorersSettings, EXPLORERS_SETTINGS_KEY } from "./explorers-settings.js";
 import { openExplorersSettings } from "./lobby/explorers-settings-window.js";
 import { openAccountCampaigns } from "./lobby/account-campaigns.js";
 import { DUNGEON_FALLBACK_OPUS } from "./audio/dungeon-audio-catalog.js";
 import type { AppLanguage } from "../../src/shared/i18n.js";
 
 let settings = loadExplorersSettings();
+window.addEventListener("storage", event => {
+  if (event.key === EXPLORERS_SETTINGS_KEY) settings = loadExplorersSettings();
+});
 const audio = document.createElement("audio");
 audio.loop = true;
 audio.src = DUNGEON_FALLBACK_OPUS;

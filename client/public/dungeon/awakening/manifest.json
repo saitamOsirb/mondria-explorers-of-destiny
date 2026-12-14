@@ -1522,8 +1522,8 @@
       "sha256": "3ce08b267d0a3ec1600f25a992c8d1d1561538314fcd218a2aef5fd91f0a25ba"
     },
     "tiny-woods.html": {
-      "bytes": 62221,
-      "sha256": "b35290f9e5c296b5178c2ecff0862f33a1e6126b3bfbc72f8d6cd4b6c933299e"
+      "bytes": 63834,
+      "sha256": "065254e0ecb1ca95b42c3d4c5a4d498cf5ffcf94d609371b5d5044b7d23a0e51"
     },
     "tiny-woods-presentation.mjs": {
       "bytes": 13152,
@@ -1916,6 +1916,10 @@
     "audio/120.webm": {
       "bytes": 1469573,
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
+    },
+    "sprite-remaster.mjs": {
+      "bytes": 2832,
+      "sha256": "870af0a0731d3f584fb070f628132949a574c0a4122095309413bd37f6306c22"
     }
   }
 }

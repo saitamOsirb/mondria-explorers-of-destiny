@@ -1,3 +1,7 @@
+## 2026-12-13 — Filtros gráficos de expedición
+
+- Selector Original, Scale2x, Scale4x y Suave en Settings y opciones de expedición; preferencia local compartida. Scale2x/4x procesan celdas de actores aisladas con caché limitada, sin cambiar atlas, cámara lógica ni combate. Suave interpola la presentación del canvas. Resolución limitada y fallback original. Cobertura inicial de expedición; ciudad, refugio y cinemáticas aún no tienen escalado por actor. Pruebas añadidas, ejecución de cliente pendiente.
+
 ## 2026-12-13 — Tácticas del compañero y combate de guardianes
 
 - Repair cinematic actor atlas/metadata pairs directly from GBA, including Pelipper, with forced replacement and transactional installation.

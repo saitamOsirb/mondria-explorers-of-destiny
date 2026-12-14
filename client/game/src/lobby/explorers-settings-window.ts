@@ -2,7 +2,7 @@ import { inputPrompt } from "../../../src/shared/browser/gamepad/input-prompts.j
 import type {AppLanguage} from "../../../src/shared/i18n.js";
 import {ensureExplorersDialogStyle,bindExplorersChoices} from "./explorers-dialog-ui.js";
 import {normalizeExplorersSettings,saveExplorersSettings,DEFAULT_EXPLORERS_SETTINGS,
- type ExplorersSettings,type ExplorersRenderer} from "../explorers-settings.js";
+ type ExplorersSettings,type ExplorersRenderer,type ExplorersGraphicsFilter} from "../explorers-settings.js";
 
 /** Native RPG window using the same atlas, focus and gamepad navigation as
  * the save confirmation.
@@ -31,6 +31,9 @@ export function openExplorersSettings(doc:Document,initial:ExplorersSettings,lan
  const music=button(()=>step("musicVolume",5)),effects=button(()=>step("effectsVolume",5));
  const renderers:readonly ExplorersRenderer[]=["auto","webgpu","webgl","canvas2d"];
  const renderer=button(()=>commit({renderer:renderers[(renderers.indexOf(settings.renderer)+1)%renderers.length]!}));
+ const filters:readonly ExplorersGraphicsFilter[]=["original","scale2x","scale4x","smooth"];
+ const changeFilter=(delta:number)=>commit({graphicsFilter:filters[(filters.indexOf(settings.graphicsFilter)+delta+filters.length)%filters.length]!});
+ const graphics=button(()=>changeFilter(1));
  const fullscreen=button(()=>{
   const request=doc.fullscreenElement?doc.exitFullscreen?.():doc.documentElement.requestFullscreen?.();
   void request?.catch(()=>{}).finally(refresh);
@@ -47,12 +50,14 @@ export function openExplorersSettings(doc:Document,initial:ExplorersSettings,lan
   effects.textContent=t("Efectos","Effects","Efeitos")+"  ◀ "+Math.round(settings.effectsVolume*100)+"% ▶";
   const name=settings.renderer==="auto"?t("Automático","Automatic","Automático"):settings.renderer==="webgl"?"WebGL2":settings.renderer==="webgpu"?"WebGPU":"Canvas2D";
   renderer.textContent=t("Motor de expedición","Expedition renderer","Motor da expedição")+"  · "+name;
+  graphics.textContent=t("Filtro gráfico","Graphics filter","Filtro gráfico")+"  ◀ "+(settings.graphicsFilter==="original"?t("Original","Original","Original"):settings.graphicsFilter==="smooth"?t("Suave","Smooth","Suave"):settings.graphicsFilter==="scale2x"?"Scale2x":"Scale4x")+" ▶";
   fullscreen.textContent=doc.fullscreenElement?t("Salir de pantalla completa","Exit fullscreen","Sair da tela cheia"):t("Pantalla completa","Fullscreen","Tela cheia");
  }
  dialog.addEventListener("keydown",event=>{
   if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
   const delta=event.key==="ArrowRight"?1:-1;
   if(doc.activeElement===music||doc.activeElement===effects){event.preventDefault();step(doc.activeElement===music?"musicVolume":"effectsVolume",delta);}
+  else if(doc.activeElement===graphics){event.preventDefault();changeFilter(delta);}
   else if(doc.activeElement===renderer){event.preventDefault();commit({renderer:renderers[(renderers.indexOf(settings.renderer)+delta+renderers.length)%renderers.length]!});}
  });
  dialog.append(title,detail,choices,hint);(doc.fullscreenElement??doc.body).append(dialog);
