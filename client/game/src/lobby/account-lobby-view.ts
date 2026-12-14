@@ -159,6 +159,13 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    t("Partida con reglas anteriores · progresión GBA y combate del compañero no activados","Legacy save · GBA progression and partner combat are not active","Partida legada · progressão GBA e combate do parceiro não ativos"));
   profile.dataset.mechanicsProfile=v.originalMovesEnabled?"gba-combat":originalProgress?"gba-progression":"legacy";
   team.append(profile);
+  if(v.recruitment){
+   const text=v.recruitment.reason==="dungeon-disabled"?
+    t("Reclutamiento no permitido en esta mazmorra.","Recruitment is unavailable in this dungeon.","Recrutamento indisponível nesta masmorra."):
+    t("Reclutamiento bloqueado por la historia.","Recruitment locked by story progression.","Recrutamento bloqueado pela história.");
+   const status=make("small","account-recruitment-status",text);
+   team.append(status);
+  }
   if(o.selected.thunderwaveReward){
    const reward=o.selected.thunderwaveReward,summary=make("div","account-reward"),items=make("div","account-reward-items");
    summary.append(make("strong","account-reward-title",t("Recompensa de Magnemite registrada:","Magnemite reward recorded:","Recompensa de Magnemite registrada:")));
