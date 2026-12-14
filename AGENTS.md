@@ -37,3 +37,7 @@ origin/main prevalece sobre modificaciones locales generadas. Usar npm run updat
 ## Módulo Go exclusivo del servidor
 
 El módulo y checksum viven en server/go.mod y server/go.sum. No agregar go.mod, go.sum, go.work ni binarios Go en la raíz. Desde la raíz usar `go -C server build ./src/...` y `go -C server test ./test/...`. npm start compila en server/bin y ejecuta desde la raíz para conservar rutas de configuración y recursos. No cambiar imports: el sufijo /server del módulo mantiene los paths existentes.
+
+## Fuente gráfica de personajes (obligatoria)
+
+PMDCollab/SpriteCollab o la biblioteca local PMDO equivalente es la fuente de sprites, retratos y animaciones de personajes. No usar GBA como fallback de Idle, Walk, Attack, Hurt o Faint; si faltan recursos, informar la especie y ruta y detener la instalación antes de aplicar cambios. Un hash válido no certifica procedencia: sustituir imagen y metadatos juntos. GBA conserva autoridad sobre historia, reglas, mapas, audio y secuencias; los grupos cinematográficos nativos históricos requieren migración explícita, no sustitución silenciosa. No publicar recursos privados.

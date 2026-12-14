@@ -11,13 +11,15 @@ const here=dirname(fileURLToPath(import.meta.url)),args=process.argv.slice(2),ar
 const root=resolve(here,"../../client/public/dungeon/awakening"),reference=resolve(arg("--reference",join(here,"reference/pmd-red")));
 const repairAll=args.includes("--repair-all-pmd"),repairActors=repairAll||args.includes("--repair-story-actors"),actorIds=repairActors?arg("--species","1,4,7,10,12,25,52,54,66,81,104,133,152,155,158,252,255,258,279,300").split(",").map(Number):[];
 if(repairActors&&(!actorIds.length||actorIds.some(id=>!Number.isInteger(id)||id<1||id>386)))throw Error("Invalid --species list");
+const steelSpecies=[50,51,66,74,81,95,227,304,337];
 const requestedAssets=arg("--assets",process.env.MONDRIA_PMD_ASSETS),repo=resolve(here,"../.."),manifestPath=join(root,"manifest.json");
 const manifest=JSON.parse(await readFile(manifestPath,"utf8")),quizPath=join(root,"quiz.json"),oldQuiz=await readFile(quizPath);
 if(manifest.version!==1||!manifest.files?.["quiz.json"]||createHash("sha256").update(oldQuiz).digest("hex")!==manifest.files["quiz.json"].sha256)throw Error("Installed quiz manifest does not match; use the original importer.");
 const quiz=JSON.parse(oldQuiz),stage=await mkdtemp(join(dirname(root),".story-repair-")),pending=new Map();
 async function hasVerifiedAsset(name){const entry=manifest.files[name];if(!entry)return false;const actual=await assetMetadata(join(root,name)).catch(()=>null);return actual?.sha256===entry.sha256&&actual.bytes===entry.bytes;}
+const replaceActors=new Set();
 async function image(name,png){
- if(!repairActors&&!name.startsWith("story-native/")&&!((args.includes("--repair-magnemite"))&&/^(awakening-sprite|tiny-woods-walk|tiny-woods-shadow\/(Idle|Walk))\/81\.webp$/.test(name))&&await hasVerifiedAsset(name))return;
+ if(!repairActors&&!replaceActors.has(Number(name.match(/\/(\d+)\.webp$/)?.[1]))&&!name.startsWith("story-native/")&&!((args.includes("--repair-magnemite"))&&/^(awakening-sprite|tiny-woods-walk|tiny-woods-shadow\/(Idle|Walk))\/81\.webp$/.test(name))&&await hasVerifiedAsset(name))return;
  assertTextureSize(png.readUInt32BE(16),png.readUInt32BE(20));
  const input=join(stage,"input.png"),output=join(stage,"output.webp");
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
@@ -26,7 +28,7 @@ async function image(name,png){
 const forceMagnemite=args.includes("--repair-magnemite"),sleepOnly=args.includes("--sleep-scenes"),emotionsOnly=args.includes("--story-emotions");
 const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("--dream"),combatRoster=args.includes("--combat-roster");
 // Dex identities from the pinned ordinary encounter tables for the first three dungeons.
-const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
+const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,51,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
  if(repairActors){
   // Cinematic PMD sheets require no ROM; native sleep/effects are separate.
@@ -110,14 +112,11 @@ try{
  if(missing.length){for(const item of missing)console.error(item.id+": "+item.message);throw Error("Original base maps unavailable. Check --reference: "+reference);}
  }
  const thunderwave=args.includes("--thunderwave"),steel=args.includes("--mt-steel");
- let nativeRom=null;
- if(combatRoster||forceMagnemite){const rom=arg("--rom",process.env.MONDRIA_PMD_ROM);if(rom)nativeRom=await readFile(resolve(rom));}
  quiz.storyActorSources??={};
  if(steel){
   const {compileGbaStageAtlas,validateStageAtlas}=await import("./compile-explorers-stage-atlas.mjs");
   const rom=arg("--rom",process.env.MONDRIA_PMD_ROM);if(!rom)throw Error("--mt-steel requires --rom");
   const raw=await readFile(resolve(rom));
-  nativeRom=raw;
   for(const id of [39,40,64])await image("mt-steel-"+id+"-atlas.webp",validateStageAtlas(compileGbaStageAtlas(raw,id),"Mt. Steel "+id));
   const html=join(stage,"tiny-woods.html");await copyFile(join(here,"red-tiny-woods.html"),html);pending.set("tiny-woods.html",html);
  }
@@ -127,31 +126,32 @@ try{
   console.log("Thunderwave terrain "+id+" ("+mode+"): "+source);
   await image("thunderwave-cave-atlas.webp",png);
  }
- for(const id of new Set(forceMagnemite?[81]:combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,51,74,304,66,95,337,227]:[])]))if(forceMagnemite||!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")||!quiz.walkSprites?.[id]||!await hasVerifiedAsset("tiny-woods-walk/"+id+".webp")||(combatRoster&&quiz.storyActorSources?.[id]?.source!=="local-gba"&&(!quiz.combatSprites?.Attack?.[id]||!quiz.combatSprites?.Hurt?.[id]||!await hasVerifiedAsset("tiny-woods-motion/Attack/"+id+".webp")||!await hasVerifiedAsset("tiny-woods-motion/Hurt/"+id+".webp")))){
-  let assets;
-  try{if(forceMagnemite){if(!nativeRom)throw Error("--repair-magnemite requires --rom");throw Error("Original PMD actor "+id+" unavailable. Forced native repair.");}assets=await resolvePmdoActorSource(repo,id,requestedAssets);}
-  catch(error){
-   // Only a missing local source permits the GBA fallback. Invalid files or
-   // permissions must be reported rather than silently ignored.
-   if(!nativeRom||!String(error.message).startsWith("Original PMD actor "+id+" unavailable."))throw error;
-   const {readRedActorSheets}=await import("./extract-red-actors.mjs");
-   const native=readRedActorSheets(nativeRom,id);
-   await image("awakening-sprite/"+id+".webp",native.idle.png);
-   await image("tiny-woods-walk/"+id+".webp",native.walk.png);
-   quiz.wakeSprites??={};quiz.walkSprites??={};
-   quiz.wakeSprites[id]=native.idle.meta;quiz.walkSprites[id]=native.walk.meta;
-   quiz.storyActorSources[id]={source:"local-gba",monsterIndex:native.monsterIndex,walk:"native",idle:"first-walk-pose",combat:"not-extracted",portrait:"not-extracted"};
-   console.log("GBA actor "+id+": native Walk; first Walk pose for Idle (combat/portrait not extracted)");
-   continue;
+ const roster=new Set(forceMagnemite?[81]:combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?steelSpecies:[])]);
+ for(const id of roster){
+  const force=forceMagnemite||steel&&steelSpecies.includes(id)||quiz.storyActorSources?.[id]?.source!=="local-pmdo"||quiz.storyActorSprites?.[id]?.source==="local-gba";
+  if(!force&&quiz.wakeSprites?.[id]&&quiz.walkSprites?.[id]&&await hasVerifiedAsset("awakening-sprite/"+id+".webp")&&await hasVerifiedAsset("tiny-woods-walk/"+id+".webp")&&!combatRoster)continue;
+  // Source and metadata are replaced together. A valid old hash does not prove PMD provenance.
+  replaceActors.add(id);
+  const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+  const load=async motion=>{const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,motion);return {png,shadowPng,meta};};
+  const idle=await load("Idle"),walk=await load("Walk");
+  quiz.wakeSprites??={};quiz.walkSprites??={};quiz.storyActorSprites??={};
+  for(const [motion,sheet] of [["Idle",idle],["Walk",walk]]){
+   await image((motion==="Idle"?"awakening-sprite/":"tiny-woods-walk/")+id+".webp",sheet.png);
+   await image("story-actors/"+motion.toLowerCase()+"/"+id+".webp",sheet.png);
+   (motion==="Idle"?quiz.wakeSprites:quiz.walkSprites)[id]=sheet.meta;
+   if(sheet.shadowPng)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",sheet.shadowPng);
   }
-  quiz.storyActorSources[id]={source:"local-pmdo"};
-  console.log("Original PMD actor "+id+": "+assets);
-  const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id);
-  await image("awakening-sprite/"+id+".webp",png);quiz.wakeSprites??={};quiz.wakeSprites[id]=meta;
-  if(shadowPng)await image("tiny-woods-shadow/Idle/"+id+".webp",shadowPng);
-  try{const {png:walk,shadowPng:shadow,...walkMeta}=await loadAwakeningSprite(assets,id,"Walk");await image("tiny-woods-walk/"+id+".webp",walk);quiz.walkSprites??={};quiz.walkSprites[id]=walkMeta;if(shadow)await image("tiny-woods-shadow/Walk/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional Walk animation unavailable for "+id);}
-  if(thunderwave||steel||combatRoster)for(const motion of ["Attack","Hurt","Faint"]){try{const {png:sheet,shadowPng:shadow,...motionMeta}=await loadAwakeningSprite(assets,id,motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet);quiz.combatSprites??={};quiz.combatSprites[motion]??={};quiz.combatSprites[motion][id]=motionMeta;if(shadow)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",shadow);}catch(error){if(error.code!=="ENOENT")throw error;console.warn("Optional "+motion+" animation unavailable for "+id);}}
+  quiz.storyActorSprites[id]={idle:idle.meta,walk:walk.meta,source:"local-pmdo",directionOrder:"pmd"};
+  quiz.storyActorSources[id]={source:"local-pmdo",directionOrder:"pmd"};
+  quiz.combatSprites??={};
+  for(const motion of ["Attack","Hurt","Faint"]){
+   const table=quiz.combatSprites[motion]??={};
+   try{const sheet=await load(motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet.png);if(sheet.shadowPng)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",sheet.shadowPng);table[id]=sheet.meta;}
+   catch(error){if(error.code!=="ENOENT")throw error;delete table[id];console.warn("PMD "+motion+" unavailable for "+id+"; runtime uses Idle");}
+  }
   for(const face of ["Normal.png","Happy.png"])try{await image("portrait/"+id+".webp",await readFile(join(assets,"Portrait",String(id).padStart(4,"0"),face)));break;}catch(error){if(error.code!=="ENOENT")throw error;}
+  console.log("PMD actor "+id+": "+assets);
  }
  if(!combatRoster&&!forceMagnemite)quiz.storyMapMissing=[];
  const newQuiz=join(stage,"quiz.json");const nextQuiz=JSON.stringify(quiz);if(nextQuiz!==oldQuiz.toString("utf8")){await writeFile(newQuiz,nextQuiz);pending.set("quiz.json",newQuiz);}
@@ -169,5 +169,5 @@ try{
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
  }
- console.log(repairAll?"PMD awakening, refuge and dungeon actors repaired; saves, maps and audio unchanged.":repairActors?"PMD story actors repaired with matching metadata; saves, maps, effects and audio unchanged.":sleepOnly?"Installed decoded local GBA animation groups; see extraction report for missing variants.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
+ console.log(repairAll?"PMD awakening, refuge and dungeon actors repaired; saves, maps and audio unchanged.":repairActors?"PMD story actors repaired with matching metadata; saves, maps, effects and audio unchanged.":sleepOnly?"Installed decoded local GBA animation groups; see extraction report for missing variants.":combatRoster?"PMD combat roster installed; missing optional motions use PMD Idle. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}

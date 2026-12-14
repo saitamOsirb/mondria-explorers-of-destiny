@@ -66,3 +66,7 @@ Indicar cambios productivos visibles, trazabilidad desde ROM hasta juego, prueba
 ## Cierre de misión
 
 Antes de declarar una misión completa, registrar evidencia por cada rama: entrada, victoria, derrota, reintento, retorno, sueño/descanso y desbloqueo de la próxima misión. Comprobar que las acciones manuales y el estado persistido no permiten saltar escenas requeridas; distinguir recuento de diálogos de paridad de ejecución. Si la ROM no está disponible, dejar el cierre explícitamente pendiente, incluso si todas las pruebas sintéticas pasan.
+
+## Separación de fuentes gráficas
+
+Aplicar la política PMDCollab de AGENTS.md: mantener sprites y animaciones de personajes PMD, sin fallback GBA. Los scripts y tiempos GBA son referencia de comportamiento, no autorización para reemplazar el arte. Registrar recursos faltantes y no inventar animaciones. Los grupos cinematográficos nativos históricos quedan pendientes de migración explícita.

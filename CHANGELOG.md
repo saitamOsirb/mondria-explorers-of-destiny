@@ -1,5 +1,10 @@
 ## 2026-12-14 — Habilidades de inmunidad
 
+## 2026-12-14 — Fuente PMD obligatoria para Monte Acero
+
+- Reparador sin fallback GBA para actores; fuerza sprites y metadatos PMD del roster de Monte Acero (incluye Dugtrio y Magnemite), incluso con hashes previos válidos. Falta de Idle/Walk cancela antes de aplicar; movimientos opcionales usan Idle PMD.
+- Política de fuentes registrada en AGENTS.md y agente de paridad. Sin cambios de partidas ni reglas. Instalación local y visual pendientes.
+
 - Incorporar siete habilidades de inmunidad a estados (Limber, Own Tempo, Insomnia, Vital Spirit, Immunity, Water Veil, Magma Armor), con tabla por ID PMD derivada de monster_data.json de pret/pmd-red@69fd3c11, blob cdcce326580ce11e4ed1c1ece945370c57aa4b7b; condiciones corroboradas en move_orb_effects_1.c y _2.c. Consumidores productivos de objetivos enemigo/héroe/compañero y contacto lava; selección IA evita parálisis y estados inútiles según sus filtros actuales. No persiste habilidades ni altera catálogos locales. No implementa supresión de habilidades, reacciones, curación de estados existentes o todos los caminos de estado/objetos. Sintaxis JS comprobada; pruebas Go añadidas, ejecución e integración ROM pendientes.
 
 ## 2026-12-14 — Admisión de estados nativa

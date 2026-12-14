@@ -414,3 +414,7 @@ Migrar admisión de estados, inmunidades por tipo, Insomne, Drenadoras y duraci�
 ## Mecánicas Go — primeras habilidades pasivas
 
 Incorporar siete habilidades de inmunidad a estados (Limber, Own Tempo, Insomnia, Vital Spirit, Immunity, Water Veil, Magma Armor), con tabla por ID PMD derivada de monster_data.json de pret/pmd-red@69fd3c11, blob cdcce326580ce11e4ed1c1ece945370c57aa4b7b; condiciones corroboradas en move_orb_effects_1.c y _2.c. Consumidores productivos de objetivos enemigo/héroe/compañero y contacto lava; selección IA evita parálisis y estados inútiles según sus filtros actuales. No persiste habilidades ni altera catálogos locales. No implementa supresión de habilidades, reacciones, curación de estados existentes o todos los caminos de estado/objetos. Sintaxis JS comprobada; pruebas Go añadidas, ejecución e integración ROM pendientes.
+
+## Monte Acero — coherencia de sprites PMD
+
+Se elimina el fallback GBA de la ruta general de reparación de actores y se fuerza la reinstalación de las nueve especies de Monte Acero con PMD, incluyendo Dugtrio y Magnemite. Se sincronizan Idle/Walk de cinemática y mazmorra y metadatos de combate; si falta una animación opcional se usa Idle PMD, si falta Idle/Walk se cancela la instalación. Se mantienen mapas y atlas GBA, historia, audio y partidas. Los grupos nativos históricos de sueño/efectos no se migran aquí. Instalación real y cotejo visual pendientes; no se certifica paridad.

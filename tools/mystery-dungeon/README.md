@@ -76,3 +76,7 @@ Pruebas: `npm run test:dungeon:portraits`. Ejecutar `npm start` sin SkipBuild pa
 ### Reparación integral de sprites PMD
 
 `node tools/mystery-dungeon/repair-explorers-story-assets.mjs --repair-all-pmd --assets <SpriteCollab>` reinstala Idle/Walk de despertar, refugio y mazmorra, además de Attack/Hurt/Faint disponibles y sombras. Incluye los 16 iniciales y el roster de las primeras tres mazmorras; --species permite subconjunto. Deben existir los directorios Sprite correspondientes (Windows admite sprite minúscula). No se utiliza la ROM como fallback gráfico. Si falta Idle/Walk de una especie, se cancela antes de aplicar cambios. No altera partidas.
+
+### Monte Acero: sprites PMD sin fallback
+
+`node tools/mystery-dungeon/repair-explorers-story-assets.mjs --mt-steel --rom D:/pmd.gba` utiliza la ROM únicamente para atlas de terreno; reinstala los actores desde PMD. Si la biblioteca local está incompleta, indicar `--assets <carpeta SpriteCollab>` con los recursos requeridos. No se extraen sprites de personajes de la ROM en esta ruta. Los grupos de sueño nativos históricos son una ruta separada pendiente de migración.
