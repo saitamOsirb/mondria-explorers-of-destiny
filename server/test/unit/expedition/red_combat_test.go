@@ -110,6 +110,23 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	event=request("expedition","turn",map[string]any{"type":"wait","expectedRevision":run["revision"]})
 	if event["accepted"]!=true{t.Fatal("IQ wait rejected")}
 	for _,raw:=range event["events"].([]any){e:=raw.(map[string]any);if e["type"]=="companion-hit"||e["type"]=="companion-move"{t.Fatal("exclusive move user used disabled techniques or basic attack")}}
+	// Energy Saver consumes three tenths rather than four over four turns,
+	// and the fractional carry survives reconnecting to a new runtime.
+	run["enemies"]=[]any{}
+	stateIQ:=run["redIQ"].(map[string]any)
+	heroIQ:=stateIQ["hero"].(map[string]any)
+	oldFlags:=heroIQ["flags"]
+	heroIQ["points"]=float64(250)
+	run["belly"],run["bellyDebtTenths"],run["redHungerQuarterCarry"]=float64(80),float64(0),float64(0)
+	enableEnergy:=map[string]any{"type":"iq-skill","role":"hero","skillId":16,"enabled":true,"expectedRevision":run["revision"]}
+	if request("expedition","turn",enableEnergy)["accepted"]!=true{t.Fatal("energy saver rejected")}
+	for i:=0;i<4;i++{
+		if request("expedition","turn",map[string]any{"type":"wait","expectedRevision":run["revision"]})["accepted"]!=true{t.Fatal("energy saver wait",i)}
+		if i==0{engine=expedition.New();request("expedition","state",nil)}
+	}
+	if run["belly"]!=float64(80)||run["bellyDebtTenths"]!=float64(3)||run["redHungerQuarterCarry"]!=float64(0){t.Fatal("energy saver clock",run["belly"],run["bellyDebtTenths"],run["redHungerQuarterCarry"])}
+	// Restore the seeded IQ to its earned value for the existing transition test.
+	run["redIQ"].(map[string]any)["hero"]=map[string]any{"points":float64(7),"flags":oldFlags}
 	// Persisted synthetic learning offer: exercise the actual command and
 	// projection path, independently from automatic level-up queue generation.
 	hero=run["hero"].(map[string]any)
