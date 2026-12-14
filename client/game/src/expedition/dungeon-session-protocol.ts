@@ -160,7 +160,7 @@ function parseView(input: unknown): DungeonView | null {
     const level=member.dungeonLevel,ids=new Set<number>();
     for(const row of t.available){
       const a=obj(row);
-      if(!a||!int(a.id,0,10)||ids.has(a.id)||req[a.id]!==a.level||req[a.id]>level||
+      if(!a||!int(a.id,0,10)||ids.has(a.id)||!Object.hasOwn(req,a.id)||req[a.id]!==a.level||req[a.id]>level||
         a.targetsLeader!==[0,6,7,8,10].includes(a.id))return null;
       ids.add(a.id);
     }
