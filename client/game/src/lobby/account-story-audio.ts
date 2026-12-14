@@ -3,9 +3,10 @@ export const ACCOUNT_STORY_AUDIO={rescue:103,base:1,confirm:302,back:303,text:30
 export function accountStoryMusic(step:number):number|null{
  if(step===16||step===17)return 14;
  if(step===18)return null;
+ if(step===11)return 114; // GS181: MUS_IN_THE_DEPTHS_OF_THE_PIT
  if(step===19)return 4; // GS162 g1 MUS_DREAM
  if(step>=20&&step<=22)return ACCOUNT_STORY_AUDIO.base; // GS180 g1 BGM_SWITCH(MUS_THUNDERWAVE_CAVE)
- return !Number.isInteger(step)||step<0||step>=16||step===6?null:step<3||(step>=11&&step<13)?ACCOUNT_STORY_AUDIO.rescue:ACCOUNT_STORY_AUDIO.base;
+ return !Number.isInteger(step)||step<0||step>=16||step===6?null:step<3||step===12?ACCOUNT_STORY_AUDIO.rescue:ACCOUNT_STORY_AUDIO.base;
 }
 type AudioStatus={kind:"blocked"|"missing"|"ready";id:number;channel:"music"|"effect"};
 export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,report:(status:AudioStatus)=>void,makeAudio:()=>HTMLAudioElement=()=>new Audio()){

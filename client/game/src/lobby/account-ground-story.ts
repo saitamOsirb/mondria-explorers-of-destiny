@@ -2,7 +2,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -11,7 +11,7 @@ export function accountActorPosition(actor:Actor,progress:number){
  return {x:actor.fromX===undefined?actor.x:actor.fromX+(actor.x-actor.fromX)*p,
   y:actor.fromY!==undefined?actor.fromY+(actor.y-actor.fromY)*p:
     actor.toY!==undefined?actor.y+(actor.toY-actor.y)*p:actor.y,
-  walking:accountActorHasMotion(actor)&&p<1,visible:actor.toY===undefined||p<1};
+  walking:accountActorHasMotion(actor)&&p<1,visible:!actor.exit&&(actor.toY===undefined||p<1)||!!actor.exit&&p<1};
 }
 type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number};
 const ROOT="/dungeon/awakening/";
@@ -40,7 +40,14 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  if(beat==="rescue-base-arrival")return {map:"outside",cx:276,cy:292,actors:[
   point(hero,34,38,take===0?4:2,true,take===0?46:undefined),
   point(partner,37,38,take===0?4:6,true,take===0?46:undefined)]};
- if(beat==="post-thunderwave-base")return take===0?{map:"outside",cx:276,cy:340,actors:[point(hero,32,44,2,true),point(partner,37,44,6,true)]}:{map:"outside",cx:264,cy:344,actors:[point(hero,31,36,2,true),point(partner,34,50,6,true)]};
+ if(beat==="post-thunderwave-base"){
+  // GS9 g23: partner departs to link 18. GS9 g25: approaches link 19,
+  // then both depart via links 20/21. Timing is a web projection.
+  if(take===20)return {map:"outside",cx:276,cy:340,actors:[{...point(hero,32,44,2,true),turns:[2,1,0,7,6,5,4,3,2]}, {...point(partner,15,46,2,true,44),fromX:300,durationMs:3000,exit:true}],holdMs:3500};
+  if(take===21)return {map:"outside",cx:276,cy:340,actors:[{...point(hero,50,42,6,false,36),fromX:252,durationMs:2400,exit:true},{...point(partner,50,42,6,false,38),fromX:276,durationMs:2400,exit:true}],holdMs:3000};
+  if(take>=30&&take<=38){const page=take-30;return {map:"outside",cx:264,cy:344,actors:[point(hero,31,36,2,true),{...point(partner,34,38,4,true,page===0?50:undefined),durationMs:1600,jump:page===3||page===5}],holdMs:page===0?1600:page===3||page===5?700:0};}
+  return take===0?{map:"outside",cx:276,cy:340,actors:[point(hero,32,44,2,true),point(partner,37,44,6,true)]}:{map:"outside",cx:264,cy:344,actors:[point(hero,31,36,2,true),point(partner,34,38,4,true,50)],holdMs:1600};
+ }
  if(beat==="thunderwave-dream")return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
  if(beat==="thunderwave-mailbox")return {map:"outside",cx:252,cy:292,actors:[point(hero,31,36,4,true)]};
  if(beat==="thunderwave-mail-warning")return {map:"outside",cx:252,cy:276,actors:[point(hero,33,34,6,true)]};
@@ -75,8 +82,8 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
    const page=take===1?0:take-10;
    const captives=[floating(23,15,0,true),floating(21,17,0,false)];
    const visitors=[floating(26,15,page<4?2:0,true),floating(29,17,page===3?1:2,false)];
-   if(page===0||page===2)captives[0]={...captives[0]!,turns:[0,7,6,5,4,3,2,1,0]};
-   if(page===1)captives[1]={...captives[1]!,turns:[0,7,6,5,4,3,2,1,0]};
+   if(page===0||page===2)captives[0]={...captives[0]!,jump:true,turns:[0,7,6,5,4,3,2,1,0]};
+   if(page===1)captives[1]={...captives[1]!,jump:true,turns:[0,7,6,5,4,3,2,1,0]};
    return {map:"thunderwave-entry",cx:200,cy:148,actors:[point(hero,23,20,4,false),point(partner,27,20,page<4?3:4,false),...visitors,...captives],flashIn:page===0,holdMs:page===0?1500:page<3?600:500};
   }
  }
@@ -159,7 +166,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      Object.assign(canvas.style,{width:camera.cssWidth+"px",height:camera.cssHeight+"px",left:camera.cssLeft+"px",top:camera.cssTop+"px"});
      viewportDirty=false;lastRatio=ratio;
     }
-    if(!camera||(!changed&&(reduced||now-lastPaint<1000/30))){raf=win.requestAnimationFrame(paint);return;}
+    if(!camera||(!changed&&((reduced&&ready)||now-lastPaint<1000/30))){raf=win.requestAnimationFrame(paint);return;}
     lastPaint=now;
     const {left,top,width,height}=camera;
     const elapsed=reduced?Math.max(4096,hold):Math.max(0,now-started);
@@ -180,7 +187,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const frame=dungeonAnimationFrameIndex(meta.durations,entry.walking?elapsed:Math.max(0,elapsed-(accountActorHasMotion(entry.actor)?1300:0)));
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
-     ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-meta.width/2),Math.round(entry.y-top-meta.height/2-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)),meta.width,meta.height);
+     ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-meta.width/2),Math.round(entry.y-top-meta.height/2-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
     }
     if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}
     if(!ready&&(playback?phase>=playback.window.to:elapsed>=hold)){ready=true;onStatus("ready");}

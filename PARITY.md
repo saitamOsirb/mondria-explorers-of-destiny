@@ -276,3 +276,7 @@ Integrado: validación de dimensiones de atlas en escenas, aproximación interpo
 ## Coreografía Cueva Onda Trueno — GS180/GS181
 
 Fuente fijada pret/pmd-red ce5a84a: ground_data_d02p01_station.h y ground_data_d02p02_station.h. GS181 links 0/2 en y23 y 1/3 en y19; GS180 g3 links 2/3 en (18,33)/(31,33). Integrados destinos, segundo acercamiento tras diálogo, transición blanca, giros por página y despedida antes de confirmar checkpoint. Los tiempos de interpolación, cámara y giros son proyecciones aproximadas; faltan intérprete de cues, efectos Smile originales, presentación de recompensas y comparación audiovisual B24P. No cambia texto, recompensas ni guardados.
+
+## Cueva Onda Trueno — regreso y mañana
+
+Integrado: GS9 g23 link 18, GS9 g25 links 19–21, animaciones de aproximación/despedida, saltos proyectados, aviso de recompensa visual sin alterar la liquidación del servidor, BGM 114 (GS181) y fanfarria 455 (GS9 g25) con instalador local. Fuente pret/pmd-red ce5a84a, include/constants/bg_music.h y ground_data_b01p01a_station.h. Saltos, momento exacto de fanfarria y aviso agrupado son aproximaciones; faltan animaciones nativas INIT_SLEEP/WAKEUP, efectos Smile/Notice, cámara y ejecución contra ROM. No se han ejecutado pruebas de compilación ni visuales.

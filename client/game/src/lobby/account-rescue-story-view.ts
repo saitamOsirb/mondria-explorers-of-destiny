@@ -177,9 +177,10 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   segment=0;
   if(refusal){if(refusalIndex+1<refusal.length){refusalIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);}return;}
   if(pageIndex+1<pages.length){pageIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
+  if(current===12&&!closingDone&&!closing&&panel.dataset.rewardShown!=="true"){panel.dataset.rewardShown="true";speaker.textContent="";portraitFrame.hidden=true;line.textContent=t("500 Poké · Semilla Revivir · Baya Safre","500 Poké · Reviver Seed · Rawst Berry","500 Poké · Semente Reviver · Fruta Rawst");audio.cue(ACCOUNT_STORY_AUDIO.reward);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
-  if((current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP||current===11||current===12)&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(current===11?3:current===12?2:1);return;}
+  if((current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP||current===11||current===12||current===13||current===15)&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(current===11?3:current===12?2:current===13?20:current===15?21:1);return;}
  const timeline=current===2&&pages.length?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setReunionWindow(timeline,reunionClosingWindow(timeline),sceneAudio);return;}
   sendCheckpoint(name);
@@ -203,7 +204,8 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   const page=shownPage();if(!page)return;clearWait();waiting=true;pageVisible=false;row.hidden=true;speaker.hidden=true;refreshAdvance();
   const timeline=current<3?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline){groundReady=false;const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
-  const visualTake=current===12?10+pageIndex:page.take;
+  const visualTake=current===12?10+pageIndex:current===15?30+pageIndex:page.take;
+  if(current===15&&pageIndex===5)audio.cue(455);
   if(!timeline&&lastTake!==visualTake){lastTake=visualTake;groundReady=false;controller?.setShot(visualTake);}
   if(current>=3)teamName.hidden=current!==4||Boolean(save.teamName)||!!refusal||pageIndex!==pages.length-1||segments(page).length>1;
   if("mode" in page&&page.mode)section.dataset.pageMode=page.mode;else delete section.dataset.pageMode;
@@ -220,7 +222,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  const view:AccountStoryView={
   update(step:number){
    const data=accountStoryShot(step,language,save);if(!active||!data)return;
-   const request=++pageRequest;clearWait();pageVisible=true;missingOriginal=false;lastTake=-1;segment=0;delete section.dataset.pageMode;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||isThunderwavePresentation(step);
+   const request=++pageRequest;delete panel.dataset.rewardShown;clearWait();pageVisible=true;missingOriginal=false;lastTake=-1;segment=0;delete section.dataset.pageMode;decision=null;refusal=null;refusalIndex=0;decisionAccepted=false;choiceIndex=0;choiceActive=false;choiceRow.hidden=true;choiceRow.style.display="none";pages=[];pageIndex=0;groundReady=false;closing=false;closingDone=false;sending=false;row.hidden=false;speaker.hidden=false;if(step>=3)audio.stopSceneCues();loadingPages=step<3&&["en","es","de","fr","it"].includes(language)||step>=3&&step<=10&&["en","es","de","fr","it"].includes(language)||isThunderwavePresentation(step);
    if(loadingPages&&step>=11)void loadThunderwavePackage(step,language).then(pkg=>{
     if(!active||request!==pageRequest)return;
     loadingPages=false;pages=thunderwavePages(pkg,step,save);
@@ -274,7 +276,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
    delete portrait.dataset.fallback;line.textContent=data.shot.line;portraitFrame.hidden=id===null;if(id!==null){portrait.src=icons(id);if(portrait.complete&&!portrait.naturalWidth)portraitFrame.hidden=true;}else portrait.removeAttribute('src');
    counter.textContent=t("Escena ","Scene ","Cena ")+(step>=ACCOUNT_STORY_TOTAL?data.index-3:data.index+1)+"/"+(step>=ACCOUNT_STORY_TOTAL?2:ACCOUNT_STORY_BEATS.length)+" · "+(data.shot.take+1)+"/"+data.count;
    if(musicChanged){audioHint.hidden=true;unlock.hidden=true;}
-   audio.setStep(step);if(changed){if(step===ACCOUNT_STORY_TOTAL+2)audio.cue(ACCOUNT_STORY_AUDIO.reward);else audio.cue(ACCOUNT_STORY_AUDIO.text);}
+   audio.setStep(step);if(changed)audio.cue(ACCOUNT_STORY_AUDIO.text);
    if(!next.disabled)(teamName.hidden?next:teamName).focus({preventScroll:true});
   },
   dispose(){active=false;clearWait();++sceneGeneration;controller?.dispose();win.cancelAnimationFrame(raf);win.removeEventListener("keydown",key);win.removeEventListener("keydown",unlockGesture);section.removeEventListener("pointerdown",unlockGesture);audio.dispose();section.remove();}
