@@ -11,6 +11,10 @@ type LearningState struct {
 }
 
 func (c *Catalog) DecideLearning(id, level int, state LearningState, moveID, replaceSlot int) (LearningState, bool, error) {
+	return c.DecideLearningWithIQ(id,level,1,state,moveID,replaceSlot)
+}
+
+func (c *Catalog) DecideLearningWithIQ(id,level,iq int,state LearningState,moveID,replaceSlot int)(LearningState,bool,error){
 	if len(state.Slots)>4 || len(state.Pending)>412 || len(state.Deferred)>412 {
 		return state,false,fmt.Errorf("invalid-red-learning-state")
 	}
@@ -25,7 +29,7 @@ func (c *Catalog) DecideLearning(id, level int, state LearningState, moveID, rep
 	}
 	for _,ids:=range [][]int{state.Pending,state.Deferred}{for _,id:=range ids{if !check(id){return state,false,fmt.Errorf("invalid-red-learning-queue")}}}
 	if len(state.Pending)==0||state.Pending[0]!=moveID||replaceSlot < -1||replaceSlot>=len(state.Slots){return state,false,nil}
-	learned,err:=c.LearnedBetween(id,0,level,1)
+	learned,err:=c.LearnedBetween(id,0,level,iq)
 	if err!=nil{return state,false,err}
 	eligible:=false
 	for _,entry:=range learned{if entry.MoveID==moveID{eligible=true;break}}
