@@ -114,6 +114,9 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   if(take===53)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),{...point(partner,31,36,2),effect:89}],holdMs:700};
   if(take===0)return {map:"outside",cx:276,cy:252,actors:[point(hero,34,28,0),point(partner,34,31,4)]};
   if(take===1)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4)]};
+  if(take===56)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,2),y:280,fromX:436,fromY:284,faceMovement:true,durationMs:3000,turns:[2,1,0],turnDelayMs:3000,turnFrameMs:250}],holdMs:3750};
+  if(take===57)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,0),y:280}],holdMs:20*1000/60};
+  if(take===58)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,6),point(partner,31,36,6)]};
   if(take===54)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,16,35,2),y:280,fromX:252,fromY:280,faceMovement:true,turns:[0,1,2],turnDelayMs:0,turnFrameMs:125,delayMs:250,durationMs:2000,exit:true}],holdMs:2250};
   if(take===55)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,0),y:280}]};
   return {map:"outside",cx:264,cy:280,holdMs:3500,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,2),y:280,fromX:436,fromY:284,faceMovement:true,durationMs:3000,turns:[2,1,0],turnDelayMs:3000,turnFrameMs:250}]};

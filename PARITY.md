@@ -370,3 +370,7 @@ Fuente ce5a84a ground_data_d02p01_station.h: slots 4/5/4/3/2; Smile de slot3 dur
 ## GS12 g18 — derrota en Onda Trueno
 
 Referencia ce5a84a ground_data_b01p02a_station.h: BGM_STOP, MSG_ON_BG_AUTO(30), SELECT_ENTITIES, BGM_SWITCH(MUS_RESCUE_TEAM_BASE), WAKEUP_FUNC, LOOK_AROUND_FUNC, ALERT_CUE(3). Antes el despertar se ejecutaba detrás del aviso oscuro, y la música permanecía silenciada. Ahora take41 sin actores para aviso, avance inicia take40 visible con música base, cierre espera animación y mirada proyectada antes de entregar control al refugio. No cambia el protocolo ni guardados. El giro de mirada y el ritmo son aproximaciones, avance manual del aviso sigue siendo adaptación. Sin compilación ni prueba visual B24P en este turno.
+
+## GS9 g18 — entrega de Pelipper
+
+Fuente ce5a84a ground_data_b01p01a_station.h: MSG_OVERHEARD Flap precede llegada, actor link3, giro al sur, pausa20 y sonido501 Clunk, salida link4 con451. Se separa aviso fuera de pantalla, llegada y entrega; se habilitan SFX451/501 y exportación opcional local. El compilador base contiene Flap y pregunta del compañero, pero Clunk pertenece a lane2 y no está en paquete base; no se declara entrega completa ni altura/animación22 verificadas. Referencia audiovisual localizada: https://www.youtube.com/watch?v=0vCpYKNJ_JU, capítulo 16:42–44:54, sin acceso a fotogramas ni medición. Sin build ni prueba de navegador en este turno.

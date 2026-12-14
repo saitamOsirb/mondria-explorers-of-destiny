@@ -68,7 +68,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
  return {
   stopSceneCues,
   sceneCue(id:number){
-   if(!active||effect.volume===0||![450,457,470].includes(id))return;
+   if(!active||effect.volume===0||![450,451,457,470,501].includes(id))return;
    let lane=sceneLanes.get(id);
    if(!lane){const a=makeAudio();a.preload="auto";a.volume=effect.volume;lane={audio:a,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};sceneLanes.set(id,lane);}
    source(lane,id,"ogg");play(lane);
