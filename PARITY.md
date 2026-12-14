@@ -382,3 +382,7 @@ Se trasladan ocho reglas productivas de rules.js a dungeon/mechanics, con bindin
 ## Despertar y llegada de Butterfree — render productivo
 
 El iframe usa atlas storyActorSprites prioritarios, dirección PMD/GBA explícita, anclajes y duración por dirección, con stride completo para filas cortas. Se bloquea avance durante carga o atlas inválido con diagnóstico, en vez de mostrar un atlas recortado o caminar con Idle. Se conserva la trayectoria GS178 existente; su velocidad continúa proyectada. Hash HTML actualizado y comprobado contra manifiesto previo. Prueba lógica de frame ejecutada; suite Node, build y cotejo audiovisual pendientes. No se certifican misiones 1/2 ni se modifica persistencia.
+
+## Migración nativa Go — contadores, cadenas y daño residual
+
+Nueve reglas adicionales del motor productivo pasan a Go: cálculo de velocidad efectiva, decremento de contadores, duración de cambios de velocidad, recuento y potencia de cadenas multigolpe, carga solar inmediata, modificador climático de carga y tablas de intervalo/daño residual. Se conservan validación, orden de RNG, mutación de estado y eventos en el reductor existente. La referencia es el código previo, no una nueva certificación B24P. Pruebas unitarias añadidas sin ejecución confirmada. No se habilitan movimientos nuevos, clima global ni estados nuevos; sin migraciones de guardados.

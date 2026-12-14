@@ -1053,13 +1053,13 @@ var rules = (() => {
     const status = target2.residualStatus;
     if (!status || target2.hp <= 0)
       return { target: target2, damage: 0 };
-    const interval = status === "burn" ? 20 : status === "bad-poison" ? 2 : 10;
+    const interval = nativeResidualInterval(status);
     const countdown = (_a = target2.residualCountdown) != null ? _a : 0;
     if (!Number.isInteger(countdown) || countdown < 0 || countdown > interval)
       throw Error("invalid-red-residual-countdown");
     if (countdown > 1)
       return { target: { ...target2, residualCountdown: countdown - 1 }, damage: 0 };
-    const damage = redIsFrozen(target2) ? 0 : Math.min(target2.hp, status === "burn" ? 5 : status === "bad-poison" ? 6 : 4);
+    const damage = redIsFrozen(target2) ? 0 : Math.min(target2.hp, nativeResidualDamage(status));
     return { target: { ...target2, hp: target2.hp - damage, residualCountdown: interval }, damage, status };
   }
   function redConstrictionTick(target2) {
@@ -1135,10 +1135,10 @@ var rules = (() => {
     return true;
   }
   function redChargeImmediate(kind, weather) {
-    return kind === "solar-beam" && weather === "sunny";
+    return nativeChargeImmediate(kind, weather);
   }
   function redChargeReleaseMultiplierQ8(kind, weather) {
-    return kind === "solar-beam" && (weather === "sandstorm" || weather === "rain" || weather === "hail") ? 256 : 512;
+    return nativeChargeReleaseMultiplier(kind, weather);
   }
   function redChargeHitPolicy(kind, moveId, naturePowerCalledMoveId) {
     if (kind === "flying" || kind === "bouncing") {
@@ -1580,7 +1580,7 @@ var rules = (() => {
     validate(state);
     if (!Number.isInteger(baseSpeed) || baseSpeed < 0 || baseSpeed > 4)
       throw new RangeError("invalid-red-base-speed");
-    return Math.max(0, Math.min(4, baseSpeed + state.up.filter((n) => n > 0).length - state.down.filter((n) => n > 0).length - (paralyzed ? 1 : 0)));
+    return nativeSpeedStage(state.up, state.down, baseSpeed, paralyzed);
   }
   function redApplySpeed(state, direction2, roll, baseSpeed = 1, paralyzed = false) {
     const stage = redSpeedStage(state, baseSpeed, paralyzed);
@@ -1592,11 +1592,11 @@ var rules = (() => {
     const n = roll();
     if (!Number.isInteger(n) || n < 0 || n >= 2)
       throw new RangeError("invalid-red-speed-roll");
-    return { ...state, [direction2]: state[direction2].map((v, i) => i === index ? (direction2 === "up" ? 9 : 7) + n : v) };
+    return { ...state, [direction2]: state[direction2].map((v, i) => i === index ? nativeSpeedDuration(direction2, n) : v) };
   }
   function redTickSpeed(state) {
     validate(state);
-    return { up: state.up.map((n) => Math.max(0, n - 1)), down: state.down.map((n) => Math.max(0, n - 1)) };
+    return { up: nativeTickSpeed(state.up), down: nativeTickSpeed(state.down) };
   }
   var activePhases = [
     [7, 15, 23],
@@ -1777,15 +1777,15 @@ var rules = (() => {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 4)
         throw new RangeError("invalid-red-chain-count");
-      return 2 + n;
+      return nativeChainCount(kind, n);
     }
-    return kind === "rolling" ? 5 : kind === "triple-kick" ? 3 : 2;
+    return nativeChainCount(kind, 0);
   }
   function redChainModifierQ8(kind, index) {
     const max = kind === "random" || kind === "rolling" ? 5 : kind === "triple-kick" ? 3 : 2;
     if (!Number.isInteger(index) || index < 0 || index >= max)
       throw new RangeError("invalid-red-chain-index");
-    return kind === "triple-kick" ? 256 * (index + 1) : kind === "rolling" ? 256 + 128 * index : 256;
+    return nativeChainModifier(kind, index);
   }
 
   // expeditions/engine/red-paralysis.js

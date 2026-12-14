@@ -1,3 +1,7 @@
+## 2026-12-14 — Migración Go de reglas de combate
+
+- Portar nueve reglas de velocidad, multigolpe, carga solar y daño residual al paquete nativo de mecánicas, conservando RNG, validación y formato de partidas. Añadir pruebas de regresión; ejecución y certificación ROM pendientes.
+
 ## 2026-12-14 — Reglas nativas de expedición
 
 - Use validated PMD story atlases and direction-specific frame timing in the playable awakening scene.
