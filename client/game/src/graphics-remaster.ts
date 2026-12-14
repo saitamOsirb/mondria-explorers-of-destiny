@@ -10,7 +10,7 @@ function ensureRuntime():void{
  void import(/* @vite-ignore */ url).then((module:Runtime)=>{runtime=module;}).catch(()=>{loading=false;});
 }
 export function setGraphicsFilter(filter:ExplorersGraphicsFilter):void{
- selected=filter;if(filter==="scale2x"||filter==="scale4x")ensureRuntime();
+ selected=filter;if(filter==="scale2x"||filter==="scale3x"||filter==="scale4x")ensureRuntime();
 }
 export function currentGraphicsFilter():ExplorersGraphicsFilter{return selected;}
 export function remasterScale(filter:ExplorersGraphicsFilter,w:number,h:number):number{return runtime?.sceneScale(filter,w,h)??1;}

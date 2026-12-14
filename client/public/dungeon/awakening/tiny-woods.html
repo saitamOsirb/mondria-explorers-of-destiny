@@ -267,7 +267,7 @@ for(const [dx,dy,text] of [[-1,-1,"↖"],[0,-1,"↑"],[1,-1,"↗"],[-1,0,"←"],
 }
 // Rebase preferences once because the visual scale changed; subsequent choices persist.
 const graphicsButton=el("graphics-filter");
-function graphicsLabel(){graphicsButton.textContent=tr("Filtro gráfico: ","Graphics filter: ","Filtro gráfico: ")+(graphicsFilter==="original"?"Original":graphicsFilter==="smooth"?tr("Suave","Smooth","Suave"):graphicsFilter==="scale2x"?"Scale2x":"Scale4x");}
+function graphicsLabel(){graphicsButton.textContent=tr("Filtro gráfico: ","Graphics filter: ","Filtro gráfico: ")+(graphicsFilter==="original"?"Original":graphicsFilter==="smooth"?tr("Suave","Smooth","Suave"):graphicsFilter==="scale2x"?"Scale2x":graphicsFilter==="scale3x"?"Scale3x":"Scale4x");}
 graphicsButton.onclick=()=>{graphicsFilter=GRAPHICS_FILTERS[(GRAPHICS_FILTERS.indexOf(graphicsFilter)+1)%GRAPHICS_FILTERS.length];try{const saved=JSON.parse(localStorage.getItem(graphicsKey)||"{}");localStorage.setItem(graphicsKey,JSON.stringify({...saved,graphicsFilter}));}catch{}graphicsLabel();};
 window.addEventListener("storage",event=>{if(event.key===graphicsKey){try{graphicsFilter=normalizeFilter(JSON.parse(event.newValue||"{}")?.graphicsFilter);graphicsLabel();}catch{}}});
 graphicsLabel();

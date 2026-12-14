@@ -67,6 +67,7 @@ main[data-display]:not([data-display="original"]) #stage{inset:0}
 #screen[data-mode="wake-dark"] #background{visibility:hidden}
 #screen[data-mode="wake-dark"] #text{top:50%;bottom:auto;transform:translateY(-50%);height:auto;background:none;border:0;box-shadow:none;text-align:center}
 #actors{position:absolute;inset:0;pointer-events:none}
+#actors span>canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #actors span{position:absolute;image-rendering:pixelated;transform:translate(-50%,-50%);background-repeat:no-repeat}
 #screen[data-mode="wake-woods"] #portraits{left:auto;right:4.5%;top:auto;bottom:37%;z-index:1}
 #screen[data-mode="wake-woods"] #portraits .pmd-portrait{--portrait-size:clamp(42px,12cqw,140px)}
@@ -107,6 +108,7 @@ kbd{font:700 14px system-ui;padding:5px 8px;min-width:28px;text-align:center;bac
 <div class="settings-menu explorers-rpg-window">
 <label for="renderer">Motor gráfico</label><select id="renderer"><option value="dom" selected>Compatible · Pixel art</option><option value="auto">Automático (WebGPU → WebGL2 → Canvas2D)</option><option value="webgpu">WebGPU</option><option value="webgl">WebGL2</option><option value="canvas2d">Canvas2D</option></select><p id="renderer-status" role="status">Inicializando…</p>
 <label for="language">Idioma / Language</label><select id="language"></select><p id="language-status" role="status"></p>
+<label for="graphics-filter">Filtro gráfico / Graphics filter</label><select id="graphics-filter"></select>
 <label for="display">Modo de imagen</label><select id="display"><option value="wide">Panorámica pixel art</option><option value="smooth">Panorámica suave</option><option value="original">Original 3:2</option></select>
 <button id="fullscreen" type="button">Pantalla completa (F)</button><button id="reset" type="button">Reiniciar despertar</button>
 <label for="music-volume">Música <span id="music-value">70%</span></label><input id="music-volume" type="range" min="0" max="100" value="70">
@@ -131,6 +133,7 @@ kbd{font:700 14px system-ui;padding:5px 8px;min-width:28px;text-align:center;bac
 </main>
 <script type="module">
 import {portraitFrame} from "./pmd-portrait.mjs";
+import {GRAPHICS_FILTERS,readGraphicsFilter,writeGraphicsFilter,graphicsFilterLabel,filterFrame,sceneScale,GRAPHICS_SETTINGS_KEY} from "./sprite-remaster.mjs";
 import {awakeningFrame,supportsAwakeningTimeline,AWAKENING_CUES} from "../../dungeon-runtime/awakening-timeline.mjs";
 import {SPECIES,newIntroState,resumeIntroState,introView,advanceIntroState,createIntroHistory,gamepadLabels,gamepadActions,fitIntroViewport,fitIntroBackdrop} from "./model.mjs";
 const el=id=>document.getElementById(id),text=el("text"),status=el("status"),choices=el("choices"),portraits=el("portraits"),screen=el("screen");
@@ -480,6 +483,17 @@ const start=performance.now();
 const stage=el("stage"),fullscreen=el("fullscreen"),root=document.querySelector("main");
 const display=el("display"),wideBackground=el("wide-background"),settings=el("settings");
 const closeSettings=()=>{settings.open=false;};
+const graphicsSelect=el("graphics-filter");
+let graphicsFilter=readGraphicsFilter();
+for(const value of GRAPHICS_FILTERS){const option=document.createElement("option");option.value=value;option.textContent=graphicsFilterLabel(value);graphicsSelect.append(option);}
+graphicsSelect.value=graphicsFilter;
+function applyGraphicsFilter(value){
+ graphicsFilter=value;graphicsSelect.value=value;root.dataset.graphicsFilter=value;
+ document.dispatchEvent(new CustomEvent("mondria:graphics-filter",{detail:value}));
+}
+graphicsSelect.addEventListener("change",()=>applyGraphicsFilter(writeGraphicsFilter(graphicsSelect.value)));
+window.addEventListener("storage",event=>{if(event.key===GRAPHICS_SETTINGS_KEY)applyGraphicsFilter(readGraphicsFilter());});
+applyGraphicsFilter(graphicsFilter);
 document.addEventListener("pointerdown",e=>{if(settings.open&&!settings.contains(e.target))closeSettings();});
 let frames=frameSet(false);
 let lastReadyFrame=null;
@@ -607,6 +621,15 @@ function updateAwakening(now){
    backgroundImage:"url("+url+")",backgroundSize:sprite.sheetWidth/sprite.width*100+"% "+sprite.sheetHeight/sprite.height*100+"%",
    left:pos.x/quiz.wakeArt.fullWidth*100+"%",top:pos.y/quiz.wakeArt.fullHeight*100+"%",
    backgroundPosition:(durations.length>1?frame/(durations.length-1)*100:0)+" "+(rows===8?facing/7*100:0)+"%"});
+  const scale=sceneScale(graphicsFilter,sprite.width,sprite.height);
+  const q=entry.image?.complete&&entry.image.naturalWidth>0?filterFrame({image:entry.image,sx:frame*sprite.width,sy:facing*sprite.height,sw:sprite.width,sh:sprite.height},scale,document):null;
+  if(q&&q.image!==entry.image){
+   let canvas=actor.firstElementChild;if(!canvas){canvas=document.createElement("canvas");actor.append(canvas);}
+   if(canvas.width!==q.sw||canvas.height!==q.sh){canvas.width=q.sw;canvas.height=q.sh;}
+   if(entry.filtered!==q.image){const ctx=canvas.getContext("2d");if(ctx){ctx.clearRect(0,0,q.sw,q.sh);ctx.drawImage(q.image,0,0);entry.filtered=q.image;}}
+   actor.style.backgroundImage="none";
+  }else{actor.replaceChildren();entry.filtered=null;}
+  actor.style.imageRendering=graphicsFilter==="smooth"?"auto":"pixelated";
  }
  const transitioning=supported&&view.finished;
  text.style.visibility=blocked||transitioning?"hidden":"visible";portraits.style.visibility=blocked||transitioning?"hidden":"visible";
@@ -712,7 +735,7 @@ function drawNative(frame){
    const factor=map.naturalWidth/rect.width;
    quads.push(box(map,clip,(clip.left-rect.left)*factor,(clip.top-rect.top)*factor,clip.width*factor,clip.height*factor));
   }else quads.push({...box(map,rect),smooth:root.dataset.display==="smooth"});
-  for(const a of actors)if(ready(a.image))quads.push(box(a.image,a.actor.getBoundingClientRect(),a.frame*a.sprite.width,a.facing*a.sprite.height,a.sprite.width,a.sprite.height));
+  for(const a of actors)if(ready(a.image)){const q=box(a.image,a.actor.getBoundingClientRect(),a.frame*a.sprite.width,a.facing*a.sprite.height,a.sprite.width,a.sprite.height);quads.push({...filterFrame(q,sceneScale(graphicsFilter,a.sprite.width,a.sprite.height),document),smooth:graphicsFilter==="smooth"});}
  }else if(root.dataset.scene!=="wake"){
   const target=root.dataset.display==="original"?el("background"):wideBackground;
   if(!ready(frame)){root.dataset.native="false";return;}
