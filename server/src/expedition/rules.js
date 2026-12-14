@@ -749,6 +749,17 @@ var rules = (() => {
   }
   // The native policy recovers tactic gates; pathfinding here remains a
   // deterministic Mondria projection of the cartridge's local AI search.
+  function campaignGummiCatalogs(){
+    return !!(process.env.MONDRIA_PMD_MOVES_JSON&&process.env.MONDRIA_PMD_COMBAT_TYPES_JSON&&process.env.MONDRIA_PMD_COMBAT_WEIGHTS_JSON);
+  }
+  function campaignIQ(run,role){
+    const saved=run.redIQ?.[role];
+    return saved===undefined?JSON.parse(nativeRedIQDefault()):saved;
+  }
+  function iqEnabled(state,id){return !!(state.flags&(1<<id));}
+  function carryCampaignIQ(run,prior){
+    return run.redProgression&&prior?.redIQ?{...run,redIQ:prior.redIQ}:run;
+  }
   function campaignTactic(run) {
     const id=run.redCompanionTactic??0;
     if(!Number.isInteger(id)||!run.companionProgress||!nativeRedTacticAllowed(id,run.companionProgress.dungeonLevel))
@@ -3222,7 +3233,7 @@ var rules = (() => {
   }
   var positionKey = (point) => point.x + ":" + point.y;
   var samePosition = (a, b) => a.x === b.x && a.y === b.y;
-  function generateDungeonFeatures(floor, seed) {
+  function generateDungeonFeatures(floor, seed, gummiEnabled = false) {
     const random = featureRandom(seed, floor.number);
     const reserved = /* @__PURE__ */ new Set([positionKey(floor.spawn), positionKey(floor.stairs)]);
     for (const point of initialDungeonEnemyPositions(floor))
@@ -3254,6 +3265,11 @@ var rules = (() => {
     };
     const groundItems = [];
     ["ration", "healing-herb", "pp-tonic"].forEach((kind, index) => {
+      if(gummiEnabled&&floor.dungeonId==="mt-steel"){
+        // Preserve the pilot slot count. Non-gummi loot is not yet native.
+        const id=nativeRedFloorGummi(floor.dungeonId,floor.number,Math.floor(random()*10001),Math.floor(random()*10001));
+        if(id)kind="gummi-"+id;
+      }
       const point = choose(index);
       if (point)
         groundItems.push({ ...point, id: "item-" + floor.number + "-" + index, kind });
@@ -3360,9 +3376,9 @@ var rules = (() => {
   var positionKey2 = (p) => p.x + ":" + p.y;
   var samePoint = (a, b) => a.x === b.x && a.y === b.y;
   var insideDirection = (dx, dy) => Number.isInteger(dx) && Number.isInteger(dy) && Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && (dx !== 0 || dy !== 0);
-  function safeDungeonFeatures(floor, seed, totalFloors) {
+  function safeDungeonFeatures(floor, seed, totalFloors, gummiEnabled = false) {
     var _a;
-    const features = generateDungeonFeatures(floor, seed);
+    const features = generateDungeonFeatures(floor, seed,gummiEnabled);
     const stage = dungeonStage(floor.dungeonId);
     const target2 = dungeonRescueTarget({
       dungeonId: floor.dungeonId,
@@ -3491,7 +3507,7 @@ var rules = (() => {
     if (!Number.isInteger(totalFloors) || totalFloors < 1 || totalFloors > 100)
       throw new RangeError("invalid-dungeon-floor-count");
     const floor = generateRedRescueInspiredFloor(input.seed, 1, stage == null ? void 0 : stage.id);
-    const features = safeDungeonFeatures(floor, input.seed);
+    const features = safeDungeonFeatures(floor, input.seed,undefined,!!red&&campaignGummiCatalogs());
     const hero = {
       ...floor.spawn,
       individualId: input.pokemon.individualId,
@@ -3777,7 +3793,7 @@ var rules = (() => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L;
     if (action.expectedRevision !== run.revision)
       return fail(run, "stale");
-    if (!["walk", "attack", "move", "wait", "stairs", "use-item", "scene-next"].includes(action.type))
+    if (!["walk", "attack", "move", "wait", "stairs", "use-item", "eat-gummi", "scene-next"].includes(action.type))
       return fail(run, "invalid");
     if (run.status !== "active")
       return fail(run, "finished");
@@ -3798,6 +3814,7 @@ var rules = (() => {
       }, events: [] };
     }
     let hero = { ...run.hero, moves: [...run.hero.moves] };
+    let iqState=options.campaignTactics&&run.redProgression?{hero:campaignIQ(run,"hero"),companion:campaignIQ(run,"companion")}:undefined;
     let companion = run.storyCompanionPosition;
     let swappedCompanion = false;
     let companionVitals = run.storyCompanionVitals;
@@ -3846,7 +3863,7 @@ var rules = (() => {
     let bag = [...run.bag];
     let groundItems = [...run.groundItems];
     let traps = ["tiny-woods", "thunderwave-cave", "mt-steel"].includes(run.dungeonId) ? [] : [...run.traps];
-    if (heroActs && heroCharge && (action.type === "stairs" || action.type === "use-item"))
+    if (heroActs && heroCharge && (action.type === "stairs" || action.type === "use-item" || action.type === "eat-gummi"))
       return fail(run, "blocked");
     if (action.type === "stairs") {
       const speakingToCaterpie = options.rescueTeamRules === true && canSpeakToCaterpie(run);
@@ -3876,7 +3893,7 @@ var rules = (() => {
       const generatedFloor = thunderChamber ? { ...generateTinyWoodsRescueChamber(), dungeonId: run.dungeonId, number: 6 } : tinyChamber ? generateTinyWoodsRescueChamber() : generateRedRescueInspiredFloor(run.seed, run.floorNumber + 1, run.dungeonId);
       const baseFloor = run.campaignRevisit && generatedFloor.number === run.totalFloors ? withDungeonExitTile(generatedFloor) : generatedFloor;
       const floor = ((_p = run.redMovePilot) == null ? void 0 : _p.terrainMovementDigest) !== void 0 ? attachRedTerrain(baseFloor, run.seed, !!run.redMovePilot.waterTraversalEnabled, !!run.redMovePilot.lavaTraversalEnabled, !!run.redMovePilot.leaderWallTraversalEnabled, !!run.redMovePilot.wallCombatEnabled, !!run.redMovePilot.wallActorsEnabled) : baseFloor;
-      const features = rescueChamber ? { groundItems: [], traps: [] } : safeDungeonFeatures(floor, run.seed, run.totalFloors);
+      const features = rescueChamber ? { groundItems: [], traps: [] } : safeDungeonFeatures(floor, run.seed, run.totalFloors,!!options.campaignTactics&&!!run.redMovePilot);
       hero = { ...hero, ...floor.spawn };
       const next2 = {
         ...run,
@@ -4016,6 +4033,17 @@ var rules = (() => {
       groundItems = [...entered.groundItems];
       traps = [...entered.traps];
       events.push(...entered.events);
+    } else if (action.type === "eat-gummi") {
+      if(!iqState||!red||!movePilot||!options.redMoveCombat||!["hero","companion"].includes(action.role)||!Number.isInteger(action.itemId)||action.itemId<86||action.itemId>102)return fail(run,"invalid");
+      const member=action.role==="hero"?hero:run.companionProgress;
+      if(!member||(action.role==="companion"&&(!companion||!companionVitals||companionVitals.hp<=0||!adjacent(run.floor,hero,companion))))return fail(run,"blocked");
+      const kind="gummi-"+action.itemId,entry=bag.find(e=>e.kind===kind&&e.quantity>0);
+      if(!entry)return fail(run,"no-item");
+      const meal=JSON.parse(nativeRedEatGummi(JSON.stringify(iqState[action.role]),red.byDex(member.speciesId).pmdId,action.itemId));
+      iqState={...iqState,[action.role]:meal.state};
+      bag=entry.quantity===1?bag.filter(e=>e.kind!==kind):bag.map(e=>e.kind===kind?{...e,quantity:e.quantity-1}:e);
+      if(action.role==="hero")belly=Math.min(100,belly+meal.belly);
+      events.push({type:"item-used",entityId:action.role==="hero"?hero.individualId:"story-companion",kind,amount:meal.gained});
     } else if (action.type === "use-item") {
       if (!isDungeonSupply(action.kind))
         return fail(run, "invalid");
@@ -4111,7 +4139,13 @@ var rules = (() => {
     const tacticPolicy=options.campaignTactics&&red&&companionProgress&&companionVitals?
       JSON.parse(nativeRedTacticPolicy(campaignTactic(run),companionProgress.dungeonLevel,companionVitals.hp,companionVitals.maxHp)):
       {attack:true,movement:"follow"};
-    if (tacticPolicy.attack && partnerActs && red && companion && companionVitals && companionVitals.hp > 0 && companionProgress && !swappedCompanion && !partnerWrapped() && !partnerSkipsAttack && hero.hp > 0 && !((movePilot == null ? void 0 : movePilot.enemyMovesEnabled) && (partnerSleep.frozen || partnerSleep.asleep || partnerSleep.flinched || partnerParalysis.blocksAttack)) && !pendingDungeonEncounter({ ...run, hero, enemies }, observers(hero))) {
+    let traveledFirst=false;
+    if(iqState&&iqEnabled(iqState.companion,21)&&partnerActs&&companion&&companionVitals?.hp>0&&hero.hp>0&&!swappedCompanion&&!partnerWrapped()&&!partnerConfused&&!(companionConditions?.ingrain)&&!(partnerSleep.frozen||partnerSleep.asleep||partnerSleep.constricted||partnerSleep.immobilized||partnerParalysis.blocksMovement)&&!pendingDungeonEncounter({...run,hero,enemies},observers(hero))){
+      const state={...run,hero,enemies};
+      const next=tacticCompanionStep(state,companion,hero,companionObstacles(state,options.occupiedAllies),partnerStep,tacticPolicy.movement);
+      traveledFirst=!samePoint(next,companion);companion=next;
+    }
+    if (!traveledFirst && tacticPolicy.attack && partnerActs && red && companion && companionVitals && companionVitals.hp > 0 && companionProgress && !swappedCompanion && !partnerWrapped() && !partnerSkipsAttack && hero.hp > 0 && !((movePilot == null ? void 0 : movePilot.enemyMovesEnabled) && (partnerSleep.frozen || partnerSleep.asleep || partnerSleep.flinched || partnerParalysis.blocksAttack)) && !pendingDungeonEncounter({ ...run, hero, enemies }, observers(hero))) {
       const rescueTarget = dungeonRescueTarget(run), assistant = dungeonRescueAssistant(run);
       const released = options.campaignTactics ? enemies.filter(e=>companionGuardianReleased(run,e)).map(e=>e.id) : [];
       const protectedIds = enemies.filter(e=>(e.boss||isNarrativeGuardian(run,e))&&!released.includes(e.id)).map(e=>e.id);
@@ -4142,7 +4176,7 @@ var rules = (() => {
       }
       if (partnerDirection && resolved)
         events.push({ type: "confused-action", entityId: "story-companion", ...partnerDirection });
-      const index = resolved || partnerConfused ? -1 : chooseCompanionMelee(run.floor, companion, enemies.map((e) => protectedIds.includes(e.id) ? { ...e, hp: 0 } : e), partnerWallAttack, released);
+      const index = resolved || partnerConfused || (iqState&&iqEnabled(iqState.companion,23)) ? -1 : chooseCompanionMelee(run.floor, companion, enemies.map((e) => protectedIds.includes(e.id) ? { ...e, hp: 0 } : e), partnerWallAttack, released);
       if (index >= 0) {
         const target2 = enemies[index], stats = redProgressAt(red.byDex(companionProgress.speciesId), companionProgress.dungeonLevel);
         const chargeBlocked = !redIncomingChargePolicy((_H = target2.redCharge) == null ? void 0 : _H.moveId, 0).allowed;
@@ -4223,7 +4257,7 @@ var rules = (() => {
       const state = { ...run, hero, enemies: survivors };
       if (!companion)
         companion = placeStoryCompanion(state, options.occupiedAllies);
-      else if (partnerActs && !swappedCompanion && !companionAttacked && !partnerWrapped() && !(companionConditions == null ? void 0 : companionConditions.ingrain) && !((movePilot == null ? void 0 : movePilot.enemyMovesEnabled) && (partnerSleep.frozen || partnerSleep.asleep || partnerSleep.constricted || partnerSleep.immobilized || partnerParalysis.blocksMovement))) {
+      else if (partnerActs && !swappedCompanion && !companionAttacked && !traveledFirst && !partnerWrapped() && !(companionConditions == null ? void 0 : companionConditions.ingrain) && !((movePilot == null ? void 0 : movePilot.enemyMovesEnabled) && (partnerSleep.frozen || partnerSleep.asleep || partnerSleep.constricted || partnerSleep.immobilized || partnerParalysis.blocksMovement))) {
         const obstacles = companionObstacles(state, options.occupiedAllies);
         if (partnerStart !== void 0 && partnerDirection && tacticPolicy.movement!=="stay") {
           const step = redConfusedStep(run.floor, companion, partnerStart, [...obstacles, hero], partnerStep);
@@ -4370,6 +4404,7 @@ var rules = (() => {
     const next = {
       ...run,
       ...movePilot ? { redMovePilot: movePilot } : {},
+      ...iqState ? { redIQ: iqState } : {},
       ...heroCharge !== void 0 ? { redHeroCharge: status === "active" ? heroCharge : null } : {},
       hero,
       belly,
@@ -4513,7 +4548,7 @@ var rules = (() => {
     return campaignCombatCache;
   }
   function prepareCampaignCombat(run, previous) {
-    run=carryCampaignTactic(run,previous);
+    run=carryCampaignIQ(carryCampaignTactic(run,previous),previous);
     const context = campaignCombatContext(previous && previous.redMovePilot ? previous : run, true);
     if (!context) return run;
     const red = requireRedCatalog(run.redProgression);
@@ -4606,12 +4641,29 @@ var rules = (() => {
       return fail(run,"invalid");
     return {accepted:true,run:{...run,redCompanionTactic:action.tacticId,revision:run.revision+1},events:[]};
   }
+  function setCampaignIQ(run,action) {
+    if(action.expectedRevision!==run.revision)return fail(run,"stale");
+    if(run.status!=="active"||pendingDungeonEncounter(run)||!run.redProgression||!run.companionProgress)return fail(run,"blocked");
+    if(!["hero","companion"].includes(action.role)||typeof action.enabled!=="boolean"||!Number.isInteger(action.skillId))return fail(run,"invalid");
+    const state=campaignIQ(run,action.role),decision=JSON.parse(nativeRedIQSet(JSON.stringify(state),action.skillId,action.enabled));
+    if(!decision.accepted)return fail(run,"invalid");
+    return {accepted:true,run:{...run,redIQ:{hero:campaignIQ(run,"hero"),companion:campaignIQ(run,"companion"),[action.role]:decision.state},revision:run.revision+1},events:[]};
+  }
+  function campaignIQView(run){
+    if(!run.redProgression||!run.companionProgress)return;
+    return ["hero","companion"].map(role=>{
+      const state=campaignIQ(run,role);
+      const choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:role==="companion"&&c.integrated}));
+      return {role,points:state.points,skills:choices};
+    });
+  }
   function campaignExpeditionView(run) {
     const view=projectDungeonClientView(run);
     const learning=campaignLearningView(run,campaignCombatContext(run));
     const tactics=run.redProgression&&run.companionProgress&&run.storyCompanionVitals?
       {selected:campaignTactic(run),available:JSON.parse(nativeRedTactics(run.companionProgress.dungeonLevel))}:void 0;
-    return {...view,...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{}};
+    const iq=campaignIQView(run);
+    return {...view,...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...iq?{teamIQ:iq}:{}};
   }
   function applyCampaignExpedition(run, command) {
     const requestId = command.requestId;
@@ -4625,7 +4677,7 @@ var rules = (() => {
       const next = { ...run, status: "abandoned", revision: run.revision + 1 };
       return { run: next, event: { version: 1, kind: "abandon", requestId, status: "abandoned", revision: next.revision } };
     }
-    const result = command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
+    const result = command.turn.type==="iq-skill" ? setCampaignIQ(run,command.turn) : command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
     return { run: result.run, event: {
       version: 1,
       kind: "turn",
@@ -4653,7 +4705,7 @@ var rules = (() => {
     const prior = withStoryCompanion(main, save.partner);
     const next = beginSkyDungeon({ runId, seed, stageId: stage, pokemon: { individualId: save.id, speciesId: save.hero } }, prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0);
     const prepared = ensureStoryCompanionCombat({ ...next, campaignRevisit: true, totalFloors: stage === "tiny-woods" ? 4 : 6, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
-    return prior.redMovePilot ? prepareCampaignCombat(prepared,prior) : carryCampaignTactic(prepared,prior);
+    return prior.redMovePilot ? prepareCampaignCombat(prepared,prior) : carryCampaignIQ(carryCampaignTactic(prepared,prior),prior);
   }
   function finishCampaignRevisit(main, revisit) {
     var _a;
@@ -4663,7 +4715,7 @@ var rules = (() => {
     if (!!main.redMovePilot !== !!revisit.redMovePilot) throw Error("invalid-revisit-combat-profile");
     const vitals = revisit.storyCompanionVitals;
     const merged = vitals ? growCompanionVitals((_a = main.storyCompanionVitals) != null ? _a : { hp: vitals.maxHp, maxHp: vitals.maxHp }, vitals.maxHp) : main.storyCompanionVitals;
-    return { ...main, ...revisit.redCompanionTactic!==void 0?{redCompanionTactic:revisit.redCompanionTactic}:{}, ...merged ? { storyCompanionVitals: merged } : {}, revision: main.revision + 1, hero: { ...hero, x: main.hero.x, y: main.hero.y, hp: Math.min(hero.maxHp, main.hero.hp + Math.max(0, hero.maxHp - main.hero.maxHp)), moves: revisit.redMovePilot ? hero.moves.map(move=>({...move,pp:move.maxPp})) : main.hero.moves }, ...revisit.redMovePilot ? {redMovePilot:{...revisit.redMovePilot,companionLearning:revisit.redMovePilot.companionLearning ? {...revisit.redMovePilot.companionLearning,slots:revisit.redMovePilot.companionLearning.slots.map(s=>({...s,pp:s.maxPp}))} : void 0}} : {}, bag: revisit.bag, ...revisit.companionProgress ? { companionProgress: revisit.companionProgress } : {} };
+    return { ...main, ...revisit.redIQ?{redIQ:revisit.redIQ}:{}, ...revisit.redCompanionTactic!==void 0?{redCompanionTactic:revisit.redCompanionTactic}:{}, ...merged ? { storyCompanionVitals: merged } : {}, revision: main.revision + 1, hero: { ...hero, x: main.hero.x, y: main.hero.y, hp: Math.min(hero.maxHp, main.hero.hp + Math.max(0, hero.maxHp - main.hero.maxHp)), moves: revisit.redMovePilot ? hero.moves.map(move=>({...move,pp:move.maxPp})) : main.hero.moves }, ...revisit.redMovePilot ? {redMovePilot:{...revisit.redMovePilot,companionLearning:revisit.redMovePilot.companionLearning ? {...revisit.redMovePilot.companionLearning,slots:revisit.redMovePilot.companionLearning.slots.map(s=>({...s,pp:s.maxPp}))} : void 0}} : {}, bag: revisit.bag, ...revisit.companionProgress ? { companionProgress: revisit.companionProgress } : {} };
   }
   function normalizeCampaignRevisit(run) {
     const floor = run.floorNumber === run.totalFloors ? withDungeonExitTile(run.floor) : run.floor;
