@@ -42,6 +42,31 @@ func TestPersistentTeamAreas(t *testing.T){
 	tx.Rollback(ctx)
 	if !errors.Is(err,pgx.ErrNoRows){t.Fatal("foreign account access",err)}
 	if err=db.QueryRow(ctx,"SELECT count(*) FROM mondria_explorers_campaign_expeditions WHERE campaign_id=$1",id).Scan(&n);err!=nil||n!=0{t.Fatal("area initialization modified expedition",n,err)}
+	// Shop remains locked in an actual pre-introduction state, even if
+	// a client asks for a legitimate purchasable area.
+	buy:=func(area int,want string,cash int){
+		t.Helper()
+		tx,err:=db.Begin(ctx);if err!=nil{t.Fatal(err)}
+		defer tx.Rollback(ctx)
+		v,err:=persistence.TeamAreaShop(ctx,tx,owner,id,c,area)
+		if err!=nil||v.Outcome!=want||v.Money!=cash{t.Fatal(v,err)}
+		if err=tx.Commit(ctx);err!=nil{t.Fatal(err)}
+	}
+	if _,err=db.Exec(ctx,"UPDATE mondria_explorers_campaigns SET team_money=500 WHERE id=$1",id);err!=nil{t.Fatal(err)}
+	buy(8,"locked",500)
+	// Seed a synthetic completed introduction, only in this disposable DB.
+	// Production still has no command capable of writing this receipt.
+	if _,err=db.Exec(ctx,`UPDATE mondria_explorers_team_areas SET state_json=jsonb_set(jsonb_set(state_json,'{introduction}','3'),'{owned}','[1,12,18,41]') WHERE campaign_id=$1`,id);err!=nil{t.Fatal(err)}
+	buy(8,"locked",500)
+	if _,err=db.Exec(ctx,`INSERT INTO mondria_explorers_campaign_expeditions(campaign_id,run_json) VALUES($1,'{"status":"cleared"}')`,id);err!=nil{t.Fatal(err)}
+	buy(8,"purchased",370)
+	buy(8,"owned",370)
+	buy(14,"locked",370)
+	buy(15,"insufficient",370)
+	if _,err=db.Exec(ctx,`UPDATE mondria_explorers_campaign_expeditions SET revisit_json='{"status":"active"}' WHERE campaign_id=$1`,id);err!=nil{t.Fatal(err)}
+	buy(18,"locked",370)
+	var money int
+	if err=db.QueryRow(ctx,"SELECT team_money FROM mondria_explorers_campaigns WHERE id=$1",id).Scan(&money);err!=nil||money!=370{t.Fatal("wrong persisted balance",money,err)}
 	if _,err=db.Exec(ctx,"DELETE FROM mondria_explorers_campaigns WHERE id=$1 AND account_id=$2",id,owner);err!=nil{t.Fatal(err)}
 	if err=db.QueryRow(ctx,"SELECT count(*) FROM mondria_explorers_team_areas WHERE campaign_id=$1",id).Scan(&n);err!=nil||n!=0{t.Fatal("orphan area state",n,err)}
 }
