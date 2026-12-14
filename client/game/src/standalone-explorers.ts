@@ -5,9 +5,11 @@ import { openAccountCampaigns } from "./lobby/account-campaigns.js";
 import { DUNGEON_FALLBACK_OPUS } from "./audio/dungeon-audio-catalog.js";
 import type { AppLanguage } from "../../src/shared/i18n.js";
 
+import { setGraphicsFilter } from "./graphics-remaster.js";
 let settings = loadExplorersSettings();
+setGraphicsFilter(settings.graphicsFilter);
 window.addEventListener("storage", event => {
-  if (event.key === EXPLORERS_SETTINGS_KEY) settings = loadExplorersSettings();
+  if (event.key === EXPLORERS_SETTINGS_KEY) { settings = loadExplorersSettings(); setGraphicsFilter(settings.graphicsFilter); }
 });
 const audio = document.createElement("audio");
 audio.loop = true;
@@ -31,6 +33,7 @@ function playMusic(playing: boolean): void {
 function openSettings(language: AppLanguage): void {
   openExplorersSettings(document, settings, language, value => {
     settings = value;
+    setGraphicsFilter(settings.graphicsFilter);
     audio.volume = settings.musicVolume;
     resumeRequestedMusic();
   });

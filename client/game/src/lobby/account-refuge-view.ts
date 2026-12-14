@@ -1,3 +1,4 @@
+import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter } from "../graphics-remaster.js";
 import {loadAccountBasePackage,mailboxPages} from "./account-base-pages.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import {fitAccountGroundCamera} from "./account-ground-story.js";
@@ -205,10 +206,10 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
   if(ctx&&map&&hero&&partner){
    const progress=Math.max(0,Math.min(1,(now-moveTime)/STEP_MS)),p={x:previous.x+(position.x-previous.x)*progress,y:previous.y+(position.y-previous.y)*progress};
    const rect=section.getBoundingClientRect(),cam=fitAccountGroundCamera(rect.width,rect.height,win.devicePixelRatio||1,map.naturalWidth,map.naturalHeight,p.x,p.y,256);
-   if(canvas.width!==cam.width||canvas.height!==cam.height){canvas.width=cam.width;canvas.height=cam.height;}
+   const scale=prepareRemasteredCanvas(ctx,cam.width,cam.height,currentGraphicsFilter());
    Object.assign(canvas.style,{width:cam.cssWidth+"px",height:cam.cssHeight+"px",left:cam.cssLeft+"px",top:cam.cssTop+"px"});
    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cam.width,cam.height);ctx.drawImage(map,cam.left,cam.top,cam.width,cam.height,0,0,cam.width,cam.height);
-   const draw=(a:ActorArt,pos:RefugePoint,row:number,walking:boolean)=>{const useWalk=walking&&a.walk&&a.walkMeta,meta=useWalk?a.walkMeta!:a.meta,img=useWalk?a.walk!:a.idle;const frame=dungeonAnimationFrameIndex(meta.durations,walking?Math.max(0,now-walkStartedAt):now);ctx.drawImage(img,frame*meta.width,(meta.sheetHeight/meta.height===8?row:0)*meta.height,meta.width,meta.height,Math.round(pos.x-cam.left-meta.width/2),Math.round(pos.y-cam.top-meta.height/2),meta.width,meta.height);};
+   const draw=(a:ActorArt,pos:RefugePoint,row:number,walking:boolean)=>{const useWalk=walking&&a.walk&&a.walkMeta,meta=useWalk?a.walkMeta!:a.meta,img=useWalk?a.walk!:a.idle;const frame=dungeonAnimationFrameIndex(meta.durations,walking?Math.max(0,now-walkStartedAt):now);drawRemasteredActor(ctx,scale,img,frame*meta.width,(meta.sheetHeight/meta.height===8?row:0)*meta.height,meta.width,meta.height,Math.round(pos.x-cam.left-meta.width/2),Math.round(pos.y-cam.top-meta.height/2),meta.width,meta.height);};
    const actors=[{a:hero,pos:p,row:direction,walk:progress<1},...(place==="outside"&&!options.emptyMailbox?[{a:partner,pos:partnerPosition,row:options.firstMailbox?4:6,walk:false}]:[])];actors.sort((a,b)=>a.pos.y-b.pos.y);for(const a of actors)draw(a.a,a.pos,a.row,a.walk);
   }
   raf=win.requestAnimationFrame(paint);

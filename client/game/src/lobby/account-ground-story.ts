@@ -1,3 +1,4 @@
+import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter, remasterScale } from "../graphics-remaster.js";
 import {thunderwaveApproach,thunderwaveDeparture} from "./account-story-cues.js";
 import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
@@ -177,7 +178,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
    if(!active||current!==generation)return;
    const started=win.performance.now();
    let camera:ReturnType<typeof fitAccountGroundCamera>|null=null;
-   let lastPaint=-Infinity,lastRatio=0,ready=false;
+   let lastPaint=-Infinity,lastRatio=0,ready=false,lastFilter:string|undefined,lastScale=0;
    const moving=!!playback||actors.some(entry=>accountActorHasMotion(entry.actor));
    const hold=shot.holdMs??(moving?1300:0);
    const emitted=new Set<number>();
@@ -185,11 +186,13 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
    function paint(now:number){
     if(!active||current!==generation||!canvas.isConnected)return;
     const ratio=win.devicePixelRatio||1;
-    const changed=viewportDirty||ratio!==lastRatio||!camera;
+    const filter=currentGraphicsFilter();
+    const desiredScale=camera?remasterScale(filter,camera.width,camera.height):1;
+    const changed=viewportDirty||ratio!==lastRatio||!camera||filter!==lastFilter||desiredScale!==lastScale;
     if(changed){
      const rect=canvas.parentElement!.getBoundingClientRect();
      camera=(beat==="magnemite-return"||beat==="thunderwave-arrival"||beat==="thunderwave-retry"||beat==="post-thunderwave-base"?fitNativeStoryCamera:fitAccountGroundCamera)(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
-     canvas.width=camera.width;canvas.height=camera.height;
+     lastFilter=filter;
      Object.assign(canvas.style,{width:camera.cssWidth+"px",height:camera.cssHeight+"px",left:camera.cssLeft+"px",top:camera.cssTop+"px"});
      viewportDirty=false;lastRatio=ratio;
     }
@@ -197,7 +200,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     lastPaint=now;
     const {left,top,width,height}=camera;
     const elapsed=reduced?Math.max(4096,hold):Math.max(0,now-started);
-    ctx!.imageSmoothingEnabled=false;
+    const scale=prepareRemasteredCanvas(ctx!,width,height,filter);lastScale=scale;
     ctx!.clearRect(0,0,width,height);
     ctx!.drawImage(bg,left,top,width,height,0,0,width,height);
     const progress=Math.min(1,elapsed/1300);
@@ -220,7 +223,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const frame=waking?Math.min(durations.length-1,(()=>{let ticks=animationElapsed*60/1000;for(let i=0;i<durations.length;i++){if(ticks<durations[i]!)return i;ticks-=durations[i]!;}return durations.length-1;})()):dungeonAnimationFrameIndex(durations,animationElapsed);
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
-     ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
+     drawRemasteredActor(ctx!,scale,src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
      if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;const effectElapsed=elapsed-(entry.actor.effectDelayMs??0);if(effectElapsed>=0&&(meta.loop||effectElapsed<total)){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:effectElapsed);ctx!.drawImage(image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
     }
     if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}

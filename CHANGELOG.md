@@ -1,3 +1,7 @@
+## 2026-12-13 — Remasterización de actores en escenarios terrestres
+
+- Extender Original, Scale2x, Scale4x y Suave a los actores animados de ciudad, refugio y escenas de historia con el mismo filtro y presupuesto de caché por documento. Mantener cámara, posiciones, colisiones, fondos y efectos nativos. Cambios de preferencia sin recarga; fallback original si el módulo no carga. No incluye aún introducción independiente, retratos ni HQx/xBRZ. Compilación y validación visual pendientes.
+
 ## 2026-12-13 — Filtros gráficos de expedición
 
 - Selector Original, Scale2x, Scale4x y Suave en Settings y opciones de expedición; preferencia local compartida. Scale2x/4x procesan celdas de actores aisladas con caché limitada, sin cambiar atlas, cámara lógica ni combate. Suave interpola la presentación del canvas. Resolución limitada y fallback original. Cobertura inicial de expedición; ciudad, refugio y cinemáticas aún no tienen escalado por actor. Pruebas añadidas, ejecución de cliente pendiente.

@@ -1,3 +1,4 @@
+import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter } from "../graphics-remaster.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import { rescueWorldCameraZoom, rescueWorldCameraOffset } from "./rescue-world-camera.js";
 import { rescueStoryBlocking } from "./rescue-story-blocking.js";
@@ -760,6 +761,7 @@ export class DungeonTownPresenceView {
 
   private animateActors(): void {
     if (!this.actors.size || this.doc.hidden) return;
+    const filter=currentGraphicsFilter();
     const followers = dungeonPmdActorCache(this.doc);
     const local = dungeonActorSpriteCache(this.doc);
     const now = Date.now();
@@ -777,9 +779,10 @@ export class DungeonTownPresenceView {
         continue;
       }
       const layout = townActorFrameLayout(frame.width, frame.height);
+      const scale=prepareRemasteredCanvas(ctx,TOWN_ACTOR_CANVAS_SIZE,TOWN_ACTOR_CANVAS_SIZE,filter);
       ctx.clearRect(0, 0, TOWN_ACTOR_CANVAS_SIZE, TOWN_ACTOR_CANVAS_SIZE);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(frame.image, frame.sourceX, frame.sourceY,
+      drawRemasteredActor(ctx,scale,frame.image, frame.sourceX, frame.sourceY,
         frame.width, frame.height, layout.x, layout.y, layout.width, layout.height);
       sprite.hidden = false;
       fallback.hidden = true;
