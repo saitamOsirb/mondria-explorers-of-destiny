@@ -827,8 +827,8 @@ var rules = (() => {
   function dungeonBasicDamage(attack, defense) {
     return Math.max(1, 3 + attack - Math.floor(defense / 2));
   }
-  function chooseCompanionMelee(floor, position, enemies, wallAttacker = false, released = []) {
-    return enemies.findIndex((e) => e.hp > 0 && (!e.boss||released.includes(e.id)) && canSeeDungeonPosition(floor, position, e) && redAttackStep(floor, position, e.x - position.x, e.y - position.y, wallAttacker));
+  function chooseCompanionMelee(floor, position, enemies, wallAttacker = false, released = [], statusChecker = false) {
+    return enemies.findIndex((e) => e.hp > 0 && (!statusChecker || !redIsFrozen(e)) && (!e.boss||released.includes(e.id)) && canSeeDungeonPosition(floor, position, e) && redAttackStep(floor, position, e.x - position.x, e.y - position.y, wallAttacker));
   }
   function growCompanionVitals(vitals, maximum) {
     return { ...vitals, maxHp: maximum, hp: Math.min(maximum, vitals.hp + Math.max(0, maximum - vitals.maxHp)) };
@@ -2493,7 +2493,7 @@ var rules = (() => {
         if (plan.effect !== "water-sport" && plan.effect !== "helping-hand" && plan.effect !== "self-stage" && plan.targetIds.some((id) => !ids.has(id)))
           continue;
         const targets = visible.filter((t) => plan.targetIds.includes(t.id));
-        if (plan.effect !== "damage-burn" && plan.definition.symbol !== "MOVE_FIRE_SPIN" && targets.some(redIsFrozen))
+        if (plan.effect !== "damage-burn" && plan.definition.symbol !== "MOVE_FIRE_SPIN" && input.statusChecker !== false && targets.some(redIsFrozen))
           continue;
         let preference = 2;
         switch (plan.effect) {
@@ -4185,7 +4185,7 @@ var rules = (() => {
       }
       if (partnerDirection && resolved)
         events.push({ type: "confused-action", entityId: "story-companion", ...partnerDirection });
-      const index = resolved || partnerConfused || (iqState&&iqEnabled(iqState.companion,23)) ? -1 : chooseCompanionMelee(run.floor, companion, enemies.map((e) => protectedIds.includes(e.id) ? { ...e, hp: 0 } : e), partnerWallAttack, released);
+      const index = resolved || partnerConfused || (iqState&&iqEnabled(iqState.companion,23)) ? -1 : chooseCompanionMelee(run.floor, companion, enemies.map((e) => protectedIds.includes(e.id) ? { ...e, hp: 0 } : e), partnerWallAttack, released, !!iqState && iqEnabled(iqState.companion,8));
       if (index >= 0) {
         const target2 = enemies[index], stats = redProgressAt(red.byDex(companionProgress.speciesId), companionProgress.dungeonLevel);
         const chargeBlocked = !redIncomingChargePolicy((_H = target2.redCharge) == null ? void 0 : _H.moveId, 0).allowed;
