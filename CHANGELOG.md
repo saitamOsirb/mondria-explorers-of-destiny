@@ -1,3 +1,10 @@
+## 2026-12-13 — Zonas de recreo y ciclo de reclutamiento GBA
+
+- Recuperadas las 57 zonas originales, 413 plazas y 98 restricciones de mazmorra en Go; propiedad, precios y reglas de compra con protección contra doble cargo.
+- Núcleo nativo de ofertas, apodos, aceptación y consolidación con elección de despedida en áreas llenas. Todavía no conectado a KO, actores adicionales ni persistencia de reclutas.
+- Plaza y tablón productivos muestran las áreas de los protagonistas y el bloqueo de historia/mazmorra. No abrir tienda ni reclutamiento antes de la escena original posterior a Monte Acero.
+- CI 49192356854 aprobada para el núcleo y proyección de plaza; validación del corte ampliado y comparación local pendientes. Sin cambios destructivos ni nueva extracción.
+
 ## 2026-12-13 — Gestión de movimientos y recuperación del reclutamiento
 
 - Use the existing opaque textured exploration fog in every stage of the shared dungeon renderer, instead of flat dark cave backgrounds.
