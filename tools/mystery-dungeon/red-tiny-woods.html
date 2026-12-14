@@ -51,6 +51,7 @@
   <div id="command-root" class="menu-page"></div>
   <div id="command-moves" class="menu-page" hidden><div id="moves" class="menu-page"></div></div>
   <div id="command-tactics" class="menu-page" hidden></div>
+  <div id="command-iq" class="menu-page" hidden></div>
   <div id="command-items" class="menu-page" hidden><div id="items" class="menu-page"></div></div>
   <div id="command-stats" class="menu-page" hidden><div id="pokemon-stats" class="menu-info"></div></div>
   <div id="command-settings" class="menu-page" hidden><button class="menu-entry" id="music"></button><button class="menu-entry" id="fullscreen"></button><button class="menu-entry" id="zoom"></button><button class="menu-entry" id="touch-toggle"></button><a class="menu-entry" href="/renderer-check" id="diagnostics">Diagnostics</a><a class="menu-entry" href="/" id="restart">Restart intro</a><small class="menu-info" id="sound-status" role="status"></small><span class="menu-info" id="backend"></span><small class="menu-info" id="debug"></small><span class="menu-info" id="error"></span></div>
@@ -136,7 +137,9 @@ for(const key of ["stairs","ration","healing-herb","pp-tonic"])if(!worldImages.h
 function artQuad(key,frame,cx,cy){
  const img=worldImages.get(key),spec=WORLD_ART[key];return img&&spec?{image:img,...worldArtQuad(spec,frame,cx,cy)}:null;
 }
-const supplyName=kind=>({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP"),"oran-berry":tr("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":tr("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":tr("Baya Safre","Rawst Berry","Fruta Rawst"),"reviver-seed":tr("Semilla Revivir","Reviver Seed","Semente Reviver"),"plain-seed":tr("Semilla Normal","Plain Seed","Semente Comum")})[kind]??kind;
+const gummiId=kind=>/^gummi-(8[6-9]|9[0-9]|10[0-2])$/.test(kind)?Number(kind.slice(6)):0;
+const gummiNames=[tr("Blanca","White","Branca"),tr("Roja","Red","Vermelha"),tr("Azul","Blue","Azul"),tr("Verde","Grass","Verde"),tr("Amarilla","Yellow","Amarela"),tr("Transparente","Clear","Transparente"),tr("Naranja","Orange","Laranja"),tr("Rosa","Pink","Rosa"),tr("Marrón","Brown","Marrom"),tr("Celeste","Sky","Celeste"),tr("Dorada","Gold","Dourada"),tr("Verde oscura","Green","Verde escura"),tr("Gris","Gray","Cinza"),tr("Morada","Purple","Roxa"),tr("Real","Royal","Real"),tr("Negra","Black","Preta"),tr("Plateada","Silver","Prateada")];
+const supplyName=kind=>gummiId(kind)?tr("Gomita ","Gummi ","Goma ")+gummiNames[gummiId(kind)-86]:({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP"),"oran-berry":tr("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":tr("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":tr("Baya Safre","Rawst Berry","Fruta Rawst"),"reviver-seed":tr("Semilla Revivir","Reviver Seed","Semente Reviver"),"plain-seed":tr("Semilla Normal","Plain Seed","Semente Comum")})[kind]??kind;
 function getSprite(id,motion="Idle"){
  const meta=motion==="Walk"?quiz.walkSprites?.[id]:motion==="Idle"?quiz.wakeSprites[id]:quiz.combatSprites?.[motion]?.[id];
  if(!meta){if(motion==="Idle"){console.warn("Missing dungeon sprite metadata", {speciesId:id,motion});return null;}return getSprite(id,"Idle");}
@@ -220,7 +223,7 @@ function showMissionResult(){
  missionReturn.textContent=campaignReplay?missionText("Volver al tablón","Return to rescue board","Voltar ao quadro"):success?(steel||thunderwave?missionText("Regresar","Return","Voltar"):missionText("Regresar con Butterfree","Return to Butterfree","Voltar para Butterfree")):missionText("Regresar","Return","Voltar");
  mission.showModal();missionReturn.focus({preventScroll:true});
 }
-const label={tactics:tr("TÁCTICAS","TACTICS","TÁTICAS"),commands:tr("COMANDOS","COMMANDS","COMANDOS"),moves:tr("MOVIMIENTOS","MOVES","GOLPES"),items:tr("MOCHILA","BAG","MOCHILA"),settings:tr("OPCIONES","OPTIONS","OPÇÕES"),stats:tr("ESTADO POKÉMON","POKÉMON STATUS","STATUS DO POKÉMON"),back:tr("Volver","Back","Voltar"),empty:tr("No hay objetos.","No items.","Não há itens."),touch:tr("Controles táctiles","Touch controls","Controles por toque")};
+const label={iq:"IQ",tactics:tr("TÁCTICAS","TACTICS","TÁTICAS"),commands:tr("COMANDOS","COMMANDS","COMANDOS"),moves:tr("MOVIMIENTOS","MOVES","GOLPES"),items:tr("MOCHILA","BAG","MOCHILA"),settings:tr("OPCIONES","OPTIONS","OPÇÕES"),stats:tr("ESTADO POKÉMON","POKÉMON STATUS","STATUS DO POKÉMON"),back:tr("Volver","Back","Voltar"),empty:tr("No hay objetos.","No items.","Não há itens."),touch:tr("Controles táctiles","Touch controls","Controles por toque")};
 function button(text,fn,parent=host,cls="menu-entry"){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.onclick=fn;parent.append(b);return b;}
 function keyAction(key,text,fn){const b=button("",fn,host,"shortcut");const k=document.createElement("kbd");k.textContent=key;b.append(k,document.createTextNode(text));return b;}
 function closeMenu(){menu.open=false;menuPage="root";document.activeElement?.blur();clearInput();}
@@ -228,7 +231,7 @@ function menuAct(action){if(act(action))closeMenu();}
 function focusableCommands(){return [...el("command-"+menuPage).querySelectorAll("button:not(:disabled),a[href]"),...(menuPage==="root"?[]:[el("menu-back")])];}
 function showPage(page,focus=true){
  menuPage=page;
- for(const p of ["root","moves","tactics","items","stats","settings"])el("command-"+p).hidden=p!==page;
+ for(const p of ["root","moves","tactics","iq","items","stats","settings"])el("command-"+p).hidden=p!==page;
  el("menu-title").textContent=page==="root"?label.commands:label[page];
  el("menu-back").hidden=page==="root";
  if(focus)focusableCommands()[0]?.focus({preventScroll:true});
@@ -250,6 +253,10 @@ const tacticNames={
  9:tr("Espera ahí","Wait there","Espere aí"),
  10:tr("Huye","Get away","Fuja")
 };
+const iqButton=button("IQ",()=>showPage("iq"),rootMenu);iqButton.hidden=true;iqButton.disabled=true;
+const iqNames=[
+ "",tr("Ventaja de tipo","Type-Advantage Master","Vantagem de tipo"),tr("Atrapaobjetos","Item Catcher","Captura itens"),tr("Comprueba trayectoria","Course Checker","Verifica trajetória"),tr("Ataque certero","Sure-Hit Attacker","Ataque certeiro"),tr("Esquiva rápida","Quick Dodger","Esquiva rápida"),tr("Comprueba PP","PP Checker","Verifica PP"),tr("No traidor","Nontraitor","Não traidor"),tr("Comprueba estados","Status Checker","Verifica estados"),tr("Busca experiencia","Exp. Go-Getter","Busca experiência"),tr("Eficiencia","Efficiency Expert","Eficiência"),tr("Busca debilidad","Weak-Type Picker","Busca fraqueza"),tr("Todoterreno","All-Terrain Hiker","Todo terreno"),tr("Supermovilidad","Super Mobile","Supermobilidade"),tr("Evita trampas","Trap Avoider","Evita armadilhas"),tr("Evita nidos","House Avoider","Evita ninhos"),tr("Ahorra energía","Energy Saver","Economiza energia"),tr("Insomne","Nonsleeper","Insone"),tr("Autocuración","Self-Curer","Autocura"),tr("Detecta trampas","Trap Seer","Detecta armadilhas"),tr("Evita lava","Lava Evader","Evita lava"),tr("Viajero dedicado","Dedicated Traveler","Viajante dedicado"),tr("Maestro de objetos","Item Master","Mestre de itens"),tr("Solo movimientos","Exclusive Move-User","Só golpes")
+];
 const bagButton=button(tr("Mochila","Bag","Mochila"),()=>showPage("items"),rootMenu);
 button(tr("Estado Pokémon","Pokémon status","Status do Pokémon"),()=>showPage("stats"),rootMenu);
 const waitButton=button(words.wait,()=>menuAct({type:"wait"}),rootMenu);
@@ -325,7 +332,7 @@ function applyResult(action,result){
  const plan=combatPlan(action,result.events,before,allActors(),now);
  poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
  nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
- const narrative=action.type==="companion-tactic"?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const narrative=action.type==="iq-skill"?tr("Habilidad IQ actualizada.","IQ skill updated.","Habilidade IQ atualizada."):action.type==="eat-gummi"?tr("Gomita consumida. ","Gummi eaten. ","Goma consumida. ")+formatDungeonEvents(result.events,locale,supplyName):action.type==="companion-tactic"?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
  const gained=view.hero.dungeonExperience-prev.dungeonExperience;
  if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
  if(view.hero.dungeonLevel>prev.dungeonLevel){
@@ -393,6 +400,15 @@ function update(){
  const focused=document.activeElement,focusedKey=focused?.dataset.commandKey;
  itemHost.replaceChildren();moveHost.replaceChildren();
  for(const item of view.bag){
+  const gid=gummiId(item.kind);
+  if(gid){
+   for(const role of ["hero","companion"]){
+    const who=role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):(selection.partnerName||tr("Compañero","Partner","Parceiro"));
+    const b=button(supplyName(item.kind)+" ×"+item.quantity+" · "+who,()=>menuAct({type:"eat-gummi",itemId:gid,role}),itemHost);
+    b.dataset.commandKey="gummi:"+gid+":"+role;b.disabled=!active||!!view.encounter||!view.originalMovesEnabled||!view.teamIQ;
+   }
+   continue;
+  }
   const b=button("",()=>menuAct({type:"use-item",kind:item.kind}),itemHost);b.dataset.commandKey="item:"+item.kind;b.disabled=!active||item.kind==="reviver-seed"||item.kind==="plain-seed";
   const art=worldImages.get(item.kind);if(art instanceof HTMLImageElement){const icon=art.cloneNode();icon.alt="";b.append(icon);}
   const name=document.createElement("span");name.textContent=supplyName(item.kind);const count=document.createElement("span");count.className="value";count.textContent="×"+item.quantity;b.append(name,count);
@@ -437,6 +453,20 @@ function update(){
    const selected=option.id===tactics.selected;
    const b=button((selected?"★ ":"○ ")+tacticNames[option.id],()=>menuAct({type:"companion-tactic",tacticId:option.id}),tacticHost);
    b.dataset.commandKey="tactic:"+option.id;b.disabled=selected||!active||!!view.encounter;b.setAttribute("aria-pressed",String(selected));
+  }
+ }
+ const teamIQ=campaign?view.teamIQ:undefined;
+ iqButton.hidden=!teamIQ;iqButton.disabled=!teamIQ||!active||!!view.encounter;
+ const iqHost=el("command-iq");iqHost.replaceChildren();
+ if(teamIQ){
+  for(const member of teamIQ){
+   const title=document.createElement("div");title.className="menu-empty";
+   title.textContent=(member.role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):(selection.partnerName||tr("Compañero","Partner","Parceiro")))+" · IQ "+member.points+"/999";iqHost.append(title);
+   for(const skill of member.skills){
+    const status=skill.integrated?"":tr(" · efecto pendiente"," · effect pending"," · efeito pendente");
+    const b=button((skill.enabled?"★ ":"○ ")+iqNames[skill.id]+status,()=>menuAct({type:"iq-skill",role:member.role,skillId:skill.id,enabled:!skill.enabled}),iqHost);
+    b.dataset.commandKey="iq:"+member.role+":"+skill.id;b.disabled=!active||!!view.encounter;b.setAttribute("aria-pressed",String(skill.enabled));
+   }
   }
  }
  if(menu.open&&focusedKey){const target=focusableCommands().find(b=>b.dataset.commandKey===focusedKey);(target??focusableCommands()[0])?.focus({preventScroll:true});}
@@ -563,7 +593,7 @@ function draw(now){
  }
  const inCamera=p=>p&&p.x>=cam.x-1&&p.x<cam.x+cam.width+1&&p.y>=cam.y-1&&p.y<cam.y+cam.height+1;
  const visible=p=>inCamera(p)&&[".",">"].includes(view.floor.rows[p.y]?.[p.x]);
- for(const item of view.visibleItems)if(visible(item)){const q=artQuad(item.kind,0,item.x*tile-ox+12,item.y*tile-oy+12);if(q)quads.push(q);}
+ for(const item of view.visibleItems)if(visible(item)){const q=artQuad(gummiId(item.kind)?"healing-herb":item.kind,0,item.x*tile-ox+12,item.y*tile-oy+12);if(q)quads.push(q);}
  const baseActors=allActors();
  // Keep only previously visible defeated actors until their local faint pose ends.
  for(const pose of poses)if(pose.ghost&&now<pose.end&&!baseActors.some(a=>actorKey(a)===pose.key))baseActors.push(pose.ghost);
