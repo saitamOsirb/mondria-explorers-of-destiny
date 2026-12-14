@@ -97,6 +97,13 @@ let activeFilter=null;
 export function resetFrameCache(){cache=new WeakMap();usedBytes.actor=0;usedBytes.world=0;activeFilter=null;}
 export function frameCacheUsage(){return {...usedBytes};}
 const LIMIT={actor:24*1024*1024,world:8*1024*1024};
+export function scalePixels(pixels,sw,sh,scale,filter,category="actor"){
+ const method=filter.startsWith("hq")?"hq":filter.startsWith("xbr")?"xbr":filter==="edge2x"||filter==="edge3x"?"edge":"scale";
+ let output=method==="hq"?hqxPixels(pixels,sw,sh,scale):method==="xbr"?xbrScale(pixels,sw,sh,scale):method==="edge"&&scale!==4?edgeScale(pixels,sw,sh,scale):scale===3?scale3x(pixels,sw,sh):scale2x(pixels,sw,sh);
+ if(scale===4&&method!=="xbr"&&method!=="hq")output=scale2x(output,sw*2,sh*2);
+ if(category==="terrain")preserveTileBorder(output,pixels,sw,sh,scale);
+ return output;
+}
 export function filterFrame(q,scale,doc,filter="original",category="actor"){
  if(scale!==2&&scale!==3&&scale!==4)return q;
  const {image,sx,sy,sw,sh}=q;
@@ -119,9 +126,7 @@ export function filterFrame(q,scale,doc,filter="original",category="actor"){
    const pixels=new Uint32Array(rgba.buffer,rgba.byteOffset,sw*sh);
    // Normalize invisible RGB to avoid false edges caused by hidden atlas colours.
    for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]===0)pixels[i/4]=0;
-   let output=method==="hq"?hqxPixels(pixels,sw,sh,scale):method==="xbr"?xbrScale(pixels,sw,sh,scale):method==="edge"&&scale!==4?edgeScale(pixels,sw,sh,scale):scale===3?scale3x(pixels,sw,sh):scale2x(pixels,sw,sh);
-   if(scale===4&&method!=="xbr"&&method!=="hq")output=scale2x(output,sw*2,sh*2);
-   if(category==="terrain")preserveTileBorder(output,pixels,sw,sh,scale);
+   const output=scalePixels(pixels,sw,sh,scale,filter,category);
    result=doc.createElement("canvas");result.width=sw*scale;result.height=sh*scale;
    const dst=result.getContext("2d");if(!dst)return q;
    const data=dst.createImageData(result.width,result.height);
@@ -154,6 +159,7 @@ export function mapBlocks(w,h,block=64,pad=2){
 }
 export function createMapRemaster({doc=document,maxBytes=24*1024*1024,onReady=()=>{},schedule}={}){
  const entries=new Map();let bytes=0,active=null,disposed=false;
+ const pixelWorker=createPixelWorker();
  const defer=schedule??(fn=>{const win=doc.defaultView;if(win?.requestIdleCallback)win.requestIdleCallback(fn,{timeout:100});else setTimeout(fn,0);});
  function remove(source){const entry=entries.get(source);if(!entry)return;entries.delete(source);bytes-=entry.bytes;if(active===entry)active=null;}
  function get(source,filter){
@@ -176,10 +182,26 @@ export function createMapRemaster({doc=document,maxBytes=24*1024*1024,onReady=()
   const ctx=canvas.getContext("2d");if(!ctx)return undefined;
   entry={source,filter,scale,canvas,bytes:cost,ready:false};entries.set(source,entry);bytes+=cost;active=entry;
   const blocks=mapBlocks(w,h);let index=0;
-  function work(){
+  async function work(){
    if(disposed||entries.get(source)!==entry)return;
    try{
-    const b=blocks[index++],q=filterFrame({image:source,sx:b.sx,sy:b.sy,sw:b.sw,sh:b.sh},scale,doc,filter,"map-block");
+    const b=blocks[index++];let q;
+    const sourceQuad={image:source,sx:b.sx,sy:b.sy,sw:b.sw,sh:b.sh};
+    try{
+     const input=doc.createElement("canvas");input.width=b.sw;input.height=b.sh;
+     const read=input.getContext("2d",{willReadFrequently:true});if(!read)throw Error("No canvas");
+     read.drawImage(source,b.sx,b.sy,b.sw,b.sh,0,0,b.sw,b.sh);
+     const rgba=read.getImageData(0,0,b.sw,b.sh).data;
+     const output=await pixelWorker.run(new Uint32Array(rgba.buffer,rgba.byteOffset,b.sw*b.sh),b.sw,b.sh,scale,filter,"map-block");
+     if(disposed||entries.get(source)!==entry)return;
+     const image=doc.createElement("canvas");image.width=b.sw*scale;image.height=b.sh*scale;
+     const dst=image.getContext("2d");if(!dst)throw Error("No canvas");
+     const data=dst.createImageData(image.width,image.height);data.data.set(new Uint8ClampedArray(output.buffer));dst.putImageData(data,0,0);
+     q={image,sx:0,sy:0,sw:image.width,sh:image.height};
+    }catch{
+     if(disposed||entries.get(source)!==entry)return;
+     q=filterFrame(sourceQuad,scale,doc,filter,"map-block");
+    }
     const factor=q.sw/b.sw;
     ctx.imageSmoothingEnabled=false;ctx.drawImage(q.image,q.sx+(b.x-b.sx)*factor,q.sy+(b.y-b.sy)*factor,b.bw*factor,b.bh*factor,b.x*scale,b.y*scale,b.bw*scale,b.bh*scale);
     if(index<blocks.length)defer(work);else{entry.ready=true;active=null;onReady();}
@@ -187,7 +209,7 @@ export function createMapRemaster({doc=document,maxBytes=24*1024*1024,onReady=()
   }
   defer(work);return undefined;
  }
- return {get,clear(){for(const key of entries.keys())remove(key);},dispose(){disposed=true;for(const key of entries.keys())remove(key);},get bytes(){return bytes;}};
+ return {get,clear(){for(const key of entries.keys())remove(key);},dispose(){disposed=true;pixelWorker.dispose();for(const key of entries.keys())remove(key);},get bytes(){return bytes;}};
 }
 
 // Original xBR kernels; alpha scaling disabled to preserve sprite silhouettes.
@@ -197,3 +219,33 @@ export function xbrScale(input,w,h,scale){
 }
 
 export {hqxPixels};
+
+ // A single bounded worker per map processor; unsupported browsers keep the synchronous path.
+export function createPixelWorker(WorkerClass=globalThis.Worker){
+ let worker=null,pending=null,serial=0,disabled=false;
+ function fail(){
+  disabled=true;worker?.terminate();worker=null;
+  if(pending){const p=pending;pending=null;clearTimeout(p.timer);p.reject(Error("Remaster worker unavailable"));}
+ }
+ function run(pixels,w,h,scale,filter,category){
+  if(disabled||!WorkerClass||pending)return Promise.reject(Error("Remaster worker unavailable or busy"));
+  try{
+   if(!worker){
+    worker=new WorkerClass(new URL("./remaster-worker.mjs",import.meta.url),{type:"module"});
+    worker.onerror=fail;worker.onmessageerror=fail;
+    worker.onmessage=({data})=>{
+     if(!pending||data.id!==pending.id)return;
+     const p=pending;pending=null;clearTimeout(p.timer);
+     if(data.error||!(data.buffer instanceof ArrayBuffer)||data.buffer.byteLength!==p.bytes)p.reject(Error(data.error??"Invalid worker response"));
+     else p.resolve(new Uint32Array(data.buffer));
+    };
+   }
+   return new Promise((resolve,reject)=>{
+    const id=++serial,timer=setTimeout(fail,10000);
+    pending={id,resolve,reject,timer,bytes:w*h*scale*scale*4};
+    try{const buffer=pixels.slice().buffer;worker.postMessage({id,w,h,scale,filter,category,buffer},[buffer]);}catch{fail();}
+   });
+  }catch(error){fail();return Promise.reject(error);}
+ }
+ return {run,dispose:fail};
+}

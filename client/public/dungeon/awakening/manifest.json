@@ -1918,8 +1918,8 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 11482,
-      "sha256": "4c4df2376f9b37fb6a93415fe66e41b5a09440ff3eb7208312697ffc5914f3b2"
+      "bytes": 14252,
+      "sha256": "9f08716b3c273a49d6cef10dd5d8eeb77b775a27b584ee74382c04467c6f9f19"
     },
     "vendor/xbr.mjs": {
       "bytes": 19172,
@@ -1948,6 +1948,10 @@
     "vendor/hqx-LICENSE.txt": {
       "bytes": 26001,
       "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2"
+    },
+    "remaster-worker.mjs": {
+      "bytes": 629,
+      "sha256": "1cfd80e120c4df7043f65ad9270a657bd7f1112c92b5b80d8ce73e70972b5cb4"
     }
   }
 }
