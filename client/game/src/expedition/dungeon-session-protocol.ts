@@ -12,6 +12,7 @@ export interface DungeonView {
   readonly version: 1;
   readonly wallActorsEnabled?:true;
   readonly originalMovesEnabled?:true;
+  readonly recruitment?:{readonly enabled:false;readonly reason:"story-locked"|"dungeon-disabled";readonly entryMaxMembers:1|3|4};
   readonly moveLearning?:readonly DungeonLearningMember[];
   readonly runId: string;
   readonly dungeonId: string;
@@ -146,6 +147,10 @@ function parseView(input: unknown): DungeonView | null {
       !v.bag.every(item => { const i = obj(item); return i &&
         typeof i.kind === "string" && SUPPLIES.has(i.kind) &&
         int(i.quantity, 0, 999); })) return null;
+  if(v.recruitment!==undefined){
+    const r=obj(v.recruitment);
+    if(!r||r.enabled!==false||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
+  }
   if(v.moveLearning!==undefined){
     if(v.originalMovesEnabled!==true||!Array.isArray(v.moveLearning)||v.moveLearning.length<1||v.moveLearning.length>2)return null;
     const roles=new Set<string>();
