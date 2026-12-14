@@ -97,6 +97,7 @@ let activeFilter=null,frameGeneration=0,frameRevision=0;
 export function remasteredFrameRevision(){return frameRevision;}
 export function resetFrameCache(){cache=new WeakMap();usedBytes.actor=0;usedBytes.world=0;activeFilter=null;frameGeneration++;frameQueue.length=0;}
 export function frameCacheUsage(){return {...usedBytes};}
+export function frameWorkerDiagnostics(){return {queued:frameQueue.length,busy:frameBusy};}
 const LIMIT={actor:24*1024*1024,world:8*1024*1024};
 const frameQueue=[];let frameBusy=false,frameWorker;
 const PENDING=Symbol("pending");

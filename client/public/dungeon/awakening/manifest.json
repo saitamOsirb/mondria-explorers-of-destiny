@@ -1494,8 +1494,8 @@
       "sha256": "abf36e43932a066ac1935b6035d565383ae9ea0e554b4ebabd843e093237bfd0"
     },
     "index.html": {
-      "bytes": 49650,
-      "sha256": "af3f061a1ef1098f75e2ad75162212305ebb802fe4e0aa7e46be90eb646f6ac7"
+      "bytes": 50125,
+      "sha256": "659c044b01861ff1021686d2c39d62541de6d54a769a4a2ce3ecbdd01db4f3d8"
     },
     "model.mjs": {
       "bytes": 9937,
@@ -1522,8 +1522,8 @@
       "sha256": "3ce08b267d0a3ec1600f25a992c8d1d1561538314fcd218a2aef5fd91f0a25ba"
     },
     "tiny-woods.html": {
-      "bytes": 67982,
-      "sha256": "ac92b1ccbda388203f2c9c7a466eb9a95cbae73be289fbb97c2f151c7b83c9bb"
+      "bytes": 68410,
+      "sha256": "44ca3aa7022114eb31c5715ee26483432390d233a0bf5807886d9ce65d7e0ea7"
     },
     "tiny-woods-presentation.mjs": {
       "bytes": 13152,
@@ -1918,8 +1918,8 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 15977,
-      "sha256": "ff4019d09a17a8d9094355f69cf10f15e0896d0533b2d1cc27c078fddae42455"
+      "bytes": 16069,
+      "sha256": "c949e8782c48f9b827f946d985e6c5d37fcba24d79b6b6c23021dce663c29739"
     },
     "vendor/xbr.mjs": {
       "bytes": 19172,
@@ -1952,6 +1952,10 @@
     "remaster-worker.mjs": {
       "bytes": 629,
       "sha256": "1cfd80e120c4df7043f65ad9270a657bd7f1112c92b5b80d8ce73e70972b5cb4"
+    },
+    "graphics-performance.mjs": {
+      "bytes": 3298,
+      "sha256": "eadfd1a19f3f647c3a73e1f83efb161cbe6bc17e3f35d5f04886ab1ce3ba4610"
     }
   }
 }

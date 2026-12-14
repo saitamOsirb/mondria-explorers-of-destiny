@@ -62,6 +62,9 @@
 import {portraitFrame} from "./pmd-portrait.mjs";
 import {createSceneRenderer} from "./scene-renderer.mjs";
 import {normalizeFilter, filterFrame, sceneScale, GRAPHICS_FILTERS, graphicsFilterLabel} from "./sprite-remaster.mjs";
+import {frameCacheUsage,frameWorkerDiagnostics} from "./sprite-remaster.mjs";
+import {createGraphicsMonitor} from "./graphics-performance.mjs";
+const graphicsMonitor=createGraphicsMonitor();
 import * as engine from "./tiny-woods-engine.mjs";
 const {dtefRuleIndex,dungeonWallProximity,dungeonNextWalkLeg,dungeonWalkPosition,DUNGEON_WALK_MS}=engine;
 import {rememberTerrain,fullscreenDungeonCamera,normalizeDungeonZoom,nextDungeonZoom,DEFAULT_DUNGEON_ZOOM,actorKey,stepInput,shadowAnchors,actorSpriteQuad,formatDungeonEvents,expeditionProgress,dungeonActionMessage,dungeonRequestError,nextCommandIndex,FOREST_BACKDROP_SIZE,FOREST_BACKDROP_COLOR,forestBackdropPixels,forestBackdropSource,canTalkToCaterpie,tinyWoodsPrimaryAction} from "./tiny-woods-presentation.mjs";
@@ -627,6 +630,7 @@ function draw(now){
  const output=scale===1?quads:quads.map(q=>{const category=q.actor?"actor":q.remasterCategory;
   const art=category&&q.image?filterFrame(q,scale,document,graphicsFilter,category):q;return {...art,x:q.x*scale,y:q.y*scale,w:q.w*scale,h:q.h*scale};});
  renderer.draw(cam.pixelWidth*scale,cam.pixelHeight*scale,output);
+ graphicsMonitor.tick(now,()=>{const memory=frameCacheUsage();return {renderer:renderer.name,filter:graphicsFilter,scale,textureBytes:renderer.textureBytes,actorBytes:memory.actor,worldBytes:memory.world,...frameWorkerDiagnostics()};});
  if(el("menu").open)el("backend").textContent=renderer.name+" · "+renderer.frames+" frames";
  requestAnimationFrame(draw);
 }

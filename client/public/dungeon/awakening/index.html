@@ -135,6 +135,9 @@ kbd{font:700 14px system-ui;padding:5px 8px;min-width:28px;text-align:center;bac
 <script type="module">
 import {portraitFrame} from "./pmd-portrait.mjs";
 import {GRAPHICS_FILTERS,readGraphicsFilter,writeGraphicsFilter,graphicsFilterLabel,filterFrame,sceneScale,GRAPHICS_SETTINGS_KEY,createMapRemaster} from "./sprite-remaster.mjs";
+import {frameCacheUsage,frameWorkerDiagnostics} from "./sprite-remaster.mjs";
+import {createGraphicsMonitor} from "./graphics-performance.mjs";
+const graphicsMonitor=createGraphicsMonitor();
 import {awakeningFrame,supportsAwakeningTimeline,AWAKENING_CUES} from "../../dungeon-runtime/awakening-timeline.mjs";
 import {SPECIES,newIntroState,resumeIntroState,introView,advanceIntroState,createIntroHistory,gamepadLabels,gamepadActions,fitIntroViewport,fitIntroBackdrop} from "./model.mjs";
 const el=id=>document.getElementById(id),text=el("text"),status=el("status"),choices=el("choices"),portraits=el("portraits"),screen=el("screen");
@@ -779,6 +782,7 @@ function animate(now){
   const source=!native&&(waking?target===wakeMap:target===(root.dataset.display==="original"?el("background"):wideBackground))?(waking?wakeMap:lastReadyFrame):null;
   showBackgroundOverlay(target,source);
  }
+ graphicsMonitor.tick(now,()=>{const memory=frameCacheUsage();return {renderer:sceneRenderer?.name??"DOM",filter:graphicsFilter,textureBytes:sceneRenderer?.textureBytes,actorBytes:memory.actor,worldBytes:memory.world,mapBytes:backgroundRemaster.bytes,...frameWorkerDiagnostics()};});
  pollPad();requestAnimationFrame(animate);
 }
 reset();void startRenderer();requestAnimationFrame(animate);

@@ -1,3 +1,7 @@
+## 2026-12-14 — Monitor gráfico en tiempo real
+
+- Añadir monitor opcional F8 (o ?perf=1) en introducción y Tiny Woods: FPS estimados por intervalos rAF, media, p95/p99, fotogramas lentos, motor, filtro, escala cuando disponible, cachés RGBA y cola de sprites. Memoria GPU estimada, no VRAM medida. Historial acotado y reinicio al ocultar pestaña. Sin telemetría ni cambios de preferencias de partida.
+
 ## 2026-12-14 — Laboratorio gráfico interactivo
 
 - Separate Thunderwave defeat morning notice from visible wake animation and resume base music before returning control.
