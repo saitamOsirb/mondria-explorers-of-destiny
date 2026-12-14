@@ -1,5 +1,7 @@
 ## 2026-12-14 — Ciclo de vida de texturas remasterizadas
 
+- Use restored PMD actor atlases in playable refuge and validate frame geometry before rendering.
+
 - Liberar fuentes y subtexturas GPU inactivas con objetivo de 64 MiB y 180 fotogramas de retención; mantener los recursos activos. Reiniciar caché de fotogramas al cambiar de algoritmo, evitando agotamiento acumulado. No cancelar un mapa en curso por consultar una superficie que no admite escalado. Pruebas de navegador y compatibilidad Pixi pendientes; HQx/xBRZ no incorporados.
 
 ## 2026-12-14 — IQ, gomitas y efectos de combate

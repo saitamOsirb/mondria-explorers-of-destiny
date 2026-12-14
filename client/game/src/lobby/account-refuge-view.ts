@@ -2,15 +2,16 @@ import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter, dr
 import {loadAccountBasePackage,mailboxPages} from "./account-base-pages.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import {fitAccountGroundCamera} from "./account-ground-story.js";
+import {storyAtlasRow} from "./account-story-directions.mjs";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import {createAccountStoryAudio,ACCOUNT_STORY_AUDIO} from "./account-story-audio.js";
 import {ensureExplorersDialogStyle} from "./explorers-dialog-ui.js";
 import {REFUGE_SPAWN,REFUGE_PARTNER,refugeStep,refugeAction,isEmptyMailboxFront,type RefugePoint,type RefugePlace,type RefugeAction} from "./account-refuge-model.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 
-type Meta={width:number;height:number;sheetWidth:number;sheetHeight:number;durations:number[]};
-type ActorArt={idle:HTMLImageElement;meta:Meta;walk?:HTMLImageElement;walkMeta?:Meta};
-type Quiz={wakeSprites:Record<string,Meta>;walkSprites?:Record<string,Meta>};
+type Meta={width:number;height:number;sheetWidth:number;sheetHeight:number;durations:number[];directionDurations?:number[][];anchorX?:number;anchorY?:number};
+type ActorArt={idle:HTMLImageElement;meta:Meta;walk:HTMLImageElement;walkMeta:Meta;order:"pmd"|"gba"};
+type Quiz={wakeSprites:Record<string,Meta>;walkSprites?:Record<string,Meta>;storyActorSprites?:Record<string,{idle:Meta;walk:Meta;source?:string;directionOrder?:"pmd"|"gba"}>;storyActorSources?:Record<string,{source?:string}>};
 const ROOT="/dungeon/awakening/";
 export interface AccountRefugeView {dispose():void}
 export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,language:string,options:{musicVolume:number;effectsVolume:number;onBack:()=>void;onName:(name:string)=>boolean;onExpeditions:()=>void;onTown:()=>void;onClaimStorage?:()=>boolean;missionCleared?:boolean;firstMailbox?:()=>void;firstDeparture?:boolean;retryWake?:boolean;emptyMailbox?:(front:boolean)=>void;emptyMailboxReminder?:()=>void}):AccountRefugeView{
@@ -209,12 +210,25 @@ export function mountAccountRefuge(host:HTMLElement,save:AccountCampaignSave,lan
    const scale=prepareRemasteredCanvas(ctx,cam.width,cam.height,currentGraphicsFilter());
    Object.assign(canvas.style,{width:cam.cssWidth+"px",height:cam.cssHeight+"px",left:cam.cssLeft+"px",top:cam.cssTop+"px"});
    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cam.width,cam.height);drawRemasteredMap(ctx,map,cam.left,cam.top,cam.width,cam.height,0,0,cam.width,cam.height);
-   const draw=(a:ActorArt,pos:RefugePoint,row:number,walking:boolean)=>{const useWalk=walking&&a.walk&&a.walkMeta,meta=useWalk?a.walkMeta!:a.meta,img=useWalk?a.walk!:a.idle;const frame=dungeonAnimationFrameIndex(meta.durations,walking?Math.max(0,now-walkStartedAt):now);drawRemasteredActor(ctx,scale,img,frame*meta.width,(meta.sheetHeight/meta.height===8?row:0)*meta.height,meta.width,meta.height,Math.round(pos.x-cam.left-meta.width/2),Math.round(pos.y-cam.top-meta.height/2),meta.width,meta.height);};
+   const draw=(a:ActorArt,pos:RefugePoint,row:number,walking:boolean)=>{const meta=walking?a.walkMeta:a.meta,img=walking?a.walk:a.idle;const atlasRow=storyAtlasRow((8-row)%8,a.order,meta.sheetHeight/meta.height);const frame=dungeonAnimationFrameIndex(meta.directionDurations?.[atlasRow]??meta.durations,walking?Math.max(0,now-walkStartedAt):now);drawRemasteredActor(ctx,scale,img,frame*meta.width,atlasRow*meta.height,meta.width,meta.height,Math.round(pos.x-cam.left-(meta.anchorX??meta.width/2)),Math.round(pos.y-cam.top-(meta.anchorY??meta.height/2)),meta.width,meta.height);};
    const actors=[{a:hero,pos:p,row:direction,walk:progress<1},...(place==="outside"&&!options.emptyMailbox?[{a:partner,pos:partnerPosition,row:options.firstMailbox?4:6,walk:false}]:[])];actors.sort((a,b)=>a.pos.y-b.pos.y);for(const a of actors)draw(a.a,a.pos,a.row,a.walk);
   }
   raf=win.requestAnimationFrame(paint);
  }
- async function loadActor(q:Quiz,id:number):Promise<ActorArt>{const meta=q.wakeSprites[id];if(!meta?.width||!meta.height||!meta.durations?.length)throw Error("Missing sprite "+id);const idle=await cached(ROOT+"awakening-sprite/"+id+".webp");const art:ActorArt={idle,meta};const walkMeta=q.walkSprites?.[id];if(walkMeta)try{art.walk=await cached(ROOT+"tiny-woods-walk/"+id+".webp");art.walkMeta=walkMeta;}catch{/* Idle fallback */}return art;}
+ async function loadActor(q:Quiz,id:number):Promise<ActorArt>{
+  // The playable refuge must use the same restored PMD sheets as cinematics.
+  const story=q.storyActorSprites?.[id];
+  const meta=story?.idle??q.wakeSprites[id],walkMeta=story?.walk??q.walkSprites?.[id];
+  const order=story?.directionOrder??((story?.source??q.storyActorSources?.[id]?.source)==="local-gba"?"gba":"pmd");
+  const load=async(m:Meta|undefined,path:string)=>{
+   if(!m||!Number.isInteger(m.width)||!Number.isInteger(m.height)||m.width<1||m.height<1||!Array.isArray(m.durations)||!m.durations.length||!m.durations.every(d=>Number.isFinite(d)&&d>0))throw Error("Missing or invalid actor metadata "+id+" "+path);
+   const image=await cached(ROOT+path+id+".webp");
+   if(image.naturalWidth!==m.sheetWidth||image.naturalHeight!==m.sheetHeight||m.sheetWidth!==m.width*m.durations.length||![1,8].includes(m.sheetHeight/m.height))throw Error("Invalid refuge sprite atlas "+id+" "+path);
+   return image;
+  };
+  const [idle,walk]=await Promise.all([load(meta,story?"story-actors/idle/":"awakening-sprite/"),load(walkMeta,story?"story-actors/walk/":"tiny-woods-walk/")]);
+  return {idle,walk,meta:meta!,walkMeta:walkMeta!,order};
+ }
  loading=true;refresh();
  void (async()=>{const q=await fetch(ROOT+"quiz.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("quiz.json");return r.json() as Promise<Quiz>;});const loaded=await Promise.all([cached(ROOT+"story-base/"+save.hero+"-"+place+".webp"),loadActor(q,save.hero),loadActor(q,save.partner)]);if(!active)return;[map,hero,partner]=loaded;if(!ctx||map.naturalWidth<240||map.naturalHeight<160)throw Error("invalid base canvas");ready=true;loading=false;refresh();section.focus({preventScroll:true});raf=win.requestAnimationFrame(paint);})().catch(e=>{if(active){loading=false;console.warn("[Explorers refuge]",e);show(t("Refugio no disponible","Base unavailable","Base indisponível"),t("No se pudieron cargar los recursos del refugio. Tu partida sigue guardada.","Could not load the base assets. Your game is still saved.","Não foi possível carregar os recursos da base. Sua partida continua salva."));}});
  return {dispose(){active=false;win.cancelAnimationFrame(raf);win.clearTimeout(restTimer);win.removeEventListener("keydown",key);win.removeEventListener("keyup",keyup);win.removeEventListener("blur",blur);audio.dispose();section.remove();}};
