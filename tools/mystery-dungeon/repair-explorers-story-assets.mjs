@@ -34,14 +34,14 @@ try{
   quiz.wakeSprites??={};quiz.walkSprites??={};quiz.storyActorSources??={};
   const installed=[];
   for(const id of new Set(actorIds)){
-   const native=readRedActorSheets(rom,id);
-   for(const [name,sheet] of [["awakening-sprite/"+id+".webp",native.idle],["tiny-woods-walk/"+id+".webp",native.walk]]){
+   const native=readRedActorSheets(rom,id,{nativeIdle:true});
+   for(const [name,sheet] of [["story-actors/idle/"+id+".webp",native.idle],["story-actors/walk/"+id+".webp",native.walk]]){
     const m=sheet.meta;
     if(m.sheetWidth!==sheet.png.readUInt32BE(16)||m.sheetHeight!==sheet.png.readUInt32BE(20)||m.sheetWidth!==m.width*m.durations.length||m.sheetHeight!==m.height*8)throw Error("Invalid native atlas "+name);
     await image(name,sheet.png);
    }
-   quiz.wakeSprites[id]=native.idle.meta;quiz.walkSprites[id]=native.walk.meta;
-   quiz.storyActorSources[id]={...quiz.storyActorSources[id],source:"local-gba",monsterIndex:native.monsterIndex,walk:"native",idle:"first-walk-pose"};
+   quiz.storyActorSprites??={};
+   quiz.storyActorSprites[id]={idle:native.idle.meta,walk:native.walk.meta,idleGroup:native.idleGroup,idleLoop:native.idleLoop,source:"local-gba",monsterIndex:native.monsterIndex};
    installed.push({id,idle:native.idle.meta,walk:native.walk.meta});
   }
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);

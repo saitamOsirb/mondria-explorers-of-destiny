@@ -1,5 +1,7 @@
 ## 2026-12-13 — Remasterización de actores en escenarios terrestres
 
+- Separate native cinematic actor atlases from dungeon combat assets, select stationary AX groups by native monster index, preserve anchors and direction timings, and refine Pelipper approach/departure and wake choreography.
+
 - Extender Original, Scale2x, Scale4x y Suave a los actores animados de ciudad, refugio y escenas de historia con el mismo filtro y presupuesto de caché por documento. Mantener cámara, posiciones, colisiones, fondos y efectos nativos. Cambios de preferencia sin recarga; fallback original si el módulo no carga. No incluye aún introducción independiente, retratos ni HQx/xBRZ. Compilación y validación visual pendientes.
 
 ## 2026-12-13 — Filtros gráficos de expedición

@@ -401,20 +401,29 @@ export function createRedStoryActorReader(rom){
   return {png:sheet.png,meta:{width:sheet.frameWidth,height:sheet.frameHeight,sheetWidth:sheet.frameWidth*sheet.frames,sheetHeight:sheet.frameHeight*8,durations:sheet.durations,directionDurations:actor.directions.map(d=>d.map(f=>f.ticks)),anchorX:16-actor.minX,anchorY:16-actor.minY,source:"local-gba",command,group}};
  };
 }
-export function readRedActorSheets(rom, nationalDex) {
+export function readRedActorSheets(rom, nationalDex, {nativeIdle=false}={}) {
   checkRom(rom);
   const files=findRedMonsterFiles(rom),data=findRedMonsterData(rom);
   const [pokemon]=selectMonsterRecords(rom,data,[nationalDex]);
   const palette=pointer(rom,files+496*8+4);
   const archive=pointer(rom,files+(pokemon.index-1)*8+4);
   const actor=decodeRedWalk(rom,archive,pokemon.poses,palette,pokemon.paletteId);
-  const convert=motion=>{
-    const sheet=encodeRedActorSheet(actor,motion);
+  const convert=(motion,source=actor,freeze=false)=>{
+    const sheet=encodeRedActorSheet(source,freeze?"Idle":motion);
     return {png:sheet.png,meta:{width:sheet.frameWidth,height:sheet.frameHeight,
       sheetWidth:sheet.frameWidth*sheet.frames,sheetHeight:sheet.frameHeight*sheet.directions,
-      durations:sheet.durations,hasShadow:false}};
+      durations:sheet.durations,hasShadow:false,...(nativeIdle?{anchorX:16-source.minX,anchorY:16-source.minY,directionDurations:freeze?Array.from({length:8},()=>[60]):source.directions.map(d=>d.map(f=>f.ticks))}:{})}};
   };
-  return {species:nationalDex,monsterIndex:pokemon.index,idle:convert("Idle"),walk:convert("Walk")};
+  // GroundLives sub_80A9750 SELECT_ANIMATION(2), normal stationary actor.
+  // These are monster indices, not national dex numbers. For this story
+  // roster only: Butterfree/Magnemite/Pelipper and Skitty use group 7
+  // if present in the explicit native table; ordinary starters use 0.
+  const loop7=new Set([12,15,22,41,42,49,72,73,74,81,82,91,92,93,109,110,116,117,118,119,130,133,137,142,144,145,146,150,151,165,166,169,170,171,187,188,189,190,191,193,198,230,232,236,248,251,255,258,271,275,276,292,294,303,304,309,316,317,332,343,344,345,346,355,358,362,363,364,365,368,369,374,376,377,378,379,381,383,386,390,395,396,397,398,402,403,406,408,409,410,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,412,413,414,415,416,417,418,419]);
+  const still7=new Set([50,51,53,58,59,98,99,134,135,161,162,164,252,277,286,287,323,326,338,339,354,359,360,391,401]);
+  if(nativeIdle&&pokemon.index===65)throw Error("State-dependent native idle for monster index 65 requires script state");
+  const group=loop7.has(pokemon.index)||still7.has(pokemon.index)?7:0;
+  const idleSource=nativeIdle&&group===7?decodeRedWalk(rom,archive,pokemon.poses,palette,pokemon.paletteId,7):actor;
+  return {species:nationalDex,monsterIndex:pokemon.index,idleGroup:nativeIdle?group:0,idleLoop:nativeIdle&&loop7.has(pokemon.index),idle:convert(nativeIdle&&loop7.has(pokemon.index)?"Story":"Idle",idleSource,!nativeIdle||!loop7.has(pokemon.index)),walk:convert("Walk")};
 }
 
 export async function extractRedActors(rom,options={}) {
