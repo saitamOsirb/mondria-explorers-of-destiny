@@ -85,8 +85,17 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
  @media(prefers-reduced-motion:reduce){[data-account-rescue-story] .story-surface{transition:none}}
  [data-account-rescue-story][data-page-mode="dark"] .story-surface{visibility:hidden}
  [data-account-rescue-story][data-page-mode="dark"]{background:#05070b!important}
- [data-account-rescue-story][data-page-mode="dark"] .story-dialog{bottom:50%;transform:translate(-50%,50%);background:none;border:0;border-image:none;box-shadow:none;color:#fff4d4;text-shadow:1px 2px #171717}
- [data-account-rescue-story][data-page-mode="dark"] .story-line{text-align:center}
+ [data-account-rescue-story][data-page-mode="dark"] .story-dialog{position:absolute;inset:0;width:100%;max-width:none;height:100%;transform:none;display:grid;place-items:center;padding:0;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;color:#fff4d4;text-shadow:1px 2px #171717}
+ [data-account-rescue-story][data-page-mode="dark"] .story-dialog::before,[data-account-rescue-story][data-page-mode="dark"] .story-dialog::after{display:none}
+ [data-account-rescue-story][data-page-mode="dark"] .story-line{width:min(780px,88vw);min-height:0;text-align:center;font-size:clamp(16px,2.2vw,24px);line-height:1.65;letter-spacing:.04em}
+ [data-account-rescue-story][data-page-mode="dark"] .story-line .rpg-portrait-frame{display:none}
+ [data-account-rescue-story][data-page-mode="dark"] .story-controls{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(540px,90vw);justify-content:center;gap:12px;color:#d4c6a3}
+ [data-account-rescue-story][data-page-mode="dark"] .story-controls>span:first-child{display:none}
+ [data-account-rescue-story][data-page-mode="dark"] .story-back{color:#c9bea5}
+ [data-account-rescue-story][data-page-mode="dark"] .story-controls .rpg-hint{color:#e4d5b7}
+ [data-account-rescue-story][data-page-mode="dark"] .story-dialog>.rpg-hint:not([hidden]){position:absolute;top:60%;left:50%;transform:translateX(-50%);width:min(640px,85vw);color:#e4d5b7;text-align:center}
+ [data-account-rescue-story][data-page-mode="dark"] .story-line[hidden]{display:none}
+
  [data-account-rescue-story][data-page-mode="dark"] .rpg-title{display:none}
  [data-account-rescue-story] .story-surface canvas{position:absolute;display:block;max-width:none;max-height:none;image-rendering:pixelated}
  [data-account-rescue-story] .story-dialog{position:absolute;z-index:2;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(740px,92%);box-sizing:border-box}

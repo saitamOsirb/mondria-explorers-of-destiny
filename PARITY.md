@@ -253,3 +253,7 @@ El propietario confirmó en Windows las suites unitarias del corte 3, compilaci�
 ## Correcciones de campaña y presentación
 
 Integrado: acceso al tablón desde primera salida, reintento de música Opus con gesto, supresión provisional de trampas sintéticas en las tres primeras mazmorras (incluidas expediciones existentes al procesar turnos), diagnóstico de sprites y ampliación del reparador local al roster real y legacy. Tablas nativas de trampas y recursos privados pendientes de validar; no se afirma paridad audiovisual ni ejecución de pruebas.
+
+## Presentación de transiciones oscuras
+
+Adaptación visual web: narración centrada, controles inferiores legibles y contador oculto en páginas oscuras. Se preservan texto, audio, temporización y checkpoints existentes; contraste visual con ROM y navegador pendiente.

@@ -1,5 +1,7 @@
 ## 2026-12-13 — Zonas de recreo y ciclo de reclutamiento GBA
 
+- Redesign dark cinematic narration as centered full-screen text with readable bottom controls, without the ordinary dialogue frame or scene counter.
+
 - Restore title Opus playback on user gestures, expose the rescue board at the first departure, suppress synthetic traps in the first three dungeons, and expand sprite repair and encounter diagnostics.
 
 - Recuperadas las 57 zonas originales, 413 plazas y 98 restricciones de mazmorra en Go; propiedad, precios y reglas de compra con protección contra doble cargo.
