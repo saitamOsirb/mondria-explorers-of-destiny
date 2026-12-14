@@ -1,3 +1,10 @@
+## 2026-12-14 — IQ, gomitas y efectos de combate
+
+- IQ individual, 23 habilidades con incompatibilidades originales, 17 gomitas con afinidad dual y menú integrado; aparición parcial de gomitas en Monte Acero. CI 49202928081 completa aprobada.
+- Esquiva rápida, Insomne y Autocuración conectadas a movimientos entrantes; Ahorra energía reduce el reloj de hambre del líder con carry persistente. Se mantienen Solo movimientos y Viajero dedicado para el compañero.
+- Aprendizaje y reemplazo usan IQ individual real. Efectos y objetos pendientes se distinguen de los integrados. Sin migración SQL ni reinicio de partidas.
+- CI de efectos y hambre aprobada; pruebas adicionales de movimientos entrantes pendientes de última ejecución. No se afirma paridad audiovisual/jugable completa.
+
 ## 2026-12-14 — Fondos de introducción y presupuesto de mapas
 
 - Normalize cinematic GBA directions to PMD atlas rows and correct Pelipper and reunion movement facing.
