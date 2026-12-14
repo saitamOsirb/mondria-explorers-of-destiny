@@ -1,3 +1,7 @@
+## 2026-12-14 — Remasterización asíncrona de sprites
+
+- Añadir cola de hasta 48 fotogramas pendientes y un Worker de sprites para HQx, xBR y Mondria Edge; reservar memoria antes de encolar, deduplicar solicitudes y descartar resultados de filtros anteriores. Mostrar original mientras se procesa. Retratos estáticos conservan ruta síncrona; escenarios de movimiento reducido reciben revisión de fotogramas. Pruebas reales de navegador pendientes; xBRZ sin integrar.
+
 ## 2026-12-14 — Web Worker para remasterización de mapas
 
 - Refine GS180 rescue reactions, departures and three sequential reward notices from original script.

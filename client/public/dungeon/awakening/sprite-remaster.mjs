@@ -93,10 +93,34 @@ export function preserveTileBorder(output,input,w,h,scale){
 // Cache isolated frames, never the entire atlas: adjacent animations cannot bleed.
 // Bounded lifetime budget also bounds the GPU renderer's texture references.
 let cache=new WeakMap();const usedBytes={actor:0,world:0};
-let activeFilter=null;
-export function resetFrameCache(){cache=new WeakMap();usedBytes.actor=0;usedBytes.world=0;activeFilter=null;}
+let activeFilter=null,frameGeneration=0,frameRevision=0;
+export function remasteredFrameRevision(){return frameRevision;}
+export function resetFrameCache(){cache=new WeakMap();usedBytes.actor=0;usedBytes.world=0;activeFilter=null;frameGeneration++;frameQueue.length=0;}
 export function frameCacheUsage(){return {...usedBytes};}
 const LIMIT={actor:24*1024*1024,world:8*1024*1024};
+const frameQueue=[];let frameBusy=false,frameWorker;
+const PENDING=Symbol("pending");
+function queueFrame(job){
+ if(frameQueue.length>=48)return false;
+ frameQueue.push(job);if(!frameBusy){frameBusy=true;setTimeout(drainFrames,0);}return true;
+}
+async function drainFrames(){
+ const job=frameQueue.shift();if(!job){frameBusy=false;return;}
+ try{
+  if(job.generation!==frameGeneration)return;
+  const {pixels,w,h,scale,filter,category,doc,frames,key,bucket,bytes}=job;
+  let output;
+  try{frameWorker??=createPixelWorker();output=await frameWorker.run(pixels,w,h,scale,filter,category);}
+  catch{if(job.generation!==frameGeneration)return;output=scalePixels(pixels,w,h,scale,filter,category);}
+  if(job.generation!==frameGeneration)return;
+  const canvas=doc.createElement("canvas");canvas.width=w*scale;canvas.height=h*scale;
+  const ctx=canvas.getContext("2d");if(!ctx)throw Error("No canvas");
+  const data=ctx.createImageData(canvas.width,canvas.height);data.data.set(new Uint8ClampedArray(output.buffer));ctx.putImageData(data,0,0);
+  frames.set(key,canvas);frameRevision++;
+ }catch{if(job.generation===frameGeneration){job.frames.set(job.key,null);usedBytes[job.bucket]-=job.bytes;}}
+ finally{setTimeout(drainFrames,0);}
+}
+
 export function scalePixels(pixels,sw,sh,scale,filter,category="actor"){
  const method=filter.startsWith("hq")?"hq":filter.startsWith("xbr")?"xbr":filter==="edge2x"||filter==="edge3x"?"edge":"scale";
  let output=method==="hq"?hqxPixels(pixels,sw,sh,scale):method==="xbr"?xbrScale(pixels,sw,sh,scale):method==="edge"&&scale!==4?edgeScale(pixels,sw,sh,scale):scale===3?scale3x(pixels,sw,sh):scale2x(pixels,sw,sh);
@@ -115,6 +139,7 @@ export function filterFrame(q,scale,doc,filter="original",category="actor"){
  const method=filter.startsWith("hq")?"hq":filter.startsWith("xbr")?"xbr":filter==="edge2x"||filter==="edge3x"?"edge":"scale";
  const key=[sx,sy,sw,sh,scale,method,category].join(":");
  let result=transient?undefined:frames.get(key);
+ if(result===PENDING)return q;
  if(result===undefined){
   const bytes=sw*sh*scale*scale*4;
   if(!transient&&usedBytes[bucket]+bytes>LIMIT[bucket])return q;
@@ -126,6 +151,12 @@ export function filterFrame(q,scale,doc,filter="original",category="actor"){
    const pixels=new Uint32Array(rgba.buffer,rgba.byteOffset,sw*sh);
    // Normalize invisible RGB to avoid false edges caused by hidden atlas colours.
    for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]===0)pixels[i/4]=0;
+   if(!transient&&category!=="portrait"&&typeof globalThis.Worker==="function"&&(method==="hq"||method==="xbr"||method==="edge")){
+    if(queueFrame({pixels,w:sw,h:sh,scale,filter,category,doc,frames,key,bucket,bytes,generation:frameGeneration})){
+     frames.set(key,PENDING);usedBytes[bucket]+=bytes;
+    }
+    return q;
+   }
    const output=scalePixels(pixels,sw,sh,scale,filter,category);
    result=doc.createElement("canvas");result.width=sw*scale;result.height=sh*scale;
    const dst=result.getContext("2d");if(!dst)return q;

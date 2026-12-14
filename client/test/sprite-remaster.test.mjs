@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scale2x,scale3x,edgeScale,preserveTileBorder,mapBlocks,resetFrameCache,frameCacheUsage,xbrScale,hqxPixels,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
+import {scale2x,scale3x,edgeScale,preserveTileBorder,mapBlocks,resetFrameCache,frameCacheUsage,createPixelWorker,xbrScale,hqxPixels,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
 test("original default and bounded render resolution",()=>{
  assert.equal(normalizeFilter(undefined),"original");assert.equal(normalizeFilter("unknown"),"original");
  assert.equal(sceneScale("scale4x",240,160),4);assert.equal(sceneScale("scale4x",800,600),2);assert.equal(sceneScale("scale2x",1500,1000),1);
@@ -77,4 +77,18 @@ test("HQx variants preserve flat colors and native alpha boundaries",()=>{
   for(let y=0;y<2*scale;y++)for(let x=0;x<2*scale;x++)assert.equal(out[y*2*scale+x],input[Math.floor(y/scale)*2+Math.floor(x/scale)]);
   assert.equal(sceneScale("hq"+scale+"x",240,160),scale);
  }
+});
+
+test("worker transport validates result and disallows concurrent jobs",async()=>{
+ class FakeWorker{
+  postMessage(m){this.message=m;}
+  terminate(){this.terminated=true;}
+  constructor(){FakeWorker.instance=this;}
+ }
+ const worker=createPixelWorker(FakeWorker);
+ const job=worker.run(Uint32Array.of(7),1,1,2,"scale2x","actor");
+ await assert.rejects(worker.run(Uint32Array.of(7),1,1,2,"scale2x","actor"));
+ const instance=FakeWorker.instance;
+ instance.onmessage({data:{id:instance.message.id,buffer:Uint32Array.of(7,7,7,7).buffer}});
+ assert.deepEqual([...await job],[7,7,7,7]);worker.dispose();assert.equal(instance.terminated,true);
 });

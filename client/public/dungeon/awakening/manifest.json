@@ -1506,8 +1506,8 @@
       "sha256": "fc8fa793a89e8bf494a5b2a37c9e9d28aecf7f2ea0969ffca97e7115dd4e1624"
     },
     "pmd-portrait.mjs": {
-      "bytes": 2887,
-      "sha256": "949cf46568cf9ed86bb560fd7d5a5e3cb7f94275c8c0792cb755d9cae1f1fc42"
+      "bytes": 2898,
+      "sha256": "b32df8fca86231d2d38c04ff4d3242e93ce417273c419639bf397ff3fc507094"
     },
     "pmd-portrait.css": {
       "bytes": 1448,
@@ -1918,8 +1918,8 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 14252,
-      "sha256": "9f08716b3c273a49d6cef10dd5d8eeb77b775a27b584ee74382c04467c6f9f19"
+      "bytes": 15977,
+      "sha256": "ff4019d09a17a8d9094355f69cf10f15e0896d0533b2d1cc27c078fddae42455"
     },
     "vendor/xbr.mjs": {
       "bytes": 19172,

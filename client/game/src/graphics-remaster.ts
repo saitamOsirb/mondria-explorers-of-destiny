@@ -3,7 +3,7 @@ type Frame={image:HTMLImageElement|HTMLCanvasElement;sx:number;sy:number;sw:numb
 type MapSource=HTMLImageElement|HTMLCanvasElement;
 type MapEntry={filter:ExplorersGraphicsFilter;scale:number;canvas:HTMLCanvasElement;ready:boolean};
 type MapProcessor={get:(source:MapSource,filter:ExplorersGraphicsFilter)=>MapEntry|undefined;clear:()=>void};
-type Runtime={createMapRemaster:(options:{doc:Document;onReady:()=>void})=>MapProcessor;sceneScale:(filter:string,w:number,h:number)=>number;filterFrame:(q:Frame,scale:number,doc:Document,filter?:string,category?:string)=>Frame};
+type Runtime={remasteredFrameRevision:()=>number;createMapRemaster:(options:{doc:Document;onReady:()=>void})=>MapProcessor;sceneScale:(filter:string,w:number,h:number)=>number;filterFrame:(q:Frame,scale:number,doc:Document,filter?:string,category?:string)=>Frame};
 let runtime:Runtime|undefined;
 let mapProcessor:MapProcessor|undefined;
 let mapRevision=0;
@@ -38,7 +38,7 @@ export function drawRemasteredActor(ctx:CanvasRenderingContext2D,scale:number,im
 }
 setGraphicsFilter(selected);
 
-export function remasteredMapRevision():number{return mapRevision;}
+export function remasteredMapRevision():number{return mapRevision+(runtime?.remasteredFrameRevision()??0);}
 export function remasteredMap(source:MapSource,filter=currentGraphicsFilter()):MapEntry|undefined{
  if(!runtime)return undefined;
  mapProcessor??=runtime.createMapRemaster({doc:source.ownerDocument,onReady:()=>{mapRevision++;}});
