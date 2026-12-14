@@ -64,7 +64,9 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  if(beat==="thunderwave-mailbox")return {map:"outside",cx:252,cy:292,actors:[point(hero,31,36,4,true)]};
  if(beat==="thunderwave-mail-warning")return {map:"outside",cx:252,cy:276,actors:[point(hero,33,34,6,true)]};
  if(beat==="thunderwave-mail-reminder")return {map:"outside",cx:276,cy:232,actors:[point(hero,34,28,0,true)]};
- if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[{...point(hero,30,29,0,false),sleepMs:take===40?1000:undefined,starterWake:take===40&&[1,4,7,25,52,54,66,104,133,152,155,158,252,255,258,300].includes(hero)}],holdMs:take===40?110*1000/60:0};
+ // GS12 g18 station displays the dark morning notice before loading entities.
+ if(beat==="resume"&&take===41)return {map:"inside",cx:240,cy:276,actors:[],holdMs:500};
+ if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[{...point(hero,30,29,0,false),sleepMs:take===40?1000:undefined,turns:take===40?[0,2,0,6,0]:undefined,turnDelayMs:110*1000/60,turnFrameMs:250,starterWake:take===40&&[1,4,7,25,52,54,66,104,133,152,155,158,252,255,258,300].includes(hero)}],holdMs:take===40?170*1000/60:0};
  // GS180 g1: reference placement and final link 0. Approach and cue timing
  // remain a projection; do not mark this as native script playback.
  if(beat==="thunderwave-arrival"||beat==="thunderwave-retry"){

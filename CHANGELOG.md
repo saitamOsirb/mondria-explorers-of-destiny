@@ -1,5 +1,7 @@
 ## 2026-12-14 — Laboratorio gráfico interactivo
 
+- Separate Thunderwave defeat morning notice from visible wake animation and resume base music before returning control.
+
 - Añadir comparador accesible desde Settings con los 13 filtros, muestra sintética y carga local de sprites hasta 256×256. Medición de siete muestras por filtro tras calentamiento, p50/p95 y memoria RGBA de salida; ejecución mediante Worker con fallback CPU, cancelación y textos ES/EN/PT-BR. No modifica preferencias ni mide FPS/VRAM reales.
 
 ## 2026-12-14 — Remasterización asíncrona de sprites
