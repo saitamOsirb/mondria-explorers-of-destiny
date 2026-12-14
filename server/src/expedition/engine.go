@@ -15,6 +15,7 @@ import (
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combatdata"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/layout"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/recruitment"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 )
 
@@ -310,6 +311,17 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 	event := result["event"].(object)
 	event["campaignReplay"] = replay
 	event["revisitStages"] = stages
+	// Current campaign ends before the original (5,1) unlock. Surface the
+	// native dungeon-specific rule without treating a clear as the story receipt.
+	if view,ok:=event["view"].(object);ok {
+		if nativeID,ok:=map[string]int{"tiny-woods":0,"thunderwave-cave":1,"mt-steel":2}[protocol.Str(updated,"dungeonId")];ok {
+			if rule,ok:=recruitment.Dungeon(nativeID);ok{
+				reason:="story-locked"
+				if !rule.RecruitingEnabled{reason="dungeon-disabled"}
+				view["recruitment"]=object{"enabled":false,"reason":reason,"entryMaxMembers":rule.EntryMaxMembers}
+			}
+		}
+	}
 	if replay {
 		revisit = nil
 		if updated["status"] == "active" {
