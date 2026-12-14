@@ -158,6 +158,15 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 	}
 	action := protocol.Str(cmd, "action")
 	ack := object{"kind": "town-ack"}
+	if action=="friend-area-shop"||action=="friend-area-buy"{
+		areaID:=0
+		if action=="friend-area-buy"{
+			n,ok:=cmd["areaId"].(float64)
+			if len(cmd)!=4||!ok||n<1||n>57||n!=float64(int(n)){return protocol.Failure("INVALID_COMMAND"),nil}
+			areaID=int(n)
+		}else if len(cmd)!=3{return protocol.Failure("INVALID_COMMAND"),nil}
+		return p.friendAreaShop(ctx,person,areaID)
+	}
 	candidate := &visitor{person: person, x: 64, y: 40, facing: "s"}
 	if action == "join" {
 		var partner int
