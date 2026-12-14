@@ -302,3 +302,7 @@ Extracción local B24P confirmada por el registro del propietario: 48/48 atlas, 
 ## Efectos de emociones GS180
 
 Se añade extractor B24P de efob001 (88 notice, 89 question, 92 sweat, 93 smile), validación de tabla y secuencias contra pret/pmd-red 69fd3c11, atlas WebP con offsets AX. GS180 g3 usa Smile en slots 4/5; consumidor conecta efecto 93 en páginas correspondientes, sin salto inventado. La paleta base del recurso se usa provisionalmente para 93 (override 11 no validado), anclaje relativo al actor y duración por página pendientes de contraste. Efectos 88/89/92 extraíbles pero aún no conectados a escenas. No se ha ejecutado extracción ni compilación de este bloque.
+
+## Señales cinematográficas y reacciones
+
+GS180 g1/g2: integrado planificador determinista de alert/await por actor, aproximación coordinada, giros Magnemite, espera de salida y retraso del compañero. Orden derivado de ground_data_d02p01_station.h ce5a84a; tiempos de movimiento y giro son proyecciones, no observaciones ROM. GS9 g18: NOTICE/SWEAT/QUESTION del compañero corroborados en ground_data_b01p01a_station.h; asociación por índice de página provisional, pendiente de validación por variante. Registro local anterior confirma extracción 4/4 de efectos, pero paleta 93 sigue sin verificar. No se ejecutó compilación ni comparación visual de este commit; no modifica guardados.

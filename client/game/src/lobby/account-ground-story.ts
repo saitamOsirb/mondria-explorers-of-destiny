@@ -1,8 +1,9 @@
+import {thunderwaveApproach,thunderwaveDeparture} from "./account-story-cues.js";
 import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean;effect?:number};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean;effect?:number;effectDelayMs?:number;turnDelayMs?:number;turnFrameMs?:number};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -64,11 +65,15 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  // GS180 g1: reference placement and final link 0. Approach and cue timing
  // remain a projection; do not mark this as native script playback.
  if(beat==="thunderwave-arrival"||beat==="thunderwave-retry"){
-  const floating=(x:number,y:number,row:number)=>({...point(81,x,y,row,false),hover:true});
-  const retry=beat==="thunderwave-retry";
-  const actors=[point(hero,23,19,4,false),point(partner,27,19,4,false),floating(retry?21:23,16,0),floating(retry?29:27,16,0)];
-  if(take===1){actors[0]={...point(hero,24,10,4,true),fromX:184,fromY:156};actors[1]={...point(partner,24,10,4,true),fromX:216,fromY:156};}
-  return {map:"thunderwave-entry",cx:200,cy:148,actors};
+  const retry=beat==="thunderwave-retry",ms=(ticks:number)=>ticks*1000/60;
+  const floating=(x:number,y:number,row:number):Actor=>point(81,x,y,row,false);
+  const timeline=take===1?thunderwaveDeparture(retry):thunderwaveApproach(retry);
+  const ev=(actor:string,name:string)=>timeline.events.find(e=>e.actor===actor&&e.name===name)!;
+  const approach=(id:number,x:number,role:string):Actor=>{const e=ev(role,"approach");return {...point(id,x,18,4,false,19),delayMs:ms(e.start),durationMs:ms(e.end-e.start)};};
+  const rotate=(x:number,role:string,turns:number[]):Actor=>{const e=ev(role,"turn");return {...floating(x,16,4),turns,turnDelayMs:ms(e.start),turnFrameMs:ms(4)};};
+  const enter=(id:number,x:number,role:string):Actor=>{const e=ev(role,"enter");return {...point(id,24,10,4,true),fromX:x*8,fromY:148,delayMs:ms(e.start),durationMs:ms(e.end-e.start),turns:role==="hero"?[4,5,6,6,4]:[4,3,2,2,4],turnFrameMs:ms(12),exit:true};};
+  const clear=(x:number,role:string):Actor=>{const e=ev(role,"clear");return retry?{...floating(x,16,0),turns:role==="left"?[0,7,6,5]:[0,1,2,3],turnDelayMs:ms(e.start),turnFrameMs:ms(5)}:{...floating(x+(role==="left"?-2:2),16,0),fromX:x*8,delayMs:ms(e.start),durationMs:ms(e.end-e.start)};};
+  return {map:"thunderwave-entry",cx:200,cy:148,actors:take===1?[enter(hero,23,"hero"),enter(partner,27,"partner"),clear(retry?21:23,"left"),clear(retry?29:27,"right")]:[approach(hero,23,"hero"),approach(partner,27,"partner"),rotate(retry?21:23,"left",[4,5,6,7,0]),rotate(retry?29:27,"right",[4,3,2,1,0])],holdMs:ms(timeline.ticks)};
  }
  if(beat==="magnemite-return"){
   const floating=(x:number,y:number,row:number,halfX:boolean)=>({...point(81,x,y,row,halfX),hover:true});
@@ -97,6 +102,8 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  }
  // GS9 g18 initial positions, links 13/14, and Pelipper link 3.
  if(beat==="magnemite-briefing"){
+  if(take>=50&&take<=52)return {map:"outside",cx:276,cy:252,actors:[point(hero,34,28,0),{...point(partner,34,31,4),effect:take===50?92:88}],holdMs:take===50?800:400};
+  if(take===53)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),{...point(partner,31,36,2),effect:89}],holdMs:700};
   if(take===0)return {map:"outside",cx:276,cy:252,actors:[point(hero,34,28,0),point(partner,34,31,4)]};
   if(take===1)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4)]};
   return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,0),y:280,fromX:432}]};
@@ -198,7 +205,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     if(playback)for(const e of reunionSoundEvents(playback.timeline,playback.window.from,phase,playback.window.from===0))if(!emitted.has(e.index)){emitted.add(e.index);playback.cue(e.id);}
     const roles:ReunionRole[]=["hero","guide","butterfree","caterpie"];
     const positions=actors.map((entry,i)=>{
-     const position=playback?reunionPose(playback.timeline,roles[i]!,{...entry.actor,visible:true,walking:false},phase):{...accountActorPosition(entry.actor,entry.actor.durationMs?Math.max(0,elapsed-(entry.actor.delayMs??0))/entry.actor.durationMs:progress),row:entry.actor.turns?.[Math.min(entry.actor.turns.length-1,Math.max(0,Math.floor((elapsed-(entry.actor.delayMs??0))/67)))]??entry.actor.row};
+     const position=playback?reunionPose(playback.timeline,roles[i]!,{...entry.actor,visible:true,walking:false},phase):{...accountActorPosition(entry.actor,entry.actor.durationMs?Math.max(0,elapsed-(entry.actor.delayMs??0))/entry.actor.durationMs:progress),row:entry.actor.turns?.[Math.min(entry.actor.turns.length-1,Math.max(0,Math.floor((elapsed-(entry.actor.turnDelayMs??entry.actor.delayMs??0))/(entry.actor.turnFrameMs??67))))]??entry.actor.row};
      return {...entry,...position};
     }).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
     for(const entry of positions){
@@ -214,7 +221,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
      ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
-     if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;if(meta.loop||elapsed<total){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:elapsed);ctx!.drawImage(image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
+     if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;const effectElapsed=elapsed-(entry.actor.effectDelayMs??0);if(effectElapsed>=0&&(meta.loop||effectElapsed<total)){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:effectElapsed);ctx!.drawImage(image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
     }
     if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}
     if(!ready&&(playback?phase>=playback.window.to:elapsed>=hold)){ready=true;onStatus("ready");}

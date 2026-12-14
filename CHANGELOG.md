@@ -1,5 +1,7 @@
 ## 2026-12-13 — Regresión de progresión y auditoría Wigglytuff
 
+- Add bounded per-actor cinematic cue scheduler and apply GS180 approach/departure choreography; connect morning reaction atlases with explicit provisional page mapping.
+
 - Add owner-ROM extraction of efob001 cinematic emotions and optional native smile playback during Thunderwave rescue.
 
 - Play the native starter wake branch (38→39→idle) in the Thunderwave morning and defeat scenes; require validated local atlas files rather than silently rendering standing actors.
