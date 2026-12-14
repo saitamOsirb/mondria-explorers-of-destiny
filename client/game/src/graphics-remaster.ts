@@ -18,7 +18,7 @@ function ensureRuntime():void{
 }
 export function setGraphicsFilter(filter:ExplorersGraphicsFilter):void{
  if(selected!==filter){revision++;mapProcessor?.clear();}
- selected=filter;if(typeof document!=="undefined")document.dispatchEvent(new CustomEvent("mondria:graphics-filter",{detail:filter}));if(filter==="scale2x"||filter==="scale3x"||filter==="scale4x"||filter==="edge2x"||filter==="edge3x"||filter==="xbr2x"||filter==="xbr3x"||filter==="xbr4x")ensureRuntime();
+ selected=filter;if(typeof document!=="undefined")document.dispatchEvent(new CustomEvent("mondria:graphics-filter",{detail:filter}));if(filter==="scale2x"||filter==="scale3x"||filter==="scale4x"||filter==="edge2x"||filter==="edge3x"||filter==="xbr2x"||filter==="xbr3x"||filter==="xbr4x"||filter==="hq2x"||filter==="hq3x"||filter==="hq4x")ensureRuntime();
 }
 export function currentGraphicsFilter():ExplorersGraphicsFilter{return selected;}
 export function remasterScale(filter:ExplorersGraphicsFilter,w:number,h:number):number{return runtime?.sceneScale(filter,w,h)??1;}

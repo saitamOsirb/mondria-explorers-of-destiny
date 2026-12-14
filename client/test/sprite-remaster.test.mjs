@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scale2x,scale3x,edgeScale,preserveTileBorder,mapBlocks,resetFrameCache,frameCacheUsage,xbrScale,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
+import {scale2x,scale3x,edgeScale,preserveTileBorder,mapBlocks,resetFrameCache,frameCacheUsage,xbrScale,hqxPixels,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
 test("original default and bounded render resolution",()=>{
  assert.equal(normalizeFilter(undefined),"original");assert.equal(normalizeFilter("unknown"),"original");
  assert.equal(sceneScale("scale4x",240,160),4);assert.equal(sceneScale("scale4x",800,600),2);assert.equal(sceneScale("scale2x",1500,1000),1);
@@ -66,5 +66,15 @@ test("upstream xBR variants preserve flat colors and transparent inputs",()=>{
   assert.deepEqual([...xbrScale(Uint32Array.of(color),1,1,scale)],Array(scale*scale).fill(color));
   assert.deepEqual([...xbrScale(new Uint32Array(4),2,2,scale)],Array(4*scale*scale).fill(0));
   assert.equal(sceneScale("xbr"+scale+"x",240,160),scale);
+ }
+});
+
+test("HQx variants preserve flat colors and native alpha boundaries",()=>{
+ for(const scale of [2,3,4]){
+  const color=0xffaabbcc;
+  assert.deepEqual([...hqxPixels(Uint32Array.of(color),1,1,scale)],Array(scale*scale).fill(color));
+  const input=Uint32Array.of(0,color,0x80102030,0xff112233),out=hqxPixels(input,2,2,scale);
+  for(let y=0;y<2*scale;y++)for(let x=0;x<2*scale;x++)assert.equal(out[y*2*scale+x],input[Math.floor(y/scale)*2+Math.floor(x/scale)]);
+  assert.equal(sceneScale("hq"+scale+"x",240,160),scale);
  }
 });

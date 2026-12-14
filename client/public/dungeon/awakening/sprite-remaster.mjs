@@ -1,9 +1,10 @@
+import {hqxPixels} from "./vendor/hqx.mjs";
 import {xbr2x,xbr3x,xbr4x} from "./vendor/xbr.mjs";
 // Presentation-only pixel filters. Source sheets and logical coordinates remain unchanged.
-export const GRAPHICS_FILTERS=Object.freeze(["original","scale2x","scale3x","scale4x","edge2x","edge3x","xbr2x","xbr3x","xbr4x","smooth"]);
+export const GRAPHICS_FILTERS=Object.freeze(["original","scale2x","scale3x","scale4x","edge2x","edge3x","xbr2x","xbr3x","xbr4x","hq2x","hq3x","hq4x","smooth"]);
 export function normalizeFilter(value){return GRAPHICS_FILTERS.includes(value)?value:"original";}
 export function sceneScale(filter,w,h){
- const requested=(filter==="scale4x"||filter==="xbr4x")?4:(filter==="scale3x"||filter==="edge3x"||filter==="xbr3x")?3:(filter==="scale2x"||filter==="edge2x"||filter==="xbr2x")?2:1;
+ const requested=(filter==="scale4x"||filter==="xbr4x"||filter==="hq4x")?4:(filter==="scale3x"||filter==="edge3x"||filter==="xbr3x"||filter==="hq3x")?3:(filter==="scale2x"||filter==="edge2x"||filter==="xbr2x"||filter==="hq2x")?2:1;
  for(const s of requested===4?[4,2]:requested===3?[3,2]:requested===2?[2]:[])if(w*s<=2048&&h*s<=2048&&w*h*s*s<=4194304)return s;
  return 1;
 }
@@ -104,7 +105,7 @@ export function filterFrame(q,scale,doc,filter="original",category="actor"){
  if(!transient&&activeFilter!==filter){resetFrameCache();activeFilter=filter;}
  let frames=cache.get(image);if(!frames){frames=new Map();if(!transient)cache.set(image,frames);}
  const bucket=category==="terrain"||category==="world"||transient?"world":"actor";
- const method=filter.startsWith("xbr")?"xbr":filter==="edge2x"||filter==="edge3x"?"edge":"scale";
+ const method=filter.startsWith("hq")?"hq":filter.startsWith("xbr")?"xbr":filter==="edge2x"||filter==="edge3x"?"edge":"scale";
  const key=[sx,sy,sw,sh,scale,method,category].join(":");
  let result=transient?undefined:frames.get(key);
  if(result===undefined){
@@ -118,8 +119,8 @@ export function filterFrame(q,scale,doc,filter="original",category="actor"){
    const pixels=new Uint32Array(rgba.buffer,rgba.byteOffset,sw*sh);
    // Normalize invisible RGB to avoid false edges caused by hidden atlas colours.
    for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]===0)pixels[i/4]=0;
-   let output=method==="xbr"?xbrScale(pixels,sw,sh,scale):method==="edge"&&scale!==4?edgeScale(pixels,sw,sh,scale):scale===3?scale3x(pixels,sw,sh):scale2x(pixels,sw,sh);
-   if(scale===4&&method!=="xbr")output=scale2x(output,sw*2,sh*2);
+   let output=method==="hq"?hqxPixels(pixels,sw,sh,scale):method==="xbr"?xbrScale(pixels,sw,sh,scale):method==="edge"&&scale!==4?edgeScale(pixels,sw,sh,scale):scale===3?scale3x(pixels,sw,sh):scale2x(pixels,sw,sh);
+   if(scale===4&&method!=="xbr"&&method!=="hq")output=scale2x(output,sw*2,sh*2);
    if(category==="terrain")preserveTileBorder(output,pixels,sw,sh,scale);
    result=doc.createElement("canvas");result.width=sw*scale;result.height=sh*scale;
    const dst=result.getContext("2d");if(!dst)return q;
@@ -140,7 +141,7 @@ export function writeGraphicsFilter(filter,storage){
  try{const store=storage??localStorage;const saved=JSON.parse(store.getItem(GRAPHICS_SETTINGS_KEY)||"{}");store.setItem(GRAPHICS_SETTINGS_KEY,JSON.stringify({...saved,graphicsFilter:normalized}));}catch{}
  return normalized;
 }
-export function graphicsFilterLabel(filter){return {original:"Original",scale2x:"Scale2x",scale3x:"Scale3x",scale4x:"Scale4x",edge2x:"Mondria Edge 2x",edge3x:"Mondria Edge 3x",xbr2x:"xBR 2x",xbr3x:"xBR 3x",xbr4x:"xBR 4x",smooth:"Smooth"}[normalizeFilter(filter)];}
+export function graphicsFilterLabel(filter){return {original:"Original",scale2x:"Scale2x",scale3x:"Scale3x",scale4x:"Scale4x",edge2x:"Mondria Edge 2x",edge3x:"Mondria Edge 3x",xbr2x:"xBR 2x",xbr3x:"xBR 3x",xbr4x:"xBR 4x",hq2x:"HQ2x",hq3x:"HQ3x",hq4x:"HQ4x",smooth:"Smooth"}[normalizeFilter(filter)];}
 
 export function mapBlocks(w,h,block=64,pad=2){
  if(![w,h,block,pad].every(Number.isInteger)||w<1||h<1||block<1||pad<0)throw RangeError("Invalid map dimensions");
@@ -194,3 +195,5 @@ export function xbrScale(input,w,h,scale){
  if(![2,3,4].includes(scale)||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||input.length!==w*h)throw RangeError("Invalid xBR buffer");
  return ({2:xbr2x,3:xbr3x,4:xbr4x})[scale](input,w,h,{blendColors:true,scaleAlpha:false});
 }
+
+export {hqxPixels};

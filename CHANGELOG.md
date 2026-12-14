@@ -1,3 +1,7 @@
+## 2026-12-14 — HQ2x, HQ3x y HQ4x
+
+- Integrar tablas originales HQx del port gamestdio/hqx, revisión 2e568e3, bajo LGPL-2.1-o-posterior. Adaptación a buffers RGBA, protección de alfa, selectores y presupuesto compartido. Módulo reemplazable y código fuente con atribución. xBRZ pendiente; compilación y pruebas visuales pendientes.
+
 ## 2026-12-14 — Filtros xBR originales
 
 - Repair PMD atlases across awakening, refuge and dungeon, including first-three-dungeon encounter roster and combat motion metadata.

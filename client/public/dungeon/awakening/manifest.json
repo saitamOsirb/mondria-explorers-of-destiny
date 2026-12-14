@@ -1918,8 +1918,8 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 11221,
-      "sha256": "062df389fcc6c71f84929017acc5ffbdf68b0393cd0e50e979a60f415a950d18"
+      "bytes": 11482,
+      "sha256": "4c4df2376f9b37fb6a93415fe66e41b5a09440ff3eb7208312697ffc5914f3b2"
     },
     "vendor/xbr.mjs": {
       "bytes": 19172,
@@ -1932,6 +1932,22 @@
     "vendor/README.md": {
       "bytes": 315,
       "sha256": "08be1d283cfc76abddf7bb1eed9a294ed273e06a5698ba1d0e231fd9503d3d43"
+    },
+    "vendor/hqx.mjs": {
+      "bytes": 450053,
+      "sha256": "60944e2960a0edcd9438014c20ac2e9cfc0a94d79561e8e905ce6798c617f0a2"
+    },
+    "vendor/hqx-NOTICE.txt": {
+      "bytes": 990,
+      "sha256": "91ed8ed2e25a5fd1a233f7fd6f3fe9b324bfc7b199c6a40bac3890d4726b31da"
+    },
+    "vendor/hqx-README.md": {
+      "bytes": 586,
+      "sha256": "71fbfdf9c933f609213c355a20283f560e7af617ab1c7d46fd95f3647a0b0aa2"
+    },
+    "vendor/hqx-LICENSE.txt": {
+      "bytes": 26001,
+      "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2"
     }
   }
 }
