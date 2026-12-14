@@ -1,5 +1,7 @@
 ## 2026-12-14 — Resolución de combate nativa
 
+- Move Go module and checksum into server, update launcher, CI and container build; keep runtime paths compatible.
+
 - Portar precisión, etapas, daño básico, reglas de carga, dirección, magnitud y recuperación del compañero a Go. Mantener contratos de estado existentes; pruebas añadidas y ejecución pendiente.
 
 ## 2026-12-14 — Migración Go de reglas de combate

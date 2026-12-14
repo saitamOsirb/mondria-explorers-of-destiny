@@ -8,10 +8,10 @@ RUN corepack pnpm@10 build
 
 FROM golang:1.27.5 AS backend
 WORKDIR /app
-COPY go.mod go.sum ./
+COPY server/go.mod server/go.sum ./
 RUN go mod download
-COPY server/src/ server/src/
-RUN CGO_ENABLED=0 go build -o /explorers ./server/src
+COPY server/src/ src/
+RUN CGO_ENABLED=0 go build -o /explorers ./src
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=backend /explorers /explorers

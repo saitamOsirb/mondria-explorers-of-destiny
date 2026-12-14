@@ -390,3 +390,7 @@ Nueve reglas adicionales del motor productivo pasan a Go: cálculo de velocidad 
 ## Migración Go — resolución de combate y recuperación
 
 Nueve funciones nativas adicionales consumidas por el reductor productivo: precisión con doble truncamiento Q8, límites de etapas (dos consumidores), daño básico, terreno de carga, impactos contra estados de carga, dirección, magnitud y recuperación/crecimiento de PS del compañero. Se conservan validaciones JS y campos JSON. Equivalencia estática con el motor previo, no certificación ROM. No se añaden movimientos, cambios de guardado ni desbloqueos. Pruebas Go añadidas, ejecución pendiente.
+
+## Organización del módulo Go
+
+El módulo pasa a server/go.mod y server/go.sum; los imports existentes se preservan mediante sufijo /server. npm start compila en server/bin y ejecuta desde raíz para conservar rutas relativas y .env existentes. CI y Docker ajustados. No cambia la jugabilidad, esquema o progreso. Compilación y CI pendientes.

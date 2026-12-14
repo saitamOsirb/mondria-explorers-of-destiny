@@ -1,4 +1,4 @@
-module github.com/saitamOsirb/mondria-explorers-of-destiny
+module github.com/saitamOsirb/mondria-explorers-of-destiny/server
 
 go 1.27.5
 

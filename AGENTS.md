@@ -33,3 +33,7 @@ Mantener los retratos distribuibles de PMDCollab/SpriteCollab en WebP lossless d
 ## Actualización Git autoritativa
 
 origin/main prevalece sobre modificaciones locales generadas. Usar npm run update:git para respaldar quiz/manifest/renderer locales, actualizar por fast-forward y reconciliar únicamente recursos locales compatibles; nunca aplicar un stash antiguo sobre código nuevo. No eliminar .env, ROM, recursos ignorados ni partidas. Conflictos de código ajenos a los tres archivos generados requieren revisión; no usar git clean ni reset --hard indiscriminado.
+
+## Módulo Go exclusivo del servidor
+
+El módulo y checksum viven en server/go.mod y server/go.sum. No agregar go.mod, go.sum, go.work ni binarios Go en la raíz. Desde la raíz usar `go -C server build ./src/...` y `go -C server test ./test/...`. npm start compila en server/bin y ejecuta desde la raíz para conservar rutas de configuración y recursos. No cambiar imports: el sufijo /server del módulo mantiene los paths existentes.

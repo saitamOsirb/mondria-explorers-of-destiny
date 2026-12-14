@@ -27,7 +27,7 @@ $pnpm = "$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd"
 & $pnpm --dir client dev --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa Go 1.27.5, Node 24 como referencia y pnpm 10: instala y compila con `pnpm --dir client install --frozen-lockfile` y `pnpm --dir client build`, configura el DSN y ejecuta `go run ./server/src` desde la raíz. Para recuperar partidas anteriores consulta la sección Platform opcional.
+Abre `http://127.0.0.1:5173/`. Para otros sistemas o configuración manual, usa Go 1.27.5, Node 24 como referencia y pnpm 10: instala y compila con `pnpm --dir client install --frozen-lockfile` y `pnpm --dir client build`, configura el DSN y ejecuta `go -C server build -o bin/explorers.exe ./src` y ejecuta `server/bin/explorers.exe` desde la raíz. Para recuperar partidas anteriores consulta la sección Platform opcional.
 
 ## Configuracion independiente de cliente y servidor
 
@@ -63,7 +63,7 @@ No existe un archivo .env ni una plantilla .env.example en la raiz del repositor
 
 ## Arquitectura del servidor Go
 
-El punto de entrada es `go run ./server/src` desde la raíz. El servidor está organizado por contexto bajo `server/src`, con paquetes Go reales:
+El punto de entrada es `go -C server build -o bin/explorers.exe ./src` y ejecuta `server/bin/explorers.exe` desde la raíz. El servidor está organizado por contexto bajo `server/src`, con paquetes Go reales:
 
 - `app`: arranque, composición, HTTP y transporte WebSocket.
 - `auth`: cuentas locales, Google, sesiones y validación de identidad de Platform.
@@ -76,13 +76,13 @@ El punto de entrada es `go run ./server/src` desde la raíz. El servidor está o
 - `config`: lectura de configuración del servidor.
 - `protocol`: mensajes y validaciones compartidas.
 
-Las pruebas no se mezclan con el código productivo: `server/test/unit/` replica los contextos y `server/test/integration/app/` contiene las pruebas HTTP/WebSocket/PostgreSQL. Usa `go test ./server/test/unit/...` para las unitarias y `go test ./server/test/...` para todas las pruebas Go. Las pruebas importan los paquetes de `server/src/` como consumidores externos. Los assets embebidos están junto al paquete propietario. El esquema y las reglas no cambian en esta reorganización. `server/.env` sigue siendo privado y separado de `client/.env`.
+Las pruebas no se mezclan con el código productivo: `server/test/unit/` replica los contextos y `server/test/integration/app/` contiene las pruebas HTTP/WebSocket/PostgreSQL. Usa `go -C server test ./test/unit/...` para las unitarias y `go -C server test ./test/...` para todas las pruebas Go. Las pruebas importan los paquetes de `server/src/` como consumidores externos. Los assets embebidos están junto al paquete propietario. El esquema y las reglas no cambian en esta reorganización. `server/.env` sigue siendo privado y separado de `client/.env`.
 
 ## Despliegue y pruebas
 
-Compila con `go build -o explorers ./server/src` y distribuye el ejecutable con `client/dist`. Configura `EXPLORERS_WEB_DIR` para cambiar esa ruta, `EXPLORERS_ADDR` para cambiar la escucha y `MONDRIA_PUBLIC_ORIGINS` con los orígenes autorizados separados por comas. Registra el origen web en Google. Para Platform remoto usa HTTPS. El proxy frontal debe admitir WebSocket en `/explorers-campaign`. `/health` verifica PostgreSQL. La plaza mantiene los visitantes en memoria en una única instancia.
+Compila con `go -C server build -o bin/explorers ./src` y distribuye el ejecutable con `client/dist`. Configura `EXPLORERS_WEB_DIR` para cambiar esa ruta, `EXPLORERS_ADDR` para cambiar la escucha y `MONDRIA_PUBLIC_ORIGINS` con los orígenes autorizados separados por comas. Registra el origen web en Google. Para Platform remoto usa HTTPS. El proxy frontal debe admitir WebSocket en `/explorers-campaign`. `/health` verifica PostgreSQL. La plaza mantiene los visitantes en memoria en una única instancia.
 
-`go test ./server/test/...` valida el servidor; `go test ./...` también funciona desde la raíz. Define `EXPLORERS_TEST_DATABASE_URL` únicamente con una base desechable para ejecutar también la prueba WebSocket con Platform simulado y PostgreSQL real.
+`go -C server test ./test/...` valida el servidor; `go -C server test ./...` ejecuta todo el módulo desde la raíz. Define `EXPLORERS_TEST_DATABASE_URL` únicamente con una base desechable para ejecutar también la prueba WebSocket con Platform simulado y PostgreSQL real.
 
 ## Servicio independiente
 
@@ -95,7 +95,7 @@ Las cuentas locales y de Google creadas aquí pertenecen a Explorers. Las sesion
 Para reconocer una cookie compartida válida al iniciar sesión, configura `MONDRIA_PLATFORM_INTERNAL_URL` con la URL HTTPS de Platform o su dirección local HTTP. Explorers valida la identidad y emite su propia sesión. Para recuperar partidas antiguas debes importar las dos tablas de campaña en la base dedicada y acceder con la identidad original. Registrar un nombre igual o usar Google directamente crea una identidad independiente. El servidor no copia credenciales entre juegos.
 ## Pruebas históricas de Explorers
 
-La suite `server/test/compat/` conserva el motor histórico TypeScript y sus pruebas de referencia: combate, movimientos, IA, rescates, progresión, plaza, cooperativo y persistencia. Sus módulos de `src/`, migraciones SQL y fixtures pertenecen exclusivamente a esa suite; no son un segundo servidor ni migraciones de producción. Las pruebas históricas prueban principalmente esa implementación de referencia, no certifican por sí solas la paridad del backend Go. Se conservan para orientar la migración y evitar perder casos conocidos de Pokémon Mystery Dungeon: Red Rescue Team. No se instalan ni se cargan al ejecutar `npm start` ni se incluyen en la distribución del servidor. No existe una carpeta de pruebas versionada en la raíz. Las pruebas nativas Go se ejecutan con `go test ./server/test/...`.
+La suite `server/test/compat/` conserva el motor histórico TypeScript y sus pruebas de referencia: combate, movimientos, IA, rescates, progresión, plaza, cooperativo y persistencia. Sus módulos de `src/`, migraciones SQL y fixtures pertenecen exclusivamente a esa suite; no son un segundo servidor ni migraciones de producción. Las pruebas históricas prueban principalmente esa implementación de referencia, no certifican por sí solas la paridad del backend Go. Se conservan para orientar la migración y evitar perder casos conocidos de Pokémon Mystery Dungeon: Red Rescue Team. No se instalan ni se cargan al ejecutar `npm start` ni se incluyen en la distribución del servidor. No existe una carpeta de pruebas versionada en la raíz. Las pruebas nativas Go se ejecutan con `go -C server test ./test/...`.
 
 Con Node 24 y pnpm 10, ejecuta desde la raíz. Si el pnpm global está dañado en Windows, usa la copia aislada de `npm start` (`$env:LOCALAPPDATA\mondria-tools\pnpm\node_modules\.bin\pnpm.cmd`) en lugar de pnpm. Para los catálogos ROM opcionales, usa rutas absolutas.
 

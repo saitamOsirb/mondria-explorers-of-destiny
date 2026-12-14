@@ -175,7 +175,11 @@ try {
         Write-Host 'Game: http://localhost:4001/'
         Write-Host 'Health: http://localhost:4001/health'
     }
-    Invoke-Checked $go.Source @('run','./server/src')
+    $binDir = Join-Path $serverDir 'bin'
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    $binary = Join-Path $binDir 'explorers.exe'
+    Invoke-Checked $go.Source @('-C',$serverDir,'build','-o',$binary,'./src')
+    Invoke-Checked $binary @()
 } finally {
     foreach ($key in $saved.Keys) {
         [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process')
