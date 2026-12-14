@@ -760,11 +760,15 @@ var rules = (() => {
     return nativeRedTacticAllowed(prior.redCompanionTactic,run.companionProgress.dungeonLevel)?
       {...run,redCompanionTactic:prior.redCompanionTactic}:run;
   }
+  function companionGuardianReleased(run,enemy) {
+    const d=dungeonEncounterDefinition(run);
+    return !!d&&isNarrativeGuardian(run,enemy)&&run.encounter?.id===d.id&&run.encounter.step>=3;
+  }
   function tacticCompanionStep(run,from,hero,obstacles,stepAllowed,mode) {
     if(mode==="stay")return from;
     if(mode==="follow")return followStoryLeader(run.floor,from,hero,obstacles,stepAllowed);
     const floor=run.floor, dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
-    const foes=run.enemies.filter(e=>e.hp>0&&!e.boss&&!isNarrativeGuardian(run,e)&&canSeeDungeonPosition(floor,from,e));
+    const foes=run.enemies.filter(e=>e.hp>0&&(!e.boss||companionGuardianReleased(run,e))&&canSeeDungeonPosition(floor,from,e));
     foes.sort((a,b)=>dist(from,a)-dist(from,b));
     const blocked=[...obstacles,hero];
     const legal=directions.flatMap(d=>{
@@ -812,8 +816,8 @@ var rules = (() => {
   function dungeonBasicDamage(attack, defense) {
     return Math.max(1, 3 + attack - Math.floor(defense / 2));
   }
-  function chooseCompanionMelee(floor, position, enemies, wallAttacker = false) {
-    return enemies.findIndex((e) => e.hp > 0 && !e.boss && canSeeDungeonPosition(floor, position, e) && redAttackStep(floor, position, e.x - position.x, e.y - position.y, wallAttacker));
+  function chooseCompanionMelee(floor, position, enemies, wallAttacker = false, released = []) {
+    return enemies.findIndex((e) => e.hp > 0 && (!e.boss||released.includes(e.id)) && canSeeDungeonPosition(floor, position, e) && redAttackStep(floor, position, e.x - position.x, e.y - position.y, wallAttacker));
   }
   function growCompanionVitals(vitals, maximum) {
     return { ...vitals, maxHp: maximum, hp: Math.min(maximum, vitals.hp + Math.max(0, maximum - vitals.maxHp)) };
@@ -4109,7 +4113,8 @@ var rules = (() => {
       {attack:true,movement:"follow"};
     if (tacticPolicy.attack && partnerActs && red && companion && companionVitals && companionVitals.hp > 0 && companionProgress && !swappedCompanion && !partnerWrapped() && !partnerSkipsAttack && hero.hp > 0 && !((movePilot == null ? void 0 : movePilot.enemyMovesEnabled) && (partnerSleep.frozen || partnerSleep.asleep || partnerSleep.flinched || partnerParalysis.blocksAttack)) && !pendingDungeonEncounter({ ...run, hero, enemies }, observers(hero))) {
       const rescueTarget = dungeonRescueTarget(run), assistant = dungeonRescueAssistant(run);
-      const protectedIds = movePilot ? enemies.filter((e) => e.boss || isNarrativeGuardian(run, e)).map((e) => e.id) : [];
+      const released = options.campaignTactics ? enemies.filter(e=>companionGuardianReleased(run,e)).map(e=>e.id) : [];
+      const protectedIds = enemies.filter(e=>(e.boss||isNarrativeGuardian(run,e))&&!released.includes(e.id)).map(e=>e.id);
       const allies = [...(_C = options.occupiedAllies) != null ? _C : [], ...rescueTarget ? [rescueTarget] : [], ...assistant ? [assistant] : []];
       const resolved = movePilot && options.redMoveCombat ? resolveRedPilotCompanionMove({ ...run, storyCompanionVitals: companionVitals, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {} }, hero, companion, enemies, allies, protectedIds, red, options.redMoveCombat, companionOffense, (waterSportTurns != null ? waterSportTurns : 0) > 0, partnerDirection) : void 0;
       if (resolved) {
@@ -4137,7 +4142,7 @@ var rules = (() => {
       }
       if (partnerDirection && resolved)
         events.push({ type: "confused-action", entityId: "story-companion", ...partnerDirection });
-      const index = resolved || partnerConfused ? -1 : chooseCompanionMelee(run.floor, companion, enemies.map((e) => protectedIds.includes(e.id) ? { ...e, hp: 0 } : e), partnerWallAttack);
+      const index = resolved || partnerConfused ? -1 : chooseCompanionMelee(run.floor, companion, enemies.map((e) => protectedIds.includes(e.id) ? { ...e, hp: 0 } : e), partnerWallAttack, released);
       if (index >= 0) {
         const target2 = enemies[index], stats = redProgressAt(red.byDex(companionProgress.speciesId), companionProgress.dungeonLevel);
         const chargeBlocked = !redIncomingChargePolicy((_H = target2.redCharge) == null ? void 0 : _H.moveId, 0).allowed;
