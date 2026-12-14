@@ -52,6 +52,13 @@ func validExpeditionTurn(turn object) bool {
 		return len(turn) == 3 && (item == "ration" || item == "healing-herb" || item == "pp-tonic" || item == "oran-berry" || item == "pecha-berry" || item == "rawst-berry")
 	case "walk", "attack":
 		return len(turn) == 4 && validExpeditionDirection(turn)
+	case "iq-skill":
+		role:=protocol.Str(turn,"role")
+		_,ok:=turn["enabled"].(bool)
+		return len(turn)==5 && ok && (role=="hero"||role=="companion") && integerInRange(turn["skillId"],1,23)
+	case "eat-gummi":
+		role:=protocol.Str(turn,"role")
+		return len(turn)==4 && (role=="hero"||role=="companion") && integerInRange(turn["itemId"],86,102)
 	case "companion-tactic":
 		return len(turn)==3 && integerInRange(turn["tacticId"],0,10) &&
 			turn["tacticId"]!=float64(4) && turn["tacticId"]!=float64(5)
