@@ -67,9 +67,11 @@ func TestOriginalCampaignProgressionAndCompanion(t *testing.T) {
 	hero=run["hero"].(map[string]any)
 	partner=run["companionProgress"].(map[string]any)
 	vitals:=run["storyCompanionVitals"].(map[string]any)
-	if hits!=1 || len(run["enemies"].([]any))!=0 || hero["dungeonExperience"]!=float64(413) ||
+	// Mondria explicitly restores full HP on level-up for living campaign actors.
+	// The native progression package still implements the original GBA growth-only rule.
+	if hits!=1 || len(run["enemies"].([]any))!=0 || hero["dungeonExperience"]!=float64(413) || hero["dungeonLevel"]!=float64(5) ||
 		partner["dungeonExperience"]!=float64(53) || partner["dungeonLevel"]!=float64(6) ||
-		vitals["maxHp"]!=float64(30) || vitals["hp"]!=float64(22) {
+		vitals["maxHp"]!=float64(30) || vitals["hp"]!=float64(30) || vitals["recoveryCarry"]!=float64(0) {
 		t.Fatalf("wrong partner attack or progression: hits=%d hero=%+v partner=%+v vitals=%+v",hits,hero,partner,vitals)
 	}
 	// An old revision must not award EXP twice.
