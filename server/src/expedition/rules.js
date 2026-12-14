@@ -2578,12 +2578,12 @@ var rules = (() => {
           case "bad-poison":
           case "confusion": {
             const status = plan.effect;
-            if (!targets.some((t) => redCanInflict(status, t)))
+            if (input.statusChecker !== false && !targets.some((t) => redCanInflict(status, t)))
               continue;
             break;
           }
           case "paralysis":
-            if (!targets.some((t) => {
+            if (input.statusChecker !== false && !targets.some((t) => {
               var _a2;
               return !((_a2 = t.paralysisTurns) != null ? _a2 : 0);
             }))
@@ -2980,7 +2980,7 @@ var rules = (() => {
     const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId) };
     const targets = enemies.map((e) => targetFrom(e, red, context));
     const input = { actorId: "story-companion", catalog: context.moves, slots: learning.slots, floor: run.floor, actor, targets, wallAttacker: !!context.wallActorsEnabled && redWallCombatAllowed(run.floor, (_a = context.terrainMovement) == null ? void 0 : _a.byPmd(profile2.pmdId)), allies: [hero, ...allies], protectedIds, ...forcedDirection ? { forcedDirection } : {}, companion: { ...hero, ...run.redHeroOffense, id: hero.individualId }, hasSpeed: !!context.speedClockEnabled, speedAllies: [{ ...hero, ...run.redHeroConditions, id: hero.individualId }], waterSport };
-    const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), ...(companionIQ ? { elementalPreference: iqEnabled(companionIQ,11) } : {}), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
+    const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), ...(companionIQ ? { elementalPreference: iqEnabled(companionIQ,11), statusChecker: iqEnabled(companionIQ,8) } : {}), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
     if (!choice)
       return void 0;
     const execution = executeRedMove({ ...input, slot: choice.slot, dx: choice.dx, dy: choice.dy, roll: (kind, id, upper) => redPilotRoll(run, kind, JSON.stringify(["story-companion", id]), upper) });
