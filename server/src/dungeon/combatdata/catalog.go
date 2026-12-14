@@ -136,6 +136,14 @@ func (c *Catalog) LearnedBetween(id,from,to,iq int)([]Entry,error){
 	}
 	return out,nil
 }
+// StorySlot validates a script-defined move identity against the pinned
+// catalog. Reserves hold zero PP as in InitZeroedPPPokemonMove; dungeon
+// admission restores it from the catalog, not from a client request.
+func (c *Catalog) StorySlot(id int,symbol string,pp int)(Slot,error){
+	if id<1||id>412||c.symbols[id]!=symbol||c.pp[id]!=pp{return Slot{},fmt.Errorf("invalid-story-move-%d",id)}
+	return Slot{MoveID:id,PP:0,MaxPP:pp},nil
+}
+
 func (c *Catalog) Initial(id int)([]Slot,error){
 	entries,err:=c.LearnedBetween(id,0,5,999);if err!=nil{return nil,err}
 	out:=[]Slot{}
