@@ -8,7 +8,7 @@ const BUILDINGS = {
   D: ["#597b56", "#354f40", "#eac489"],
 } as const;
 
-export function paintTownPlaza(canvas: HTMLCanvasElement, terrain: readonly string[]): void {
+export function paintTownPlaza(canvas: HTMLCanvasElement, terrain: readonly string[], onReady:()=>void=()=>{}): void {
   // The shared server now sends a 120x90 collision map matching the supplied
   // Pokémon Square sheet. Keep its reference labels/animation strips out of play.
   if (terrain.length === 90 && terrain[0]?.length === 120) {
@@ -25,7 +25,9 @@ export function paintTownPlaza(canvas: HTMLCanvasElement, terrain: readonly stri
       if (image.naturalWidth !== 1064 || image.naturalHeight !== 1007) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 45, 24, 958, 719, 0, 0, canvas.width, canvas.height);
+      onReady();
     };
+    image.onerror=()=>onReady();
     image.src = "/ui/mystery-dungeon/official-square/square-sheet.png";
     return;
   }
@@ -103,4 +105,5 @@ export function paintTownPlaza(canvas: HTMLCanvasElement, terrain: readonly stri
       }
     }
   }
+  onReady();
 }

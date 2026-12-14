@@ -1,4 +1,4 @@
-import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter, remasterScale } from "../graphics-remaster.js";
+import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter, remasterScale, drawRemasteredMap, remasteredMapRevision } from "../graphics-remaster.js";
 import {thunderwaveApproach,thunderwaveDeparture} from "./account-story-cues.js";
 import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
@@ -186,7 +186,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
    if(!active||current!==generation)return;
    const started=win.performance.now();
    let camera:ReturnType<typeof fitAccountGroundCamera>|null=null;
-   let lastPaint=-Infinity,lastRatio=0,ready=false,lastFilter:string|undefined,lastScale=0;
+   let lastPaint=-Infinity,lastRatio=0,ready=false,lastFilter:string|undefined,lastScale=0,lastMapRevision=-1;
    const moving=!!playback||actors.some(entry=>accountActorHasMotion(entry.actor));
    const hold=shot.holdMs??(moving?1300:0);
    const emitted=new Set<number>();
@@ -196,7 +196,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const ratio=win.devicePixelRatio||1;
     const filter=currentGraphicsFilter();
     const desiredScale=camera?remasterScale(filter,camera.width,camera.height):1;
-    const changed=viewportDirty||ratio!==lastRatio||!camera||filter!==lastFilter||desiredScale!==lastScale;
+    const changed=viewportDirty||ratio!==lastRatio||!camera||filter!==lastFilter||desiredScale!==lastScale||lastMapRevision!==remasteredMapRevision();
     if(changed){
      const rect=canvas.parentElement!.getBoundingClientRect();
      camera=(beat==="magnemite-return"||beat==="thunderwave-arrival"||beat==="thunderwave-retry"||beat==="post-thunderwave-base"?fitNativeStoryCamera:fitAccountGroundCamera)(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
@@ -208,9 +208,9 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     lastPaint=now;
     const {left,top,width,height}=camera;
     const elapsed=reduced?Math.max(4096,hold):Math.max(0,now-started);
-    const scale=prepareRemasteredCanvas(ctx!,width,height,filter);lastScale=scale;
+    const scale=prepareRemasteredCanvas(ctx!,width,height,filter);lastScale=scale;lastMapRevision=remasteredMapRevision();
     ctx!.clearRect(0,0,width,height);
-    ctx!.drawImage(bg,left,top,width,height,0,0,width,height);
+    drawRemasteredMap(ctx!,bg,left,top,width,height,0,0,width,height);
     const progress=Math.min(1,elapsed/1300);
     const phase=playback?Math.min(playback.window.to,playback.window.from+(reduced?4096:elapsed*60/1000)):0;
     if(playback)for(const e of reunionSoundEvents(playback.timeline,playback.window.from,phase,playback.window.from===0))if(!emitted.has(e.index)){emitted.add(e.index);playback.cue(e.id);}
@@ -232,7 +232,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
      drawRemasteredActor(ctx!,scale,src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
-     if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;const effectElapsed=elapsed-(entry.actor.effectDelayMs??0);if(effectElapsed>=0&&(meta.loop||effectElapsed<total)){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:effectElapsed);ctx!.drawImage(image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
+     if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;const effectElapsed=elapsed-(entry.actor.effectDelayMs??0);if(effectElapsed>=0&&(meta.loop||effectElapsed<total)){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:effectElapsed);drawRemasteredActor(ctx!,scale,image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
     }
     if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}
     if(!ready&&(playback?phase>=playback.window.to:elapsed>=hold)){ready=true;onStatus("ready");}

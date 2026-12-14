@@ -1,3 +1,7 @@
+## 2026-12-14 — Remasterización de mapas terrestres
+
+- Extender filtros a fondos de historia, mapas del refugio y plaza, con procesamiento por bloques de 64 píxeles en tareas de baja prioridad, solapamiento de bordes y resolución limitada. Mantener el mapa original mientras se procesa y no alterar colisiones ni geometría. Añadir filtro a efectos de historia. HQx/xBRZ auténticos y validación de navegador pendientes.
+
 ## 2026-12-14 — Mondria Edge y arte de expediciones
 
 - Restore PMD actor art for cinematics and defer Pelipper departure until the dialogue closes.

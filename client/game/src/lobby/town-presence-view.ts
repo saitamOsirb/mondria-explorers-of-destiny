@@ -1,4 +1,4 @@
-import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter } from "../graphics-remaster.js";
+import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter, drawRemasteredMap, remasteredMapRevision, graphicsRevision, prepareRemasteredCanvas as prepareTownCanvas } from "../graphics-remaster.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
 import { rescueWorldCameraZoom, rescueWorldCameraOffset } from "./rescue-world-camera.js";
 import { rescueStoryBlocking } from "./rescue-story-blocking.js";
@@ -102,6 +102,8 @@ export class DungeonTownPresenceView {
   private readonly map: HTMLElement;
   private readonly stage: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
+  private townMapSource:HTMLCanvasElement|null=null;
+  private townMapPaintKey="";
   private readonly status: HTMLElement;
   private readonly log: HTMLElement;
   private readonly input: HTMLInputElement;
@@ -449,7 +451,9 @@ export class DungeonTownPresenceView {
       this.columns = (data.terrain as string[])[0]?.length ?? 36;
       this.rows = (data.terrain as string[]).length;
       this.serverTerrain = data.terrain as string[];
-      paintTownPlaza(this.canvas, data.terrain as string[]);
+      const source=this.doc.createElement("canvas");this.townMapSource=null;this.townMapPaintKey="";
+      const terrain=this.serverTerrain;
+      paintTownPlaza(source, terrain,()=>{if(this.serverTerrain===terrain){this.townMapSource=source;this.townMapPaintKey="";this.refreshTownMap();}});
       const entrances = this.columns === 120 ? ENTRANCES : LEGACY_ENTRANCES;
       for (const { place, x, y } of entrances) {
         const door = this.doors.get(place);
@@ -502,7 +506,7 @@ export class DungeonTownPresenceView {
   private reset(): void {
     this.releaseInput();this.lastMove=-Infinity;
     this.closeStory(false);
-    this.serverTerrain = [];
+    this.serverTerrain = [];this.townMapSource=null;this.townMapPaintKey="";
     this.storyCheckpoint = null;
     this.storyButton.disabled = true;
     this.self = null;
@@ -759,7 +763,18 @@ export class DungeonTownPresenceView {
     }
   }
 
+  private refreshTownMap():void{
+    const source=this.townMapSource;if(!source||!source.width||!source.height)return;
+    const filter=currentGraphicsFilter(),key=[filter,graphicsRevision(),remasteredMapRevision()].join(":");
+    if(key===this.townMapPaintKey)return;
+    const ctx=this.canvas.getContext("2d");if(!ctx)return;
+    prepareTownCanvas(ctx,source.width,source.height,filter);
+    ctx.clearRect(0,0,source.width,source.height);
+    drawRemasteredMap(ctx,source,0,0,source.width,source.height,0,0,source.width,source.height);
+    this.townMapPaintKey=key;
+  }
   private animateActors(): void {
+    this.refreshTownMap();
     if (!this.actors.size || this.doc.hidden) return;
     const filter=currentGraphicsFilter();
     const followers = dungeonPmdActorCache(this.doc);
