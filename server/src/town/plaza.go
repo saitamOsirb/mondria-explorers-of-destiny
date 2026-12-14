@@ -8,6 +8,7 @@ import (
 	"os"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/friendarea"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/persistence"
 	"strings"
 	"sync"
 	"time"
@@ -171,8 +172,17 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 		if path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");path!=""{
 			catalog,err:=progression.Shared(path)
 			if err!=nil{return nil,err}
-			preview,err:=friendarea.StarterPreview(catalog,candidate.species,partner)
+			// Read the actual permanent state rather than regenerate ownership
+			// on every visit. The selected campaign and owner are locked by SQL.
+			tx,err:=person.DB.Begin(ctx)
 			if err!=nil{return nil,err}
+			defer tx.Rollback(context.Background())
+			state,hero,savedPartner,err:=persistence.EnsureTeamAreas(ctx,tx,person.Owner,person.Selected,catalog)
+			if err!=nil{return nil,err}
+			if hero!=candidate.species||savedPartner!=partner{return protocol.Failure("NOT_FOUND"),nil}
+			preview,err:=state.Preview(catalog,hero,savedPartner)
+			if err!=nil{return nil,err}
+			if err=tx.Commit(ctx);err!=nil{return nil,err}
 			candidate.friendAreas=&preview
 		}
 	}
