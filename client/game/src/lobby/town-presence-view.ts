@@ -110,6 +110,7 @@ export class DungeonTownPresenceView {
   private readonly dialogueTitle: HTMLElement;
   private readonly dialogueBody: HTMLElement;
   private readonly friendShopList: HTMLElement;
+  private friendClubActive=false;
   private readonly dialogueAction: HTMLButtonElement;
   private readonly groundEntryAction: HTMLButtonElement;
   private readonly storyButton: HTMLButtonElement;
@@ -258,14 +259,14 @@ export class DungeonTownPresenceView {
     this.dialogueTitle = make("h3", "");
     this.dialogueBody = make("p", "");
     this.friendShopList = make("div", "");
-    this.friendShopList.style.cssText="display:grid;gap:6px;max-height:36vh;overflow-y:auto";
+    this.friendShopList.style.cssText="max-height:36vh;overflow-y:auto";
     this.friendShopList.hidden=true;
     const actions = make("div", "md-plaza__dialog-actions");
     this.dialogueAction = make("button", "");
     this.dialogueAction.type = "button";
     this.dialogueAction.addEventListener("click", () => {
       const place = this.activeGroundPlace;
-      if(this.accountCampaign&&place==="friend-areas"){this.send({action:"friend-area-shop"});return;}
+      if(this.accountCampaign&&this.friendClubActive){this.send({action:"friend-area-shop"});return;}
       this.hideInteraction();
       if (place) this.enter(place);
     });
@@ -612,13 +613,14 @@ export class DungeonTownPresenceView {
     this.dialogueTitle.textContent = dialogue.title;
     this.friendShopList.replaceChildren();this.friendShopList.hidden=true;
     const isFriendClub=this.accountCampaign&&value.kind==="npc"&&value.id==="wigglytuff";
+    this.friendClubActive=isFriendClub;
     const shopOpen=isFriendClub&&!!friendAreas&&typeof friendAreas==="object"&&"shopOpen" in friendAreas&&friendAreas.shopOpen===true;
     this.dialogueBody.textContent = isFriendClub?(shopOpen?this.friendText("Consulta las zonas disponibles y las que ya posees.","Browse available and owned Friend Areas.","Veja as áreas disponíveis e adquiridas."):friendAreaStatus(this.language,friendAreas)):dialogue.body;
     this.dialogueBody.style.whiteSpace=isFriendClub?"pre-line":"";
     this.dialogueAction.textContent = dialogue.action;
     // Do not offer a button to an unrelated page for services not implemented yet.
-    this.dialogueAction.hidden = dialogue.place === null ||
-      (this.accountCampaign && dialogue.place !== "base" && dialogue.place !== "expeditions" && !shopOpen);
+    this.dialogueAction.hidden = !shopOpen && (dialogue.place === null ||
+      (this.accountCampaign && dialogue.place !== "base" && dialogue.place !== "expeditions"));
     this.groundEntryAction.hidden = this.accountCampaign || dialogue.place !== "base";
     this.releaseInput();this.dialogue.hidden = false;
     if (!this.dialogueAction.hidden) this.dialogueAction.focus({ preventScroll: true });
@@ -627,7 +629,7 @@ export class DungeonTownPresenceView {
   private friendText(es:string,en:string,pt:string):string{return this.language==="es"?es:this.language==="pt-BR"?pt:en;}
 
   private showFriendAreaShop(raw:unknown):void{
-    if(!this.accountCampaign||this.dialogue.hidden||this.activeGroundPlace!=="friend-areas")return;
+    if(!this.accountCampaign||this.dialogue.hidden||!this.friendClubActive)return;
     const shop=parseFriendAreaShop(raw);
     if(!shop)return;
     const t=(a:string,b:string,c:string)=>this.friendText(a,b,c);
@@ -640,7 +642,7 @@ export class DungeonTownPresenceView {
     this.dialogueBody.textContent=[status,shop.money+" Poké",...shop.areas.areas.map(a=>a.name+" · "+a.occupied+"/"+a.capacity)].filter(Boolean).join("\n");
     this.dialogueBody.style.whiteSpace="pre-line";
     for(const area of shop.available){
-      const b=this.doc.createElement("button");b.type="button";b.textContent=area.name+" · "+area.price+" Poké";
+      const b=this.doc.createElement("button");b.type="button";b.style.cssText="display:block;width:100%;margin:4px 0";b.textContent=area.name+" · "+area.price+" Poké";
       b.disabled=area.price>shop.money;
       b.addEventListener("click",()=>{if(this.send({action:"friend-area-buy",areaId:area.id})!==false)b.disabled=true;});
       this.friendShopList.append(b);
@@ -650,6 +652,7 @@ export class DungeonTownPresenceView {
 
   private hideInteraction(focus = true): void {
     this.activeGroundPlace = null;
+    this.friendClubActive=false;
     this.friendShopList.replaceChildren();this.friendShopList.hidden=true;
     this.dialogue.hidden = true;
     if (focus && this.map.isConnected) this.map.focus({ preventScroll: true });
