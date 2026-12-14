@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/persistence"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 )
 
@@ -35,7 +34,7 @@ type Plaza struct {
 type visitor struct {
 	person            *Participant
 	name              string
-	species, x, y     int
+	species, level, x, y int
 	facing            string
 	seen, moved, chat time.Time
 }
@@ -107,7 +106,7 @@ func (p *Plaza) NearestInteraction(x, y int) object {
 }
 
 func (v *visitor) avatar() object {
-	return object{"id": v.person.Owner, "name": v.name, "species": v.species, "x": v.x, "y": v.y, "facing": v.facing}
+	return object{"id": v.person.Owner, "name": v.name, "species": v.species, "level": v.level, "x": v.x, "y": v.y, "facing": v.facing}
 }
 func (p *Plaza) Init() {
 	p.Terrain = strings.Fields(townTerrain)
@@ -156,7 +155,7 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 	ack := object{"kind": "town-ack"}
 	candidate := &visitor{person: person, x: 64, y: 40, facing: "s"}
 	if action == "join" {
-		err := person.DB.QueryRow(ctx, "SELECT hero_name,hero_species FROM"+persistence.CampaignTable+"WHERE id=$1 AND account_id=$2 AND post_rescue_step=11", person.Selected, person.Owner).Scan(&candidate.name, &candidate.species)
+		err := person.DB.QueryRow(ctx, `SELECT c.hero_name,c.hero_species,COALESCE((e.run_json->'hero'->>'dungeonLevel')::integer,5) FROM mondria_explorers_campaigns c LEFT JOIN mondria_explorers_campaign_expeditions e ON e.campaign_id=c.id WHERE c.id=$1 AND c.account_id=$2 AND c.post_rescue_step=11`, person.Selected, person.Owner).Scan(&candidate.name, &candidate.species, &candidate.level)
 		if errors.Is(err, pgx.ErrNoRows) {
 			person.Notify(town("unavailable"))
 			return ack, nil
@@ -186,6 +185,7 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 			v = candidate
 			p.visitors[person.Owner] = v
 		}
+		v.level = candidate.level
 		v.seen = now
 		avatars := append([]object{}, p.Citizens...)
 		for _, other := range p.visitors {

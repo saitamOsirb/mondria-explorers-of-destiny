@@ -64,7 +64,7 @@ const STYLE = [
   ".md-plaza__actor canvas{display:block;width:100%;height:100%;image-rendering:pixelated}",
   ".md-plaza__actor>div{position:absolute;inset:0;display:grid;place-items:center}",
   ".md-plaza__actor>div img{width:calc(20px * var(--town-zoom, 1));height:calc(20px * var(--town-zoom, 1));object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px #283b35)}",
-  ".md-plaza__actor>.md-overworld-nameplate{position:absolute;bottom:calc(50% + 14px * var(--town-zoom, 1));left:50%;transform:translateX(-50%);z-index:3}",
+  ".md-plaza__actor>.md-overworld-nameplate{position:absolute;bottom:calc(50% + 20px * var(--town-zoom, 1) + 5px);left:50%;transform:translateX(-50%);z-index:3}",
 
   ".md-plaza__actor[data-facing=w] img{transform:scaleX(-1)}",
   ".md-plaza__actor[data-walking=true] img{animation:md-plaza-step 135ms ease-out}",

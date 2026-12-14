@@ -1,5 +1,9 @@
 ## 2026-12-13 — Gestión de movimientos y recuperación del reclutamiento
 
+## Multiplayer presentation
+
+- Raised plaza nameplates above the full sprite bounds and compacted the badges. Go plaza presence now exposes the saved protagonist dungeon level, not a client-supplied value.
+
 ## Media cleanup
 
 - Removed the redundant title MP3 from public assets and switched title playback to the existing Opus recording exclusively.
