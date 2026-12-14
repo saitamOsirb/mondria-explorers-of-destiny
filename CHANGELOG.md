@@ -1,5 +1,10 @@
 ## 2026-12-14 — Habilidades de inmunidad
 
+## 2026-12-14 — Presentación de la cima de Monte Acero
+
+- El renderer de expedición muestra MT_STEEL_END durante el rescate con sprites PMD, retirada de Skarmory, dos Magnemite y traslado de Diglett. Posiciones de referencia GS183; interpolación y cámara provisionales. El último checkpoint espera la presentación de rescate.
+- Se conserva servidor y guardados. Reinstalar renderer local; validación visual y sonora pendientes.
+
 ## 2026-12-14 — Alias de animación PMD
 
 - Resolver CopyOf transitivo desde AnimData.xml, reutilizando hoja, dimensiones, duración y sombra del destino; distinguir ausencia de animación y referencia rota. Diagnóstico agrupado de especies faltantes y búsqueda sin descender en carpetas sprite/portrait.

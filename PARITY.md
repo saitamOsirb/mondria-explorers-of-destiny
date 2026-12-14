@@ -422,3 +422,7 @@ Se elimina el fallback GBA de la ruta general de reparación de actores y se fue
 ## Monte Acero — instalación PMD y alias
 
 El propietario confirmó instalación local de los diez actores (incluido Pelipper) con el reparador 4cce427; ocho avisos Faint no fatales. Se inspeccionaron los XML fijados de 50,51,81,227: Faint no está declarado. El cargador resuelve CopyOf explícito y detecta cadenas inválidas; diagnóstico agrupado de especies faltantes. No certifica animaciones ausentes ni modifica reglas. Pruebas añadidas, ejecución pendiente; comparación visual pendiente.
+
+## Monte Acero — escena GS183 en el renderer de expedición
+
+Se integra el mapa original MT_STEEL_END durante magnemite-assist con sprites PMD, posiciones de GS183 g1 s0 y links 1–4 de pret/pmd-red@69fd3c11. Proyección de retirada, aproximación, llegada de dos Magnemite y traslado de Diglett; duraciones, cámara y vuelo son aproximaciones explícitas, no ejecución del intérprete GBA. Se mantiene el checkpoint Go de tres pasos y se espera la animación final antes del último avance. Instalación PMD y cuatro pruebas de herramientas anteriores confirmadas por el propietario. Prueba visual y sincronización sonora pendientes; regreso y reclutamiento no completados.

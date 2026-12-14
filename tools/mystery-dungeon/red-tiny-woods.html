@@ -95,7 +95,7 @@ const steel=view.dungeonId==="mt-steel";
 const targetName=steel?"Diglett":thunderwave?"Magnemite":"Caterpie";
 const campaignReplay=campaign&&selection.campaignReplay===true;
 const steelAssistWindows=[ [0,5], [5,10], [10,13] ];
-let steelAssistPages=null,steelAssistError=false,steelAssistIndex=0,steelAssistKey="",steelAssistReadyAt=0;
+let steelAssistPages=null,steelAssistError=false,steelAssistIndex=0,steelAssistKey="",steelAssistReadyAt=0,steelSummit=null,steelShotAt=0,steelRescueAt=null;
 if(steel&&campaign&&!campaignReplay){
  try{
   const response=await fetch("/dungeon/story-local/mt-steel.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});
@@ -104,6 +104,7 @@ if(steel&&campaign&&!campaignReplay){
   const variant=[7,158].includes(selection.partner)?1:[255,152].includes(selection.partner)?3:2;
   const pages=group?.pages?.[variant];
   if(data.version!==1||data.scene!=="mt-steel"||data.sourceCommit!=="69fd3c11cb8d90fc727984344ef5f3e90226f2c8"||group?.map!==183||group.group!==1||group.music!=="MUS_IN_THE_DEPTHS_OF_THE_PIT"||!Array.isArray(pages)||pages.map(p=>p?.speakerSlot).join(",")!=="3,1,1,2,1,1,1,1,-1,1,4,4,4"||pages.some(p=>typeof p.text!=="string"||!p.text.trim()||p.text.length>4096||!Number.isSafeInteger(p.waitFrames)||p.waitFrames<0||p.waitFrames>600))throw Error("Invalid Mt. Steel summit story");
+  const bg=new Image();bg.src="./story-maps/mt-steel-end.webp";await bg.decode();if(bg.naturalWidth<360||bg.naturalHeight<340)throw Error("Invalid summit map");steelSummit=bg;
   steelAssistPages=pages;
  }catch(error){steelAssistError=true;console.warn("Mt. Steel summit reference unavailable",error);}
 }
@@ -112,7 +113,7 @@ function steelAssistWindow(){
  const step=view.encounter.step,range=steelAssistWindows[step];
  if(!range)return null;
  const key=String(step);
- if(steelAssistKey!==key){steelAssistKey=key;steelAssistIndex=range[0];steelAssistReadyAt=performance.now()+steelAssistPages[steelAssistIndex].waitFrames*1000/60;}
+ if(steelAssistKey!==key){steelAssistKey=key;steelAssistIndex=range[0];steelShotAt=performance.now();steelRescueAt=null;steelAssistReadyAt=steelShotAt+steelAssistPages[steelAssistIndex].waitFrames*1000/60;}
  return range;
 }
 function steelAssistCaption(){
@@ -328,7 +329,11 @@ function act(action){
    if(steelAssistError){el("message").textContent=tr("Falta mt-steel.json. Instala los diálogos y vuelve a entrar.","Missing mt-steel.json. Install dialogue and reopen.","Falta mt-steel.json. Instale os diálogos e volte.");return false;}
    const range=steelAssistWindow();
    if(range){if(performance.now()<steelAssistReadyAt||networkPending)return false;
-    if(steelAssistIndex+1<range[1]){steelAssistIndex++;steelAssistReadyAt=performance.now()+steelAssistPages[steelAssistIndex].waitFrames*1000/60;el("goal").textContent=steelAssistCaption();return true;}
+    if(steelAssistIndex+1<range[1]){steelAssistIndex++;steelShotAt=performance.now();steelAssistReadyAt=steelShotAt+steelAssistPages[steelAssistIndex].waitFrames*1000/60;el("goal").textContent=steelAssistCaption();return true;}
+    if(view.encounter.step===2){
+     if(steelRescueAt===null){steelRescueAt=performance.now();steelAssistReadyAt=steelRescueAt+1900;el("message").textContent=tr("Rescatando a Diglett…","Rescuing Diglett…","Resgatando Diglett…");return true;}
+     if(performance.now()<steelAssistReadyAt)return false;
+    }
    }
   }
   action={type:"scene-next",expectedStep:view.encounter.step};}
@@ -592,6 +597,42 @@ function pollPad(now){
  }
  lastPadButtons=buttons;
 }
+// GS183 g1: original ground positions and links, PMD sheets.
+// Travel interpolation is a web projection, not decoded GBA timing.
+function drawSteelSummit(now){
+ if(!steelSummit||!steelAssistWindow())return false;
+ const n=steelAssistIndex,elapsed=Math.max(0,now-steelShotAt),ease=Math.min(1,elapsed/650);
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ const rescue=steelRescueAt===null?0:Math.min(1,(now-steelRescueAt)/1900);
+ const actors=[];
+ const add=(id,x,y,row,motion="Idle",alpha=1)=>actors.push({id,x,y,row,motion,alpha});
+ const teamY=n===0?332:n===1?lerp(332,308,ease):308;
+ add(selection.hero,212,teamY,4,n===1&&ease<1?"Walk":"Idle");
+ add(selection.partner,n<5?244:232,n<5?teamY:292,4,n===1&&ease<1?"Walk":"Idle");
+ if(n===0)add(227,228,300,0);
+ if(n===1&&ease<1)add(227,228,lerp(300,240,ease),4,"Idle",1-ease);
+ const carry=Math.max(0,(rescue-.35)/.65);
+ add(50,228,lerp(212,284,carry),0);
+ if(n>=9){
+  const flight=n===9?ease:1;
+  const leftX=n<11?216:208,rightX=n<11?240:248;
+  const leftY=n<11?260:228,rightY=leftY;
+  const arriveY=lerp(140,leftY,flight);
+  const y=steelRescueAt===null?arriveY:lerp(leftY,292,carry);
+  add(81,leftX,y-2*Math.sin(now/160),4);
+  add(81,rightX,steelRescueAt===null?lerp(140,rightY,flight):lerp(rightY,292,carry),4);
+ }
+ const cx=228,cy=n===0?316:n===1?lerp(316,268,ease):268;
+ const left=Math.max(0,Math.min(steelSummit.naturalWidth-240,cx-120)),top=Math.max(0,Math.min(steelSummit.naturalHeight-160,cy-80));
+ const quads=[{image:steelSummit,sx:left,sy:top,sw:240,sh:160,x:0,y:0,w:240,h:160}];
+ for(const a of actors.sort((a,b)=>a.y-b.y)){
+  const asset=readySprite(a.id,a.motion);if(!asset)continue;
+  const m=asset.meta,cycle=m.durations.reduce((x,y)=>x+y,0);let tick=Math.floor(now*60/1000)%cycle,frame=0;
+  while(frame<m.durations.length-1&&tick>=m.durations[frame])tick-=m.durations[frame++];
+  quads.push({image:asset.img,...actorSpriteQuad(m,frame,m.sheetHeight/m.height===8?a.row:0,a.x-left,a.y-top,asset.anchors),alpha:a.alpha});
+ }
+ renderer.draw(240,160,quads);return true;
+}
 function draw(now){
  if(stopped)return;
  pollPad(now);
@@ -602,6 +643,7 @@ function draw(now){
  const primary=tinyWoodsPrimaryAction(view,facing);
  const primaryText=view.encounter?tr("Continuar","Continue","Continuar"):primary.type==="stairs"?(tr("Hablar","Talk","Falar")):words.attack;
  if(primaryShortcut.lastChild.textContent!==primaryText)primaryShortcut.lastChild.textContent=primaryText;
+ if(drawSteelSummit(now)){requestAnimationFrame(draw);return;}
  const visualHero=visual({...view.hero,kind:"hero"},now);
  const surface=el("host");
  const cam=fullscreenDungeonCamera(visualHero,view.floor.width,view.floor.height,dungeonZoom,surface.clientWidth,surface.clientHeight),rows=memory.rows,tile=24,quads=[];
