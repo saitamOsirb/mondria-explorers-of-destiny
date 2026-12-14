@@ -50,6 +50,7 @@
   <h2 class="menu-title" id="menu-title"></h2>
   <div id="command-root" class="menu-page"></div>
   <div id="command-moves" class="menu-page" hidden><div id="moves" class="menu-page"></div></div>
+  <div id="command-tactics" class="menu-page" hidden></div>
   <div id="command-items" class="menu-page" hidden><div id="items" class="menu-page"></div></div>
   <div id="command-stats" class="menu-page" hidden><div id="pokemon-stats" class="menu-info"></div></div>
   <div id="command-settings" class="menu-page" hidden><button class="menu-entry" id="music"></button><button class="menu-entry" id="fullscreen"></button><button class="menu-entry" id="zoom"></button><button class="menu-entry" id="touch-toggle"></button><a class="menu-entry" href="/renderer-check" id="diagnostics">Diagnostics</a><a class="menu-entry" href="/" id="restart">Restart intro</a><small class="menu-info" id="sound-status" role="status"></small><span class="menu-info" id="backend"></span><small class="menu-info" id="debug"></small><span class="menu-info" id="error"></span></div>
@@ -215,7 +216,7 @@ function showMissionResult(){
  missionReturn.textContent=campaignReplay?missionText("Volver al tablón","Return to rescue board","Voltar ao quadro"):success?(thunderwave?missionText("Regresar","Return","Voltar"):missionText("Regresar con Butterfree","Return to Butterfree","Voltar para Butterfree")):missionText("Regresar","Return","Voltar");
  mission.showModal();missionReturn.focus({preventScroll:true});
 }
-const label={commands:tr("COMANDOS","COMMANDS","COMANDOS"),moves:tr("MOVIMIENTOS","MOVES","GOLPES"),items:tr("MOCHILA","BAG","MOCHILA"),settings:tr("OPCIONES","OPTIONS","OPÇÕES"),stats:tr("ESTADO POKÉMON","POKÉMON STATUS","STATUS DO POKÉMON"),back:tr("Volver","Back","Voltar"),empty:tr("No hay objetos.","No items.","Não há itens."),touch:tr("Controles táctiles","Touch controls","Controles por toque")};
+const label={tactics:tr("TÁCTICAS","TACTICS","TÁTICAS"),commands:tr("COMANDOS","COMMANDS","COMANDOS"),moves:tr("MOVIMIENTOS","MOVES","GOLPES"),items:tr("MOCHILA","BAG","MOCHILA"),settings:tr("OPCIONES","OPTIONS","OPÇÕES"),stats:tr("ESTADO POKÉMON","POKÉMON STATUS","STATUS DO POKÉMON"),back:tr("Volver","Back","Voltar"),empty:tr("No hay objetos.","No items.","Não há itens."),touch:tr("Controles táctiles","Touch controls","Controles por toque")};
 function button(text,fn,parent=host,cls="menu-entry"){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.onclick=fn;parent.append(b);return b;}
 function keyAction(key,text,fn){const b=button("",fn,host,"shortcut");const k=document.createElement("kbd");k.textContent=key;b.append(k,document.createTextNode(text));return b;}
 function closeMenu(){menu.open=false;menuPage="root";document.activeElement?.blur();clearInput();}
@@ -223,7 +224,7 @@ function menuAct(action){if(act(action))closeMenu();}
 function focusableCommands(){return [...el("command-"+menuPage).querySelectorAll("button:not(:disabled),a[href]"),...(menuPage==="root"?[]:[el("menu-back")])];}
 function showPage(page,focus=true){
  menuPage=page;
- for(const p of ["root","moves","items","stats","settings"])el("command-"+p).hidden=p!==page;
+ for(const p of ["root","moves","tactics","items","stats","settings"])el("command-"+p).hidden=p!==page;
  el("menu-title").textContent=page==="root"?label.commands:label[page];
  el("menu-back").hidden=page==="root";
  if(focus)focusableCommands()[0]?.focus({preventScroll:true});
@@ -232,6 +233,19 @@ function openMenu(page="root"){clearInput();menu.open=true;showPage(page);}
 const rootMenu=el("command-root");
 const attackButton=button(words.attack,()=>menuAct({type:"attack",dx:facing[0],dy:facing[1]}),rootMenu);
 const moveButton=button(tr("Movimientos","Moves","Golpes"),()=>showPage("moves"),rootMenu);
+const tacticButton=button(tr("Tácticas","Tactics","Táticas"),()=>showPage("tactics"),rootMenu);
+tacticButton.hidden=true;tacticButton.disabled=true;
+const tacticNames={
+ 0:tr("Vamos juntos","Let's go together","Vamos juntos"),
+ 1:tr("Ve por otro camino","Go the other way","Vá pelo outro caminho"),
+ 2:tr("Persigue enemigos","Go after foes","Persiga inimigos"),
+ 3:tr("Evita el primer golpe","Avoid the first hit","Evite o primeiro golpe"),
+ 6:tr("Evita problemas","Avoid trouble","Evite problemas"),
+ 7:tr("Ten paciencia","Be patient","Tenha paciência"),
+ 8:tr("Mantén la distancia","Keep your distance","Mantenha distância"),
+ 9:tr("Espera ahí","Wait there","Espere aí"),
+ 10:tr("Huye","Get away","Fuja")
+};
 const bagButton=button(tr("Mochila","Bag","Mochila"),()=>showPage("items"),rootMenu);
 button(tr("Estado Pokémon","Pokémon status","Status do Pokémon"),()=>showPage("stats"),rootMenu);
 const waitButton=button(words.wait,()=>menuAct({type:"wait"}),rootMenu);
@@ -306,7 +320,7 @@ function applyResult(action,result){
  const plan=combatPlan(action,result.events,before,allActors(),now);
  poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
  nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
- const narrative=action.type==="learn-move"||action.type==="companion-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const narrative=action.type==="companion-tactic"?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
  const gained=view.hero.dungeonExperience-prev.dungeonExperience;
  if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
  if(view.hero.dungeonLevel>prev.dungeonLevel){
@@ -406,6 +420,17 @@ function update(){
     decline.dataset.commandKey="learn:"+member.role+":decline";decline.disabled=!active||!!view.encounter;
    }
    if(member.deferredCount){const row=document.createElement("div");row.className="menu-empty";row.textContent=tr("Movimientos pendientes de soporte: ","Moves awaiting support: ","Golpes aguardando suporte: ")+member.deferredCount;moveHost.append(row);}
+  }
+ }
+ const tactics=campaign?view.companionTactics:undefined;
+ tacticButton.hidden=!tactics;tacticButton.disabled=!tactics||!active||!!view.encounter;
+ const tacticHost=el("command-tactics");tacticHost.replaceChildren();
+ if(tactics){
+  const info=document.createElement("div");info.className="menu-empty";info.textContent=tr("Compañero · táctica activa","Partner · active tactic","Parceiro · tática ativa");tacticHost.append(info);
+  for(const option of tactics.available){
+   const selected=option.id===tactics.selected;
+   const b=button((selected?"★ ":"○ ")+tacticNames[option.id],()=>menuAct({type:"companion-tactic",tacticId:option.id}),tacticHost);
+   b.dataset.commandKey="tactic:"+option.id;b.disabled=selected||!active||!!view.encounter;b.setAttribute("aria-pressed",String(selected));
   }
  }
  if(menu.open&&focusedKey){const target=focusableCommands().find(b=>b.dataset.commandKey===focusedKey);(target??focusableCommands()[0])?.focus({preventScroll:true});}
