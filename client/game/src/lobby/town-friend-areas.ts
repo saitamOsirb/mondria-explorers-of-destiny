@@ -38,3 +38,28 @@ export function friendAreaStatus(locale:DungeonTownLocale,raw:unknown):string {
  const heading=t("Zonas de recreo de tu equipo:","Your team's Friend Areas:","Áreas de amizade da equipe:");
  return [locked,heading,...state.areas.map(a=>a.name+" · "+a.occupied+"/"+a.capacity)].join("\n");
 }
+
+export type FriendAreaShop = {money:number;outcome:string;available:Area[];areas:{shopOpen:boolean;areas:Area[]}};
+export function parseFriendAreaShop(raw:unknown):FriendAreaShop|null {
+ const v=obj(raw),state=obj(v?.areas);
+ if(!v||!state||typeof state.shopOpen!=="boolean"||state.recruitmentEnabled!==false||!int(v.money,0,99999)||
+    typeof v.outcome!=="string"||!["ready","locked","purchased","owned","unknown","insufficient"].includes(v.outcome)||
+    !Array.isArray(v.available)||v.available.length>57||!Array.isArray(state.areas)||state.areas.length>57)return null;
+ const parse=(raw:unknown,owned:boolean):Area|null=>{
+  const a=obj(raw);
+  if(!a||!int(a.id,1,57)||typeof a.name!=="string"||a.name.length<1||a.name.length>64||!int(a.capacity,1,15)||
+     !int(a.price,0,99999)||typeof a.method!=="string"||
+     !["story-shop","postgame-shop","wonder-mail","legendary"].includes(a.method)||
+     (owned&&!int(a.occupied,0,a.capacity))||(!owned&&a.method!=="story-shop"))return null;
+  return {id:a.id,name:a.name,capacity:a.capacity,price:a.price,method:a.method,occupied:owned?Number(a.occupied):0};
+ };
+ const areas:Area[]=[],available:Area[]=[],seen=new Set<number>();
+ for(const [rows,owned] of [[state.areas,true],[v.available,false]] as const){
+  for(const raw of rows){
+   const a=parse(raw,owned);if(!a||seen.has(a.id))return null;
+   seen.add(a.id);(owned?areas:available).push(a);
+  }
+ }
+ if(!state.shopOpen&&available.length)return null;
+ return {money:v.money,outcome:v.outcome,available,areas:{shopOpen:state.shopOpen,areas}};
+}
