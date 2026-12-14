@@ -15,7 +15,7 @@ if(manifest.version!==1||!manifest.files?.["quiz.json"]||createHash("sha256").up
 const quiz=JSON.parse(oldQuiz),stage=await mkdtemp(join(dirname(root),".story-repair-")),pending=new Map();
 async function hasVerifiedAsset(name){const entry=manifest.files[name];if(!entry)return false;const actual=await assetMetadata(join(root,name)).catch(()=>null);return actual?.sha256===entry.sha256&&actual.bytes===entry.bytes;}
 async function image(name,png){
- if(!((args.includes("--repair-magnemite"))&&/^(awakening-sprite|tiny-woods-walk|tiny-woods-shadow\/(Idle|Walk))\/81\.webp$/.test(name))&&await hasVerifiedAsset(name))return;
+ if(!name.startsWith("story-native/")&&!((args.includes("--repair-magnemite"))&&/^(awakening-sprite|tiny-woods-walk|tiny-woods-shadow\/(Idle|Walk))\/81\.webp$/.test(name))&&await hasVerifiedAsset(name))return;
  assertTextureSize(png.readUInt32BE(16),png.readUInt32BE(20));
  const input=join(stage,"input.png"),output=join(stage,"output.webp");
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
@@ -27,13 +27,21 @@ const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("-
 const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
  if(sleepOnly){
-  quiz.storySleepSprites??={};
-  const missing=[];
+  const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);
+  if(!romPath)throw Error("--sleep-scenes requires --rom <original GBA ROM>");
+  const {createRedStoryActorReader}=await import("./extract-red-actors.mjs");
+  const readActor=createRedStoryActorReader(await readFile(resolve(romPath)));
+  const installed=[],missing=[];
+  quiz.storyNativeSprites??={};
   for(const id of [1,4,7,25,52,54,66,104,133,152,155,158,252,255,258,300]){
-   try{const assets=await resolvePmdoActorSource(repo,id,requestedAssets);const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,"Sleep");await image("story-sleep/"+id+".webp",png);quiz.storySleepSprites[id]=meta;}
-   catch(error){missing.push({id,reason:String(error.message??error)});}
+   for(const command of [6,38,39]){
+    try{const {png,meta}=readActor(id,command);await image("story-native/"+command+"/"+id+".webp",png);(quiz.storyNativeSprites[command]??={})[id]=meta;installed.push({id,command,group:meta.group});}
+    catch(error){missing.push({id,command,reason:String(error.message??error)});}
+   }
   }
-  console.log(JSON.stringify({sleepInstalled:Object.keys(quiz.storySleepSprites),missing},null,2));
+  console.log(JSON.stringify({installed,missing},null,2));
+  if(!installed.length)throw Error("No native cinematic animations decoded; original installation unchanged");
+  if(missing.length)console.warn("Native cinematic extraction incomplete: "+missing.length+" animation(s)");
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
  }else if(dreamOnly){
   const missing=await exportAccountDestinationMaps(reference,image,[["PERSONALITY_TEST_CYAN","thunderwave-dream"]]);
@@ -106,5 +114,5 @@ try{
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
  }
- console.log(sleepOnly?"Installed available local PMDO sleep sheets; no native GBA claim.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
+ console.log(sleepOnly?"Installed decoded local GBA animation groups; see extraction report for missing variants.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}

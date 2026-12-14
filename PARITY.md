@@ -284,3 +284,7 @@ Integrado: GS9 g23 link 18, GS9 g25 links 19–21, animaciones de aproximación/
 ## Cueva Onda Trueno — encuadre, despertar y audio
 
 Integrado: encuadre 240×160 con escala uniforme, espera de paquete antes del primer plano, fundidos BGM de GS181 (120 ticks), GS9 g23 (60), GS9 g25 (150), proyección de despertar con Sleep local PMDO opcional. ground_event_data.h documenta INIT_SLEEP_FUNC/WAKEUP_FUNC: animación 6→2 con 60+60 ticks o rama 38→39→2; no se ha verificado la selección de rama ni extraído estos atlas nativos. Sleep PMDO es adaptación provisional explícita; el instalador --sleep-scenes reporta ausentes. No se añaden efectos Smile inventados; comparación ROM, cámara exacta, compilación y pruebas pendientes.
+
+## Extracción nativa de descanso
+
+Referencia pret/pmd-red ce5a84a: ground_lives.c gUnknown_8117F64 y ground_sprite.c sub_80A6EFC: comandos 6/38/39 corresponden a grupos AX 5/13/14. Instalador --sleep-scenes --rom extrae grupos por especie, registra errores y conserva recursos anteriores si no decodifica ninguno. Consumidor utiliza grupo 5 (comando 6), tiempos por dirección y anclaje del atlas. Rama especial 38/39 aún no seleccionada en runtime; extracción B24P y paridad visual pendientes de ejecución local. No se modifica persistencia.

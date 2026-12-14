@@ -1,5 +1,7 @@
 ## 2026-12-13 — Persistencia de zonas y tienda de Wigglytuff
 
+- Extract native GBA cinematic animation groups from the owner ROM, with directional timing and explicit anchors; replace the missing PMDO sleep installer.
+
 - Preserve native 3:2 framing for Thunderwave cinematics, add local sleep-sheet installation and wake staging, avoid premature shots during package loading, and fade music using native script durations.
 
 - Extend Thunderwave cinematic staging with original base departure links, morning approach, projected celebration jumps, rescue reward notice, correct GS181 music and optional native fanfare installation.

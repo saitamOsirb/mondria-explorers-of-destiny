@@ -218,7 +218,7 @@ export function indexRedPoseBounds(b,posesTable,poseCount) {
   return {addresses,ends};
 }
 
-export function decodeRedWalk(b,archive,poseCount,paletteOffset,paletteId) {
+export function decodeRedWalk(b,archive,poseCount,paletteOffset,paletteId,group=0) {
   if(!hasSiro(b,archive))throw Error("Monster archive has no SIRO signature");
   const root=pointer(b,archive+4);
   const posesTable=pointer(b,root);
@@ -227,7 +227,8 @@ export function decodeRedWalk(b,archive,poseCount,paletteOffset,paletteId) {
   const tilesTable=pointer(b,root+12);
   if(!animationCount||animationCount>128 || poseCount>1024)
     throw Error("Invalid sprite animation header");
-  const walkGroup=pointer(b,animations); // animation 0 is Walk
+  if(!Number.isInteger(group)||group<0||group>=animationCount)throw Error('Missing AX animation group '+group);
+  const walkGroup=pointer(b,animations+group*4);
   const directions=[];
   for(let dir=0;dir<8;dir++) {
     let p=pointer(b,walkGroup+dir*4);
@@ -386,6 +387,20 @@ export function encodeRedActorSheet(actor,motion) {
 
 // In-memory projection for local installers. No PMDO folder or disk export
 // is required. Idle is the first native Walk pose, not a decoded Idle script.
+// GroundLives animation table gUnknown_8117F64 and ground_sprite.c sub_80A6EFC.
+export const RED_GROUND_ANIMATION_GROUPS=Object.freeze({6:5,38:13,39:14});
+export function createRedStoryActorReader(rom){
+ checkRom(rom);
+ const files=findRedMonsterFiles(rom),data=findRedMonsterData(rom),palette=pointer(rom,files+496*8+4);
+ return (nationalDex,command)=>{
+  const group=RED_GROUND_ANIMATION_GROUPS[command];
+  if(group===undefined)throw Error("Unsupported ground animation "+command);
+  const [p]=selectMonsterRecords(rom,data,[nationalDex]);
+  const actor=decodeRedWalk(rom,pointer(rom,files+(p.index-1)*8+4),p.poses,palette,p.paletteId,group);
+  const sheet=encodeRedActorSheet(actor,"Story");
+  return {png:sheet.png,meta:{width:sheet.frameWidth,height:sheet.frameHeight,sheetWidth:sheet.frameWidth*sheet.frames,sheetHeight:sheet.frameHeight*8,durations:sheet.durations,directionDurations:actor.directions.map(d=>d.map(f=>f.ticks)),anchorX:16-actor.minX,anchorY:16-actor.minY,source:"local-gba",command,group}};
+ };
+}
 export function readRedActorSheets(rom, nationalDex) {
   checkRom(rom);
   const files=findRedMonsterFiles(rom),data=findRedMonsterData(rom);

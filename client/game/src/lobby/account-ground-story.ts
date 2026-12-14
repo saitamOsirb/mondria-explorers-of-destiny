@@ -105,11 +105,11 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  if(beat==="magnemite-letter")return {map:"outside",cx:264,cy:280,actors:[point(hero,31,36,4),point(partner,34,34,0)]};
  return null;
 }
-interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:number;durations:number[]}
+interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:number;durations:number[];directionDurations?:number[][];anchorX?:number;anchorY?:number}
 function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
  return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
 }
-interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>}
+interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>}
 interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
@@ -153,7 +153,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const loaded:LoadedActor={actor,idle,meta};
     const walkMeta=data.walkSprites?.[actor.id];
     if((playback||accountActorHasMotion(actor))&&walkMeta)try{const walkImage=await image(ROOT+"tiny-woods-walk/"+actor.id+".webp");if(validStorySheet(walkImage,walkMeta))loaded.walk={meta:walkMeta,image:walkImage};}catch{/* Idle remains valid. */}
-    if(actor.sleepMs){const sleepMeta=data.storySleepSprites?.[actor.id];if(sleepMeta){try{const sleepImage=await image(ROOT+"story-sleep/"+actor.id+".webp");if(validStorySheet(sleepImage,sleepMeta))loaded.sleep={image:sleepImage,meta:sleepMeta};}catch(error){console.warn("Sleep atlas unavailable",error);}}else console.warn("Sleep atlas not installed for",actor.id);}
+    if(actor.sleepMs){const nativeSleep=data.storyNativeSprites?.["6"]?.[actor.id];const sleepMeta=nativeSleep??data.storySleepSprites?.[actor.id];if(sleepMeta){try{const sleepImage=await image(ROOT+(nativeSleep?"story-native/6/":"story-sleep/")+actor.id+".webp");if(validStorySheet(sleepImage,sleepMeta))loaded.sleep={image:sleepImage,meta:sleepMeta};}catch(error){console.warn("Sleep atlas unavailable",error);}}else console.warn("Sleep atlas not installed for",actor.id);}
     return loaded;
    }));
    if(!active||current!==generation)return;
@@ -194,10 +194,10 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const walking=entry.walking&&entry.walk;
      const sleeping=entry.sleep&&elapsed<(entry.actor.sleepMs??0);
      const meta=sleeping?entry.sleep!.meta:walking?walking.meta:entry.meta,src=sleeping?entry.sleep!.image:walking?walking.image:entry.idle;
-     const frame=dungeonAnimationFrameIndex(meta.durations,entry.walking?elapsed:Math.max(0,elapsed-(accountActorHasMotion(entry.actor)?1300:0)));
+     const frame=dungeonAnimationFrameIndex(meta.directionDurations?.[entry.row]??meta.durations,entry.walking?elapsed:Math.max(0,elapsed-(accountActorHasMotion(entry.actor)?1300:0)));
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
-     ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-meta.width/2),Math.round(entry.y-top-meta.height/2-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
+     ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
     }
     if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}
     if(!ready&&(playback?phase>=playback.window.to:elapsed>=hold)){ready=true;onStatus("ready");}
