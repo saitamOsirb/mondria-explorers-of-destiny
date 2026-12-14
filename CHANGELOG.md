@@ -1,5 +1,10 @@
 ## 2026-12-14 — Punto de reanudación de remasterización gráfica
 
+## 2026-12-14 — Referencia narrativa de Monte Acero
+
+- Compilador local de las estaciones GS182 g1/g2 (entrada/reintento) y GS183 g1 (rescate en la cima), con variantes del compañero, orden de interlocutores y esperas explícitas verificadas estructuralmente contra la referencia fijada. No incluye textos extraídos en el repositorio.
+- Ejecutar `node tools/mystery-dungeon/compile-mt-steel-runtime.mjs` y `node --test tools/mystery-dungeon/compile-mt-steel-runtime.test.mjs`. Integración cliente, sincronización de actores y validación ROM pendientes.
+
 ## 2026-12-14 — Continuidad de Monte Acero
 
 - El refugio conserva la misión de Magnemite como completada después de rescatar a Diglett; no vuelve a mostrar su solicitud como pendiente.

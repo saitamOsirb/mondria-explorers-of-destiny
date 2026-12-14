@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {extractSteelPages,compileMtSteel} from "./compile-mt-steel-runtime.mjs";
+const sample=`    WAIT(15),
+    MSG_VAR(2, PARTNER_TALK_KIND, 1),
+    VARIANT(/* == */  1, _("a")),
+    VARIANT(/* == */  1, _("b")),
+    VARIANT_DEFAULT(_("c")),
+    VARIANT_DEFAULT(_("d")),
+    TEXTBOX_CLEAR,
+    WAIT(30),
+    MSG_NPC(-1, _("e")),`;
+test("select partner branch and preserve wait order",()=>{
+ assert.deepEqual(extractSteelPages(sample,1).map(p=>[p.text,p.speakerSlot,p.waitFrames]),[["a",1,15],["b",1,0],["e",-1,30]]);
+ for(const v of [2,3])assert.deepEqual(extractSteelPages(sample,v).map(p=>p.text),["c","d","e"]);
+});
+test("reject unsupported dialogue and missing stations",()=>{
+ assert.throws(()=>extractSteelPages('MSG_QUIET(0, _("x"))',1));
+ assert.throws(()=>extractSteelPages(sample,4));
+ assert.throws(()=>compileMtSteel("",""));
+});
