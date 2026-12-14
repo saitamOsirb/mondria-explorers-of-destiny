@@ -1,5 +1,10 @@
 ## 2026-12-14 — Punto de reanudación de remasterización gráfica
 
+## 2026-12-14 — Diálogos de rescate en la cima
+
+- El encuentro Magnemite de Monte Acero presenta las 13 páginas EN de GS183 g1 agrupadas en tres ventanas sobre los pasos existentes del servidor, respetando variante del compañero y esperas. El paso autoritativo se envía al terminar cada ventana; reconectar repite la ventana vigente.
+- Se conserva el protocolo, combate y guardados existentes. Sin coreografía aérea ni cámara original; traducción ROM y pruebas de navegador pendientes. El paquete local ya instalado es compatible.
+
 ## 2026-12-14 — Entrada narrativa de Monte Acero
 
 - El tablón abre una presentación de llegada o reintento antes de solicitar la expedición al servidor. Usa mapa original, cinco páginas de referencia EN, variante del compañero, esperas y teclado/mando; no cambia las reglas de admisión ni los guardados.

@@ -94,6 +94,34 @@ const thunderwave=view.dungeonId==="thunderwave-cave";
 const steel=view.dungeonId==="mt-steel";
 const targetName=steel?"Diglett":thunderwave?"Magnemite":"Caterpie";
 const campaignReplay=campaign&&selection.campaignReplay===true;
+const steelAssistWindows=[ [0,5], [5,10], [10,13] ];
+let steelAssistPages=null,steelAssistError=false,steelAssistIndex=0,steelAssistKey="",steelAssistReadyAt=0;
+if(steel&&campaign&&!campaignReplay){
+ try{
+  const response=await fetch("/dungeon/story-local/mt-steel.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error("Missing Mt. Steel story");
+  const data=await response.json(),group=data.variants?.summitRescue;
+  const variant=[7,158].includes(selection.partner)?1:[255,152].includes(selection.partner)?3:2;
+  const pages=group?.pages?.[variant];
+  if(data.version!==1||data.scene!=="mt-steel"||data.sourceCommit!=="69fd3c11cb8d90fc727984344ef5f3e90226f2c8"||group?.map!==183||group.group!==1||group.music!=="MUS_IN_THE_DEPTHS_OF_THE_PIT"||!Array.isArray(pages)||pages.map(p=>p?.speakerSlot).join(",")!=="3,1,1,2,1,1,1,1,-1,1,4,4,4"||pages.some(p=>typeof p.text!=="string"||!p.text.trim()||p.text.length>4096||!Number.isSafeInteger(p.waitFrames)||p.waitFrames<0||p.waitFrames>600))throw Error("Invalid Mt. Steel summit story");
+  steelAssistPages=pages;
+ }catch(error){steelAssistError=true;console.warn("Mt. Steel summit reference unavailable",error);}
+}
+function steelAssistWindow(){
+ if(view.encounter?.id!=="magnemite-assist"||view.encounter.step>=3||!steelAssistPages)return null;
+ const step=view.encounter.step,range=steelAssistWindows[step];
+ if(!range)return null;
+ const key=String(step);
+ if(steelAssistKey!==key){steelAssistKey=key;steelAssistIndex=range[0];steelAssistReadyAt=performance.now()+steelAssistPages[steelAssistIndex].waitFrames*1000/60;}
+ return range;
+}
+function steelAssistCaption(){
+ const range=steelAssistWindow();if(!range)return null;
+ const p=steelAssistPages[steelAssistIndex];
+ const speaker=p.speakerSlot===1?selection.partnerName||"Partner":p.speakerSlot===2?"Diglett":p.speakerSlot===3?"Skarmory":"Magnemite";
+ const text=p.text.replaceAll("{NAME_0}",selection.heroName||"Hero").replaceAll("{NAME_3}","Skarmory").replaceAll("{NAME_4}","Magnemite").replace(/\\{COLOR [A-Z_]+\\}|\\{RESET\\}|\\{WAIT_PRESS\\}/g,"").trim();
+ return speaker+": "+text+" ("+(steelAssistIndex+1)+"/"+steelAssistPages.length+" · EN)";
+}
 const ext=campaign?"webp":"png";
 let networkPending=null,requestSequence=0;
 let memory=rememberTerrain(null,view),legs=new Map(),directions=new Map(),nextTurnAt=0,held=new Map(),queued=null,stopped=false;
@@ -295,7 +323,15 @@ function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...vie
 function direction(dx,dy){facing=[dx,dy];directions.set("hero",facing);return act({type:"walk",dx,dy});}
 function queueDirection(dx,dy){if(performance.now()>=nextTurnAt){direction(dx,dy);queued=null;}else queued=[dx,dy];}
 function act(action){
- if(view.encounter){if(action.type!=="scene-next"&&action.type!=="attack"&&action.type!=="stairs")return false;action={type:"scene-next",expectedStep:view.encounter.step};}
+ if(view.encounter){if(action.type!=="scene-next"&&action.type!=="attack"&&action.type!=="stairs")return false;
+  if(view.encounter.id==="magnemite-assist"&&view.encounter.step<3){
+   if(steelAssistError){el("message").textContent=tr("Falta mt-steel.json. Instala los diálogos y vuelve a entrar.","Missing mt-steel.json. Install dialogue and reopen.","Falta mt-steel.json. Instale os diálogos e volte.");return false;}
+   const range=steelAssistWindow();
+   if(range){if(performance.now()<steelAssistReadyAt||networkPending)return false;
+    if(steelAssistIndex+1<range[1]){steelAssistIndex++;steelAssistReadyAt=performance.now()+steelAssistPages[steelAssistIndex].waitFrames*1000/60;el("goal").textContent=steelAssistCaption();return true;}
+   }
+  }
+  action={type:"scene-next",expectedStep:view.encounter.step};}
  const now=performance.now();if(view.status!=="active"||now<nextTurnAt||networkPending)return false;
  if(campaign){
   const requestId="tw_"+(++requestSequence);
@@ -396,7 +432,7 @@ function update(){
  else if(view.status==="active")el("goal").textContent=rescueGoal();
  if(onStairs&&view.status==="active"&&campaignReplay&&view.floorNumber===view.totalFloors)el("message").textContent=tr("Portal de salida. Pulsa Enter para regresar.","Exit portal. Press Enter to return.","Portal de saída. Pressione Enter para voltar.");
  if(onStairs&&view.status==="active"&&view.floorNumber<view.totalFloors)el("message").textContent=(steel?tr("Escaleras encontradas. Pulsa Enter para subir.","Stairs found. Press Enter to ascend.","Escadas encontradas. Pressione Enter para subir."):tr("Escaleras encontradas. Pulsa Enter para bajar.","Stairs found. Press Enter to descend.","Escadas encontradas. Pressione Enter para descer."));
- if(view.encounter){const captions=view.encounter.id==="skarmory-intro"?[tr("Skarmory bloquea el paso.","Skarmory blocks the way.","Skarmory bloqueia o caminho."),tr("Debemos rescatar a Diglett.","We must rescue Diglett.","Precisamos resgatar Diglett."),tr("¡Prepárate para combatir!","Prepare for battle!","Prepare-se para lutar!")]:[tr("Magnemite llega para ayudar.","Magnemite arrives to help.","Magnemite chega para ajudar."),tr("Diglett está a salvo.","Diglett is safe.","Diglett está a salvo."),tr("Regresemos juntos.","Let’s return together.","Vamos voltar juntos.")];el("goal").textContent=captions[view.encounter.step]??"";el("message").textContent=tr("Z / Enter para continuar","Z / Enter to continue","Z / Enter para continuar");stairs.textContent=tr("Continuar escena","Continue scene","Continuar cena");stairsShortcut.lastChild.textContent=stairs.textContent;}
+ if(view.encounter){const captions=view.encounter.id==="skarmory-intro"?[tr("Skarmory bloquea el paso.","Skarmory blocks the way.","Skarmory bloqueia o caminho."),tr("Debemos rescatar a Diglett.","We must rescue Diglett.","Precisamos resgatar Diglett."),tr("¡Prepárate para combatir!","Prepare for battle!","Prepare-se para lutar!")]:[tr("Magnemite llega para ayudar.","Magnemite arrives to help.","Magnemite chega para ajudar."),tr("Diglett está a salvo.","Diglett is safe.","Diglett está a salvo."),tr("Regresemos juntos.","Let’s return together.","Vamos voltar juntos.")];el("goal").textContent=steelAssistCaption()??captions[view.encounter.step]??"";el("message").textContent=tr("Z / Enter para continuar","Z / Enter to continue","Z / Enter para continuar");stairs.textContent=tr("Continuar escena","Continue scene","Continuar cena");stairsShortcut.lastChild.textContent=stairs.textContent;}
  const focused=document.activeElement,focusedKey=focused?.dataset.commandKey;
  itemHost.replaceChildren();moveHost.replaceChildren();
  for(const item of view.bag){
@@ -564,7 +600,7 @@ function draw(now){
   const pending=queued;queued=null;const [dx,dy]=held.size?stepInput(held):pending??[0,0];if(dx||dy)direction(dx,dy);
  }
  const primary=tinyWoodsPrimaryAction(view,facing);
- const primaryText=primary.type==="stairs"?(tr("Hablar","Talk","Falar")):words.attack;
+ const primaryText=view.encounter?tr("Continuar","Continue","Continuar"):primary.type==="stairs"?(tr("Hablar","Talk","Falar")):words.attack;
  if(primaryShortcut.lastChild.textContent!==primaryText)primaryShortcut.lastChild.textContent=primaryText;
  const visualHero=visual({...view.hero,kind:"hero"},now);
  const surface=el("host");
