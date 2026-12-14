@@ -9,13 +9,15 @@ import {loadAwakeningSprite} from "./red-awakening.mjs";
 import {imageArgs,assertTextureSize,runConversion,assetMetadata} from "../assets/media-profiles.mjs";
 const here=dirname(fileURLToPath(import.meta.url)),args=process.argv.slice(2),arg=(name,fallback)=>args.includes(name)?args[args.indexOf(name)+1]:fallback;
 const root=resolve(here,"../../client/public/dungeon/awakening"),reference=resolve(arg("--reference",join(here,"reference/pmd-red")));
+const repairActors=args.includes("--repair-story-actors"),actorIds=repairActors?arg("--species","1,4,7,10,12,25,52,54,66,81,104,133,152,155,158,252,255,258,279,300").split(",").map(Number):[];
+if(repairActors&&(!actorIds.length||actorIds.some(id=>!Number.isInteger(id)||id<1||id>386)))throw Error("Invalid --species list");
 const requestedAssets=arg("--assets",process.env.MONDRIA_PMD_ASSETS),repo=resolve(here,"../.."),manifestPath=join(root,"manifest.json");
 const manifest=JSON.parse(await readFile(manifestPath,"utf8")),quizPath=join(root,"quiz.json"),oldQuiz=await readFile(quizPath);
 if(manifest.version!==1||!manifest.files?.["quiz.json"]||createHash("sha256").update(oldQuiz).digest("hex")!==manifest.files["quiz.json"].sha256)throw Error("Installed quiz manifest does not match; use the original importer.");
 const quiz=JSON.parse(oldQuiz),stage=await mkdtemp(join(dirname(root),".story-repair-")),pending=new Map();
 async function hasVerifiedAsset(name){const entry=manifest.files[name];if(!entry)return false;const actual=await assetMetadata(join(root,name)).catch(()=>null);return actual?.sha256===entry.sha256&&actual.bytes===entry.bytes;}
 async function image(name,png){
- if(!name.startsWith("story-native/")&&!((args.includes("--repair-magnemite"))&&/^(awakening-sprite|tiny-woods-walk|tiny-woods-shadow\/(Idle|Walk))\/81\.webp$/.test(name))&&await hasVerifiedAsset(name))return;
+ if(!repairActors&&!name.startsWith("story-native/")&&!((args.includes("--repair-magnemite"))&&/^(awakening-sprite|tiny-woods-walk|tiny-woods-shadow\/(Idle|Walk))\/81\.webp$/.test(name))&&await hasVerifiedAsset(name))return;
  assertTextureSize(png.readUInt32BE(16),png.readUInt32BE(20));
  const input=join(stage,"input.png"),output=join(stage,"output.webp");
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
@@ -26,7 +28,25 @@ const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("-
 // Dex identities from the pinned ordinary encounter tables for the first three dungeons.
 const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
- if(emotionsOnly){
+ if(repairActors){
+  const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);if(!romPath)throw Error("--repair-story-actors requires --rom");
+  const rom=await readFile(resolve(romPath)),{readRedActorSheets}=await import("./extract-red-actors.mjs");
+  quiz.wakeSprites??={};quiz.walkSprites??={};quiz.storyActorSources??={};
+  const installed=[];
+  for(const id of new Set(actorIds)){
+   const native=readRedActorSheets(rom,id);
+   for(const [name,sheet] of [["awakening-sprite/"+id+".webp",native.idle],["tiny-woods-walk/"+id+".webp",native.walk]]){
+    const m=sheet.meta;
+    if(m.sheetWidth!==sheet.png.readUInt32BE(16)||m.sheetHeight!==sheet.png.readUInt32BE(20)||m.sheetWidth!==m.width*m.durations.length||m.sheetHeight!==m.height*8)throw Error("Invalid native atlas "+name);
+    await image(name,sheet.png);
+   }
+   quiz.wakeSprites[id]=native.idle.meta;quiz.walkSprites[id]=native.walk.meta;
+   quiz.storyActorSources[id]={...quiz.storyActorSources[id],source:"local-gba",monsterIndex:native.monsterIndex,walk:"native",idle:"first-walk-pose"};
+   installed.push({id,idle:native.idle.meta,walk:native.walk.meta});
+  }
+  const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+  console.log(JSON.stringify({validatedActors:installed},null,2));
+ }else if(emotionsOnly){
   const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);if(!romPath)throw Error("--story-emotions requires --rom");
   const {decodeStoryEmotions}=await import("./extract-story-emotions.mjs");
   const effects=decodeStoryEmotions(await readFile(resolve(romPath)));quiz.storyEffects??={};
@@ -122,5 +142,5 @@ try{
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
  }
- console.log(sleepOnly?"Installed decoded local GBA animation groups; see extraction report for missing variants.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
+ console.log(repairActors?"Native story actors repaired with matching metadata; saves, maps, effects and audio unchanged.":sleepOnly?"Installed decoded local GBA animation groups; see extraction report for missing variants.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}

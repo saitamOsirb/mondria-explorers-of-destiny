@@ -1,5 +1,7 @@
 ## 2026-12-13 — Tácticas del compañero y combate de guardianes
 
+- Repair cinematic actor atlas/metadata pairs directly from GBA, including Pelipper, with forced replacement and transactional installation.
+
 - Nueve tácticas originales con requisitos de nivel y políticas Go, menú productivo, persistencia por expedición y validación de revisiones. Movimiento táctico aún es piloto de IA Mondria.
 - Permitir al compañero combatir al guardián narrativo después de sus tres diálogos obligatorios, manteniendo la protección anterior al encuentro.
 - Pruebas Go, compat y GBA del primer corte aprobadas; nuevo test de guardián y distribución pendientes de CI final. Sin modificar guardados ni abrir Wigglytuff prematuramente.
