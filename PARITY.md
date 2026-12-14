@@ -288,3 +288,9 @@ Integrado: encuadre 240×160 con escala uniforme, espera de paquete antes del pr
 ## Extracción nativa de descanso
 
 Referencia pret/pmd-red ce5a84a: ground_lives.c gUnknown_8117F64 y ground_sprite.c sub_80A6EFC: comandos 6/38/39 corresponden a grupos AX 5/13/14. Instalador --sleep-scenes --rom extrae grupos por especie, registra errores y conserva recursos anteriores si no decodifica ninguno. Consumidor utiliza grupo 5 (comando 6), tiempos por dirección y anclaje del atlas. Rama especial 38/39 aún no seleccionada en runtime; extracción B24P y paridad visual pendientes de ejecución local. No se modifica persistencia.
+
+## Validación local de Wigglytuff B24P y regresión de curación
+
+Informe Windows aportado por el propietario el 13/12/2026: auditor local encuentra una única firma estructural en mapa nativo 1, header 3123920, grupo 5 sector 0, actor 0, slot initialization, script 2796056. Los tres marcadores de recompensa/nombre/incorporación están en 2796584, 2798888 y 2799056; el station 2795900 está acotado y contiene la escritura a escenario (5,4) en 2795948. El candidato tiene 153 comandos y 41 registros de mensaje, con dos registros (2796368 y 2797256) que todavía reportan dos tokens desconocidos por idioma. No equivale a una ejecución de escena verificada. Se agrega --summary para evitar volcar miles de líneas en diagnósticos.
+
+El mismo log reproduce dos veces TestOriginalCampaignProgressionAndCompanion: 13 EXP para ambos, compañero nivel 6, PS 30/30. La expectativa antigua 22/30 corresponde a crecimiento sin curación completa; se corrige el test de campaña para la adaptación de curación completa ya documentada, sin cambiar el núcleo Go de crecimiento original ni modificar partidas. Build Go y Vite y arranque con catálogos reales fueron confirmados por el propietario antes de este ajuste; pruebas del nuevo commit pendientes hasta su ejecución. No se activa todavía la escena ni el reclutamiento.
