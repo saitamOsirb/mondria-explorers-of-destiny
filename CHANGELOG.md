@@ -1,3 +1,10 @@
+## 2026-12-13 — Persistencia de zonas y tienda de Wigglytuff
+
+- Tabla aditiva de propiedad y reservas, inicialización autenticada e idempotente al crear/seleccionar y consultar plaza; no duplica progresión de protagonistas.
+- Recibos narrativos Go ordenados con los tres regalos y datos exactos de Magnemite; no se activan antes de las escenas originales. Auditor local B24P de la introducción.
+- Compra transaccional y panel de tienda con proximidad, saldo, precio, fase de historia y bloqueo durante expediciones. La tienda permanece cerrada hasta el recibo real.
+- CI 49193670517 aprobada para persistencia/recibos; revalidación del último bloque de compra/UI pendiente. Sin borrar guardados ni extraer nuevos sprites.
+
 ## 2026-12-13 — Zonas de recreo y ciclo de reclutamiento GBA
 
 - Redesign dark cinematic narration as centered full-screen text with readable bottom controls, without the ordinary dialogue frame or scene counter.
