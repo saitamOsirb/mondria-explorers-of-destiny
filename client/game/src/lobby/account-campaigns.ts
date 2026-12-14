@@ -104,20 +104,14 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   const mark=document.createElement("span");mark.className="rpg-connection-emblem-mark";mark.textContent=actionLabel?"!":"…";emblem.append(mark);
   const heading=document.createElement("h2");heading.id="explorers-connection-heading";heading.className="rpg-connection-title";
   heading.textContent=actionLabel?t("Conexión interrumpida","Connection interrupted","Conexão interrompida"):t("Preparando tu aventura","Preparing your adventure","Preparando sua aventura");
-  const wsFailure=Boolean(actionLabel&&/\(WS \d+\)$/.test(message));
   const status=document.createElement("p");status.className="rpg-connection-copy";status.setAttribute("role",actionLabel?"alert":"status");
-  status.textContent=wsFailure?t("Se ha interrumpido la conexión con Explorers. Intenta conectarte de nuevo.","The connection to Explorers was interrupted. Try connecting again.","A conexão com Explorers foi interrompida. Tente conectar novamente."):message;
+  status.textContent=message;
   panel.append(emblem,heading,status);
   if(actionLabel){
    const actions=document.createElement("div");actions.className="rpg-connection-actions";
    const primary=button(actionLabel,connect);primary.className="rpg-connection-action rpg-connection-primary";
    const leave=button(t("Cerrar sesión","Sign out","Encerrar sessão"),onExit);leave.className="rpg-connection-action rpg-connection-secondary";
    actions.append(primary,leave);panel.append(actions);
-   if(wsFailure){
-    const technical=document.createElement("details");technical.className="rpg-connection-technical";
-    const summary=document.createElement("summary");summary.textContent=t("Detalles técnicos","Technical details","Detalhes técnicos");
-    const detail=document.createElement("p");detail.textContent=message;technical.append(summary,detail);panel.append(technical);
-   }
    root.append(logo,panel);primary.focus({preventScroll:true});
   }else{
    const progress=document.createElement("div");progress.className="rpg-connection-progress";progress.setAttribute("aria-hidden","true");for(let i=0;i<5;i++)progress.append(document.createElement("span"));panel.append(progress);
@@ -125,7 +119,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   }
   atlas.src=atlasUrl;
  }
- function fail(message:string){clear();setMenuMusic(true);showConnectionScreen(message,tr("Reconectar","Reconnect","Reconectar"));}
+ function fail(_message:string){clear();setMenuMusic(true);showConnectionScreen(tr("Se ha interrumpido la conexión con Explorers. Intenta conectarte de nuevo.","The connection to Explorers was interrupted. Try connecting again.","A conexão com Explorers foi interrompida. Tente conectar novamente."),tr("Reconectar","Reconnect","Reconectar"));}
  function send(kind:string,extra:Record<string,unknown>={}){
   if(disposed||pending||socket?.readyState!==WebSocket.OPEN)return false;
   const requestId=campaignUuid();pending={id:requestId,kind};
@@ -425,13 +419,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   };
   ws.onclose=event=>{
    if(socket!==ws||disposed)return;
-   const messages:Record<string,string>={
-    "campaign-database-unavailable":tr("La base de datos de Explorers no está disponible. Revisa MONDRIA_EXPLORERS_DATABASE_URL y reinicia el backend.","Explorers database unavailable. Check MONDRIA_EXPLORERS_DATABASE_URL and restart the backend.","O banco de dados de Explorers está indisponível. Verifique MONDRIA_EXPLORERS_DATABASE_URL e reinicie o backend."),
-    "account-session-required":tr("La sesión Mondria no es válida. Cierra sesión e inicia sesión nuevamente.","Mondria session is invalid. Sign out and sign in again.","A sessão Mondria é inválida. Saia e entre novamente."),
-    "account-session-ended":tr("La sesión Mondria ha caducado. Inicia sesión nuevamente.","Mondria session expired. Sign in again.","A sessão Mondria expirou. Entre novamente."),
-    "platform-unavailable":tr("No se pudo verificar tu sesión.","Your session could not be verified.","Não foi possível verificar sua sessão.")
-   };
-   fail((messages[event.reason]??tr("No se pudo conectar al WebSocket de partidas. Revisa Explorers (4001) y el proxy de Vite.","Could not connect to the campaign WebSocket. Check Explorers (4001) and the Vite proxy.","Não foi possível conectar ao WebSocket de partidas. Verifique Explorers (4001) e o proxy do Vite."))+" (WS "+event.code+")");
+   fail("connection-interrupted");
   };
  }
  connect();
