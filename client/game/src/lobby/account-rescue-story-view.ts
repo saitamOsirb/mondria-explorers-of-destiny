@@ -204,7 +204,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   const page=shownPage();if(!page)return;clearWait();waiting=true;pageVisible=false;row.hidden=true;speaker.hidden=true;refreshAdvance();
   const timeline=current<3?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline){groundReady=false;const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
-  const visualTake=current===12?10+pageIndex:current===15?30+pageIndex:current===14?40:page.take;
+  const visualTake=current===12?10+pageIndex:current===15?30+pageIndex:current===14||current===THUNDERWAVE_DEFEAT_STEP?40:page.take;
   if(current===15&&pageIndex===5)audio.cue(455);
   if(!timeline&&lastTake!==visualTake){lastTake=visualTake;groundReady=false;controller?.setShot(visualTake);}
   if(current>=3)teamName.hidden=current!==4||Boolean(save.teamName)||!!refusal||pageIndex!==pages.length-1||segments(page).length>1;

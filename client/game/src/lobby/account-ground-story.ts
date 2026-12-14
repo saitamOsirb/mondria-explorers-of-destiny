@@ -2,7 +2,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -60,7 +60,7 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  if(beat==="thunderwave-mailbox")return {map:"outside",cx:252,cy:292,actors:[point(hero,31,36,4,true)]};
  if(beat==="thunderwave-mail-warning")return {map:"outside",cx:252,cy:276,actors:[point(hero,33,34,6,true)]};
  if(beat==="thunderwave-mail-reminder")return {map:"outside",cx:276,cy:232,actors:[point(hero,34,28,0,true)]};
- if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[{...point(hero,30,29,0,false),sleepMs:take===40?1000:undefined}],holdMs:take===40?2000:0};
+ if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[{...point(hero,30,29,0,false),sleepMs:take===40?1000:undefined,starterWake:take===40&&[1,4,7,25,52,54,66,104,133,152,155,158,252,255,258,300].includes(hero)}],holdMs:take===40?2000:0};
  // GS180 g1: reference placement and final link 0. Approach and cue timing
  // remain a projection; do not mark this as native script playback.
  if(beat==="thunderwave-arrival"||beat==="thunderwave-retry"){
@@ -110,7 +110,7 @@ function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
  return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
 }
 interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>}
-interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite}}
+interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
@@ -153,7 +153,17 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const loaded:LoadedActor={actor,idle,meta};
     const walkMeta=data.walkSprites?.[actor.id];
     if((playback||accountActorHasMotion(actor))&&walkMeta)try{const walkImage=await image(ROOT+"tiny-woods-walk/"+actor.id+".webp");if(validStorySheet(walkImage,walkMeta))loaded.walk={meta:walkMeta,image:walkImage};}catch{/* Idle remains valid. */}
-    if(actor.sleepMs){const nativeSleep=data.storyNativeSprites?.["6"]?.[actor.id];const sleepMeta=nativeSleep??data.storySleepSprites?.[actor.id];if(sleepMeta){try{const sleepImage=await image(ROOT+(nativeSleep?"story-native/6/":"story-sleep/")+actor.id+".webp");if(validStorySheet(sleepImage,sleepMeta))loaded.sleep={image:sleepImage,meta:sleepMeta};}catch(error){console.warn("Sleep atlas unavailable",error);}}else console.warn("Sleep atlas not installed for",actor.id);}
+    if(actor.sleepMs){
+     const loadNative=async(command:number)=>{
+      const meta=data.storyNativeSprites?.[String(command)]?.[actor.id];
+      if(!meta)throw Error("Missing native story animation "+command+" for "+actor.id);
+      const src=await image(ROOT+"story-native/"+command+"/"+actor.id+".webp");
+      if(!validStorySheet(src,meta))throw Error("Invalid native story animation "+command+" for "+actor.id);
+      return {image:src,meta};
+     };
+     if(actor.starterWake){[loaded.sleep,loaded.wake]=await Promise.all([loadNative(38),loadNative(39)]);}
+     else loaded.sleep=await loadNative(6);
+    }
     return loaded;
    }));
    if(!active||current!==generation)return;
@@ -192,9 +202,14 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     }).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
     for(const entry of positions){
      const walking=entry.walking&&entry.walk;
-     const sleeping=entry.sleep&&elapsed<(entry.actor.sleepMs??0);
-     const meta=sleeping?entry.sleep!.meta:walking?walking.meta:entry.meta,src=sleeping?entry.sleep!.image:walking?walking.image:entry.idle;
-     const frame=dungeonAnimationFrameIndex(meta.directionDurations?.[entry.row]??meta.durations,entry.walking?elapsed:Math.max(0,elapsed-(accountActorHasMotion(entry.actor)?1300:0)));
+     const sleepEnd=entry.actor.sleepMs??0;
+     const sleeping=entry.sleep&&elapsed<sleepEnd;
+     const waking=entry.wake&&elapsed>=sleepEnd&&elapsed<sleepEnd+1000/6;
+     const pose=sleeping?entry.sleep:waking?entry.wake:walking||undefined;
+     const meta=pose?.meta??entry.meta,src=pose?.image??entry.idle;
+     const durations=meta.directionDurations?.[entry.row]??meta.durations;
+     const animationElapsed=waking?elapsed-sleepEnd:entry.walking?elapsed:Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
+     const frame=waking?Math.min(durations.length-1,(()=>{let ticks=animationElapsed*60/1000;for(let i=0;i<durations.length;i++){if(ticks<durations[i]!)return i;ticks-=durations[i]!;}return durations.length-1;})()):dungeonAnimationFrameIndex(durations,animationElapsed);
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
      ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);

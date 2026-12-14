@@ -1,5 +1,7 @@
 ## 2026-12-13 — Regresión de progresión y auditoría Wigglytuff
 
+- Play the native starter wake branch (38→39→idle) in the Thunderwave morning and defeat scenes; require validated local atlas files rather than silently rendering standing actors.
+
 - Corregida la expectativa de PS en la prueba de campaña para conservar la curación completa al subir de nivel ya introducida en Mondria; no se cambia la lógica productiva ni el crecimiento GBA nativo.
 - Registrada la localización europea observada de la escena de Wigglytuff y añadida opción `--summary` con diagnóstico de tokens pendientes y cambios de escenario. Sin activar recompensas ni modificar guardados.
 
