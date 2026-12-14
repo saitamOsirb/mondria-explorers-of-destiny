@@ -82,6 +82,34 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	engine=expedition.New()
 	memberView:=request("expedition","state",nil)["view"].(map[string]any)["moveLearning"].([]any)[1].(map[string]any)
 	for _,slot:=range memberView["slots"].([]any){if slot.(map[string]any)["enabled"]!=false{t.Fatal("AI setting lost")}}
+	// The actual campaign command consumes only owned Gummis and retains
+	// individual IQ through a fresh runtime. Seed inventory for this test.
+	run["enemies"]=[]any{}
+	h:=run["hero"].(map[string]any);h["x"],h["y"]=float64(1),float64(2)
+	run["storyCompanionPosition"]=map[string]any{"x":2,"y":1}
+	run["bag"]=[]map[string]any{{"kind":"gummi-86","quantity":1},{"kind":"gummi-92","quantity":1}}
+	run["belly"],run["bellyDebtTenths"]=float64(40),float64(0)
+	meal:=func(role string,id int)map[string]any{return map[string]any{"type":"eat-gummi","role":role,"itemId":id,"expectedRevision":run["revision"]}}
+	mealCmd:=meal("hero",86)
+	if request("expedition","turn",mealCmd)["accepted"]!=true{t.Fatal("hero gummi rejected")}
+	points:=func(role string)any{return run["redIQ"].(map[string]any)[role].(map[string]any)["points"]}
+	if points("hero")!=float64(7)||points("companion")!=float64(1)||run["belly"].(float64)<89{t.Fatal("incorrect dual-type meal",run["redIQ"],run["belly"])}
+	if request("expedition","turn",mealCmd)["accepted"]!=false||request("expedition","turn",meal("hero",86))["accepted"]!=false{t.Fatal("duplicate or missing Gummi accepted")}
+	if request("expedition","turn",meal("companion",92))["accepted"]!=true||points("companion")!=float64(4)||len(run["bag"].([]any))!=0{t.Fatal("companion meal rejected",run["redIQ"],run["bag"])}
+	toggle:=func(id int,enabled bool)map[string]any{return map[string]any{"type":"iq-skill","role":"companion","skillId":id,"enabled":enabled,"expectedRevision":run["revision"]}}
+	oldTurnIQ:=run["turn"]
+	if request("expedition","turn",toggle(4,true))["accepted"]!=false{t.Fatal("locked IQ skill accepted")}
+	if request("expedition","turn",toggle(6,true))["accepted"]!=true||request("expedition","turn",toggle(23,true))["accepted"]!=true||run["turn"]!=oldTurnIQ{t.Fatal("IQ group change rejected or spent turn")}
+	engine=expedition.New()
+	projected:=request("expedition","state",nil)["view"].(map[string]any)["teamIQ"].([]any)
+	if projected[0].(map[string]any)["points"]!=float64(7)||projected[1].(map[string]any)["points"]!=float64(4){t.Fatal("IQ restore failed")}
+	flags:=int(run["redIQ"].(map[string]any)["companion"].(map[string]any)["flags"].(float64))
+	if flags&(1<<6)!=0||flags&(1<<23)==0{t.Fatal("incompatible IQ skills enabled")}
+	run["storyCompanionPosition"]=map[string]any{"x":2,"y":1}
+	run["enemies"]=[]map[string]any{{"id":"iq-enemy","x":2,"y":2,"speciesId":16,"redPmdId":16,"redLevel":3,"hp":100,"maxHp":100,"attack":1,"defense":0,"redMoves":[]map[string]any{}}}
+	event=request("expedition","turn",map[string]any{"type":"wait","expectedRevision":run["revision"]})
+	if event["accepted"]!=true{t.Fatal("IQ wait rejected")}
+	for _,raw:=range event["events"].([]any){e:=raw.(map[string]any);if e["type"]=="companion-hit"||e["type"]=="companion-move"{t.Fatal("exclusive move user used disabled techniques or basic attack")}}
 	// Persisted synthetic learning offer: exercise the actual command and
 	// projection path, independently from automatic level-up queue generation.
 	hero=run["hero"].(map[string]any)
@@ -113,5 +141,5 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	event=request("next-expedition","state",nil)
 	gate=event["view"].(map[string]any)["recruitment"].(map[string]any)
 	if gate["enabled"]!=false||gate["reason"]!="story-locked"{t.Fatal("recruitment unlocked too soon",gate)}
-	if run["dungeonId"]!="thunderwave-cave"||pp()!=float64(22)||run["redMovePilot"]==nil{t.Fatal("combat state not carried into next mission")}
+	if run["dungeonId"]!="thunderwave-cave"||pp()!=float64(22)||run["redMovePilot"]==nil||points("hero")!=float64(7)||points("companion")!=float64(4){t.Fatal("combat state not carried into next mission")}
 }
