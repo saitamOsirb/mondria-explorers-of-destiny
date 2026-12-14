@@ -14,6 +14,7 @@ export interface DungeonView {
   readonly originalMovesEnabled?:true;
   readonly recruitment?:{readonly enabled:false;readonly reason:"story-locked"|"dungeon-disabled";readonly entryMaxMembers:1|3|4};
   readonly moveLearning?:readonly DungeonLearningMember[];
+  readonly companionTactics?:{readonly selected:number;readonly available:readonly {readonly id:number;readonly level:number;readonly targetsLeader:boolean}[]};
   readonly runId: string;
   readonly dungeonId: string;
   readonly status: "active" | "cleared" | "fainted" | "abandoned";
@@ -75,6 +76,7 @@ export type DungeonGameEvent =
       readonly code: string };
 
 export type DungeonUiAction =
+  | {readonly type:"companion-tactic";readonly tacticId:number;readonly expectedRevision:number}
   | {readonly type:"companion-move-enabled";readonly moveId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"learn-move";readonly role:"hero"|"companion";readonly moveId:number;readonly replaceSlot:number;readonly expectedRevision:number}
   | { readonly type: "scene-next"; readonly expectedStep: number; readonly expectedRevision: number }
@@ -150,6 +152,19 @@ function parseView(input: unknown): DungeonView | null {
   if(v.recruitment!==undefined){
     const r=obj(v.recruitment);
     if(!r||r.enabled!==false||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
+  }
+  if(v.companionTactics!==undefined){
+    const t=obj(v.companionTactics),member=Array.isArray(v.teamProgress)?v.teamProgress.map(obj).find(m=>m?.role==="companion"):undefined;
+    const req:Record<number,number>={0:1,1:25,2:1,3:1,6:35,7:40,8:20,9:15,10:10};
+    if(!t||!member||!int(member.dungeonLevel,1,100)||!int(t.selected,0,10)||!Array.isArray(t.available)||t.available.length<1||t.available.length>9)return null;
+    const level=member.dungeonLevel,ids=new Set<number>();
+    for(const row of t.available){
+      const a=obj(row);
+      if(!a||!int(a.id,0,10)||ids.has(a.id)||req[a.id]!==a.level||req[a.id]>level||
+        a.targetsLeader!==[0,6,7,8,10].includes(a.id))return null;
+      ids.add(a.id);
+    }
+    if(!ids.has(t.selected)||ids.size!==Object.values(req).filter(n=>n<=level).length)return null;
   }
   if(v.moveLearning!==undefined){
     if(v.originalMovesEnabled!==true||!Array.isArray(v.moveLearning)||v.moveLearning.length<1||v.moveLearning.length>2)return null;
@@ -344,6 +359,7 @@ export function dungeonUiCommand(
   if (view.encounter && (action.type !== "scene-next" || action.expectedStep !== view.encounter.step) ||
       !view.encounter && action.type === "scene-next")
     throw new Error("dungeon-ui-command-encounter-conflict");
+  if(action.type==="companion-tactic"&&!view.companionTactics?.available.some(t=>t.id===action.tacticId))throw new Error("dungeon-ui-tactic-locked");
   // No trainer or run identity is ever echoed to the server.
   return { version: 1, kind, requestId, action };
 }
