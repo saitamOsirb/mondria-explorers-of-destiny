@@ -46,6 +46,7 @@
     "dungeon:portraits:install": "node tools/mystery-dungeon/install-portrait-catalog.mjs",
     "test:dungeon:portraits": "node --test tools/mystery-dungeon/install-portrait-catalog.test.mjs",
     "assets:pmd:audit": "node tools/assets/optimize-pmd-atlases.mjs",
-    "assets:pmd:optimize": "node tools/assets/optimize-pmd-atlases.mjs --apply"
+    "assets:pmd:optimize": "node tools/assets/optimize-pmd-atlases.mjs --apply",
+    "update:git": "node tools/mystery-dungeon/update-from-git.mjs"
   }
 }

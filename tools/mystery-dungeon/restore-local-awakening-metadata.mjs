@@ -24,7 +24,7 @@ for(const name of new Set([...Object.keys(base.files),...Object.keys(local.files
  if(same(old,entry))continue;
  // The updated tracked renderer deliberately wins over a local old copy.
  if(name==="tiny-woods.html")continue;
- if(!same(old,next)&&!same(entry,next))throw Error("Both local and upstream changed "+name+"; backup preserved at "+backup);
+ if(!same(old,next)&&!same(entry,next))throw Error("Upstream wins for "+name+"; local backup preserved at "+backup+"; regenerate affected assets.");
  if(!entry)throw Error("Local removal requires review: "+name);
  const dest=resolve(root,name),rel=relative(root,dest);
  if(!rel||rel===".."||rel.startsWith("../")||rel.startsWith("..\\")||isAbsolute(rel))throw Error("Unsafe asset path "+name);

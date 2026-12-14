@@ -1,5 +1,7 @@
 ## 2026-12-14 — Scale3x, introducción y retratos
 
+- Add remote-first Git update command with owner-local metadata backup and compatible asset reconciliation.
+
 - Incorporar Scale3x canónico y fallback a 2x por presupuesto; ampliar selector compartido de gráficos. Aplicar filtros a actores de introducción DOM y GPU, y retratos del componente compartido, preservando atlas y geometría. Preferencia sincronizada entre documentos. HQx/xBRZ y filtros de terreno pendientes; compilación y pruebas visuales pendientes.
 
 ## 2026-12-13 — Remasterización de actores en escenarios terrestres

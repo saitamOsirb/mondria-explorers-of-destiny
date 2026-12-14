@@ -29,3 +29,7 @@ Desde la escena del despertar posterior al test de personalidad y en adelante, l
 ## Catálogo optimizado de retratos
 
 Mantener los retratos distribuibles de PMDCollab/SpriteCollab en WebP lossless de 40×40, sin reescalar; incluir todas las variantes, expresiones, créditos por conjunto, licencia y revisión de origen. Para publicación no comercial autorizada utilizar `npm run dungeon:portraits:install -- --publish` tras validar el catálogo completo. Los PNG originales, ROM y extracciones privadas permanecen fuera de Git; no confundir los retratos públicos con recursos extraídos del cartucho ni atribuirles derechos de terceros. No declarar publicados los archivos hasta comprobar el push.
+
+## Actualización Git autoritativa
+
+origin/main prevalece sobre modificaciones locales generadas. Usar npm run update:git para respaldar quiz/manifest/renderer locales, actualizar por fast-forward y reconciliar únicamente recursos locales compatibles; nunca aplicar un stash antiguo sobre código nuevo. No eliminar .env, ROM, recursos ignorados ni partidas. Conflictos de código ajenos a los tres archivos generados requieren revisión; no usar git clean ni reset --hard indiscriminado.
