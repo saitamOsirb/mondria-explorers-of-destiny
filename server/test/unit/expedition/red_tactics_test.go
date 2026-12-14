@@ -78,4 +78,21 @@ func TestCampaignCompanionTactics(t *testing.T) {
 	// a move catalog or modifying legacy profiles.
 	run["status"]="cleared"
 	if tactic(request("next-expedition","state",nil))["selected"]!=float64(10){t.Fatal("tactic lost on next mission")}
+	geometry(15,true)
+	if request("expedition","turn",selectTactic(0))["accepted"]!=true{t.Fatal("default tactic rejected")}
+	// Simulate the original Mt. Steel boss room in the real reducer. A
+	// protected guardian cannot be damaged before all 3 dialogue checkpoints.
+	run["dungeonId"],run["floorNumber"],run["totalFloors"]="mt-steel",float64(9),float64(9)
+	floor:=run["floor"].(map[string]any)
+	floor["dungeonId"],floor["number"]="mt-steel",float64(9)
+	run["enemies"]=[]any{map[string]any{"id":"guardian","x":3,"y":4,"speciesId":227,"redPmdId":252,"redLevel":10,"hp":100,"maxHp":100,"attack":1,"defense":0,"boss":true}}
+	delete(run,"encounter")
+	if wait()["accepted"]!=false{t.Fatal("boss intro bypassed")}
+	for step:=0;step<3;step++{
+		if request("expedition","turn",map[string]any{"type":"scene-next","expectedStep":step,"expectedRevision":run["revision"]})["accepted"]!=true{t.Fatal("boss dialogue rejected",step)}
+	}
+	result=wait()
+	hit:=false
+	for _,raw:=range result["events"].([]any){e:=raw.(map[string]any);if e["type"]=="companion-hit"&&e["entityId"]=="guardian"{hit=true}}
+	if result["accepted"]!=true||!hit{t.Fatal("companion did not fight released boss",result)}
 }
