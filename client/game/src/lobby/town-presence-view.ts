@@ -14,6 +14,7 @@ import { mountAwakeningIntro } from "./awakening-intro.js";
 import { mountAwakeningReveal } from "./awakening-reveal.js";
 import { DUNGEON_TOWN_PLACES, type DungeonTownLocale,
   type DungeonTownPage } from "./town-model.js";
+import { friendAreaStatus } from "./town-friend-areas.js";
 import { parseTownGroundInteraction, townGroundDialogue,
   type GroundInteraction } from "./town-ground-dialogue.js";
 
@@ -483,7 +484,7 @@ export class DungeonTownPresenceView {
         this.enter("expeditions");
       } else if (data.action === "interaction") {
         const interaction = parseTownGroundInteraction(data.interaction);
-        if (interaction) this.showInteraction(interaction);
+        if (interaction) this.showInteraction(interaction,data.friendAreas);
       }
     }
     return true;
@@ -598,11 +599,13 @@ export class DungeonTownPresenceView {
     this.send({ action: "interact" });
   }
 
-  private showInteraction(value: GroundInteraction): void {
+  private showInteraction(value: GroundInteraction,friendAreas?:unknown): void {
     const dialogue = townGroundDialogue(this.language, value);
     this.activeGroundPlace = dialogue.place;
     this.dialogueTitle.textContent = dialogue.title;
-    this.dialogueBody.textContent = dialogue.body;
+    const isFriendClub=this.accountCampaign&&value.kind==="npc"&&value.id==="wigglytuff";
+    this.dialogueBody.textContent = isFriendClub?friendAreaStatus(this.language,friendAreas):dialogue.body;
+    this.dialogueBody.style.whiteSpace=isFriendClub?"pre-line":"";
     this.dialogueAction.textContent = dialogue.action;
     // Do not offer a button to an unrelated page for services not implemented yet.
     this.dialogueAction.hidden = dialogue.place === null ||
