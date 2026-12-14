@@ -234,3 +234,7 @@ El propietario confirmó en de9de4a la compilación, suites Go, instalación de 
 ## Diagnóstico de sprites mediante registro de combate
 
 Adaptación de presentación web integrada: los impactos enemigos incluyen el ID de especie del atacante desde el reductor productivo; el registro ES/EN/PT identifica al agresor, incluso si golpea al compañero. No modifica daño, IA ni progreso. Pruebas de ejecución y contraste ROM pendientes.
+
+## Niebla de exploración
+
+Adaptación visual integrada: el renderer productivo y su plantilla eliminan la excepción de fondo plano en Cueva Onda Trueno y Monte Acero; reutilizan la textura opaca de Bosque Menudo para áreas desconocidas. Se conserva la proyección autoritativa y el sombreado de terreno recordado. Paleta compartida provisional, comparación visual con ROM y prueba de navegador pendientes.

@@ -1,5 +1,7 @@
 ## 2026-12-13 — Gestión de movimientos y recuperación del reclutamiento
 
+- Use the existing opaque textured exploration fog in every stage of the shared dungeon renderer, instead of flat dark cave backgrounds.
+
 - Combat messages now identify the attacking Pokémon and preserve all incoming hit messages for the turn.
 
 ## Multiplayer presentation

@@ -515,8 +515,8 @@ function draw(now){
  for(let y=Math.floor(cam.y);y<Math.ceil(cam.y+cam.height);y++)for(let x=Math.floor(cam.x);x<Math.ceil(cam.x+cam.width);x++){
   const cell=rows[y]?.[x]??"?",left=x*tile-ox,top=y*tile-oy;
   const fog=cell==="?"||cell==="#"&&dungeonWallProximity(rows,x,y)===0;
-  quads.push(rect(left,top,tile,tile,fog?(thunderwave?"#10121c":FOREST_BACKDROP_COLOR):cell==="#"?"#213b40":"#45503c"));
-  if(fog&&backdropCtx&&!thunderwave)quads.push({image:backdrop,...forestBackdropSource(x,y),x:left,y:top,w:tile,h:tile});
+  quads.push(rect(left,top,tile,tile,fog?FOREST_BACKDROP_COLOR:cell==="#"?"#213b40":"#45503c"));
+  if(fog&&backdropCtx)quads.push({image:backdrop,...forestBackdropSource(x,y),x:left,y:top,w:tile,h:tile});
   if(!fog&&ready){const rule=dtefRuleIndex(rows,x,y);quads.push({image:atlas,sx:((cell==="#"?0:12)+rule%6)*tile,sy:Math.floor(rule/6)*tile,sw:tile,sh:tile,x:left,y:top,w:tile,h:tile});}
   if(cell===">"){
    if(campaignReplay&&view.floorNumber===view.totalFloors){
