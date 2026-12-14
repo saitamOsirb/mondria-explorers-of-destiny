@@ -43,9 +43,28 @@ export function inspectWigglytuffIntro(rom,nav){
   targets,candidates,note:"Static structural candidates only; does not certify dialogue execution, cues, choreography, branch reachability or visual/audio parity."};
 }
 
+// Compact diagnostic for sharing results without thousands of lines of
+// per-language message metadata. The full report remains the default.
+export function summarizeWigglytuffIntro(report){
+ return {scene:report.scene,status:report.status,source:report.source,active:false,
+  candidates:report.candidates.map(c=>({
+   nativeMapId:c.nativeMapId,headerOffset:c.headerOffset,group:c.group,sector:c.sector,
+   scriptOffset:c.scriptOffset,role:c.role,spanStatus:c.spanStatus,markers:c.markers,
+   commandCount:c.commands.length,messageCount:c.commands.filter(q=>q.message).length,
+   unresolvedMessages:c.commands.filter(q=>q.message&&
+    (q.message.status!=="validated-five-language-block"||q.message.languages.some(t=>t.unknownTokenCount!==0)))
+    .map(q=>({offset:q.offset,opcode:q.opcode,status:q.message.status,languages:q.message.languages.filter(t=>t.unknownTokenCount!==0).map(t=>({language:t.language,unknownTokenCount:t.unknownTokenCount}))})),
+   actors:c.actors.map(a=>({kind:a.kind,position:a.position,directionRaw:a.directionRaw})),
+   scenarioWrites:c.stations.flatMap(st=>st.commands.filter(q=>q.opcode===0xa9).map(q=>({stationStatus:st.status,...q})))
+  })),note:report.note};
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- if(process.argv.length!==3)throw Error("Usage: node inspect-wigglytuff-intro.mjs <verified B24P ROM>");
- const rom=await readFile(resolve(process.argv[2]));
+ const args=process.argv.slice(2),summary=args.includes("--summary");
+ const paths=args.filter(a=>a!=="--summary");
+ if(paths.length!==1||args.length!==1+Number(summary))throw Error("Usage: node inspect-wigglytuff-intro.mjs <verified B24P ROM> [--summary]");
+ const rom=await readFile(resolve(paths[0]));
  if(rom.toString("ascii",0xac,0xb0)!=="B24P"||createHash("md5").update(rom).digest("hex")!==MD5)throw Error("Expected verified B24P ROM");
- console.log(JSON.stringify(inspectWigglytuffIntro(rom,extractGroundNavigation(rom)),null,2));
+ const report=inspectWigglytuffIntro(rom,extractGroundNavigation(rom));
+ console.log(JSON.stringify(summary?summarizeWigglytuffIntro(report):report,null,2));
 }
