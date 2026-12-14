@@ -4137,20 +4137,24 @@ var rules = (() => {
           specialDefense: hero.specialDefense
         }, profile2, gained);
         hero = { ...hero, ...redActorFields(profile2, progress) };
+        if (hero.dungeonLevel > previous && hero.hp > 0) hero = { ...hero, hp: hero.maxHp };
         for (let level = previous + 1; level <= hero.dungeonLevel; level++)
           events.push({ type: "level-up", value: level });
         if (companionProgress && (companionVitals == null ? void 0 : companionVitals.hp) !== 0) {
           const partnerProfile = red.byDex(companionProgress.speciesId);
+          const previousPartnerLevel = companionProgress.dungeonLevel;
           companionProgress = { ...companionProgress, ...redAwardCompanion(partnerProfile, companionProgress.dungeonLevel, companionProgress.dungeonExperience, gained) };
-          if (companionVitals)
+          if (companionVitals) {
             companionVitals = growCompanionVitals(companionVitals, redProgressAt(partnerProfile, companionProgress.dungeonLevel).maxHp);
+            if (companionProgress.dungeonLevel > previousPartnerLevel && companionVitals.hp > 0) companionVitals = { ...companionVitals, hp: companionVitals.maxHp, recoveryCarry: 0 };
+          }
         }
       }
     } else {
       hero = { ...hero, dungeonExperience: hero.dungeonExperience + gained };
       const threshold = (hero.dungeonLevel + 1) * 10;
       if (hero.dungeonExperience >= threshold) {
-        hero = { ...hero, dungeonLevel: hero.dungeonLevel + 1, maxHp: hero.maxHp + 3, hp: Math.min(hero.maxHp + 3, hero.hp + 3), attack: hero.attack + 1 };
+        hero = { ...hero, dungeonLevel: hero.dungeonLevel + 1, maxHp: hero.maxHp + 3, hp: hero.hp > 0 ? hero.maxHp + 3 : 0, attack: hero.attack + 1 };
         events.push({ type: "level-up", value: hero.dungeonLevel });
       }
     }

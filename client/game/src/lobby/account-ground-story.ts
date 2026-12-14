@@ -58,8 +58,8 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  if(beat==="magnemite-return"){
   const floating=(x:number,y:number,row:number,halfX:boolean)=>({...point(81,x,y,row,halfX),hover:true});
   // GS181 g1 links: hero/partner walk north toward the two captive Magnemite.
-  if(take===0)return {map:"thunderwave-end",cx:180,cy:210,actors:[
-   point(hero,20,34,4,true),point(partner,24,34,4,true),floating(22,17,7,false),floating(23,17,1,false)]};
+  if(take===0)return {map:"thunderwave-end",cx:180,cy:204,actors:[
+   point(hero,20,21,4,true,34),point(partner,24,21,4,true,34),floating(22,17,7,false),floating(23,17,1,false)]};
   // GS180 g3 native actor placement, slots 2,3,4,5.
   if(take===1||take===2)return {map:"thunderwave-entry",cx:200,cy:148,actors:[
    point(hero,23,20,take===2?0:4,false),point(partner,27,20,take===2?0:4,false),
@@ -76,6 +76,9 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  return null;
 }
 interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:number;durations:number[]}
+function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
+ return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
+}
 interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>}
 interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
@@ -116,9 +119,10 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const meta=data.wakeSprites?.[actor.id];
     if(!meta?.width||!meta.height||!meta.durations?.length)throw Error(ROOT+"quiz.json: wakeSprites["+actor.id+"]");
     const idle=await image(ROOT+"awakening-sprite/"+actor.id+".webp");
+    if(!validStorySheet(idle,meta))throw Error("Invalid story sprite atlas for species "+actor.id+"; repair local actor resources");
     const loaded:LoadedActor={actor,idle,meta};
     const walkMeta=data.walkSprites?.[actor.id];
-    if((playback||accountActorHasMotion(actor))&&walkMeta)try{loaded.walk={meta:walkMeta,image:await image(ROOT+"tiny-woods-walk/"+actor.id+".webp")};}catch{/* Idle remains valid. */}
+    if((playback||accountActorHasMotion(actor))&&walkMeta)try{const walkImage=await image(ROOT+"tiny-woods-walk/"+actor.id+".webp");if(validStorySheet(walkImage,walkMeta))loaded.walk={meta:walkMeta,image:walkImage};}catch{/* Idle remains valid. */}
     return loaded;
    }));
    if(!active||current!==generation)return;

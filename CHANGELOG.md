@@ -1,5 +1,7 @@
 ## 2026-12-13 — Persistencia de zonas y tienda de Wigglytuff
 
+- Validate cinematic sprite atlas geometry, animate the approach to captive Magnemite, provide an explicit local native Magnemite repair option, and restore living party members to full HP on level-up as a Mondria adaptation.
+
 - Tabla aditiva de propiedad y reservas, inicialización autenticada e idempotente al crear/seleccionar y consultar plaza; no duplica progresión de protagonistas.
 - Recibos narrativos Go ordenados con los tres regalos y datos exactos de Magnemite; no se activan antes de las escenas originales. Auditor local B24P de la introducción.
 - Compra transaccional y panel de tienda con proximidad, saldo, precio, fase de historia y bloqueo durante expediciones. La tienda permanece cerrada hasta el recibo real.
