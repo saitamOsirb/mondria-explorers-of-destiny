@@ -50,12 +50,21 @@ func ValidNickname(name string) bool {
 	return true
 }
 
+// Existing Mondria hero/partner names may be up to 16 runes. Preserve
+// these saved identities; only newly recruited nicknames use the GBA limit.
+func validMemberName(m Member) bool {
+	if m.Role=="recruit"{return ValidNickname(m.Name)}
+	if m.Name==""||m.Name!=strings.TrimSpace(m.Name)||utf8.RuneCountInString(m.Name)>16||!utf8.ValidString(m.Name){return false}
+	for _,r:=range m.Name{if unicode.IsControl(r)||unicode.Is(unicode.Cf,r){return false}}
+	return true
+}
 func validateMember(c *progression.Catalog,m Member)(progression.Species,error){
-	if c==nil||m.ID==""||len(m.ID)>128||!ValidNickname(m.Name)||m.IQ<1||m.IQ>999||
+	if c==nil||m.ID==""||len(m.ID)>128||!validMemberName(m)||m.IQ<1||m.IQ>999||
 		(m.Role!="hero"&&m.Role!="companion"&&m.Role!="recruit"){
 		return progression.Species{},fmt.Errorf("invalid-recruit-member")
 	}
 	p,err:=c.Metadata(m.PMDID,false);if err!=nil{return p,err}
+	if _,ok:=friendarea.Lookup(p.FriendArea);!ok{return p,fmt.Errorf("unknown-recruit-friend-area")}
 	v:=m.Progress
 	if v.Level<1||v.Level>100||v.Experience<0||v.Experience>progression.ExperienceCap||
 		v.MaxHP<1||v.MaxHP>999||v.HP<0||v.HP>v.MaxHP||
