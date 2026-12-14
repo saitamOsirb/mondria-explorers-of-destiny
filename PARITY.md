@@ -280,3 +280,7 @@ Fuente fijada pret/pmd-red ce5a84a: ground_data_d02p01_station.h y ground_data_d
 ## Cueva Onda Trueno — regreso y mañana
 
 Integrado: GS9 g23 link 18, GS9 g25 links 19–21, animaciones de aproximación/despedida, saltos proyectados, aviso de recompensa visual sin alterar la liquidación del servidor, BGM 114 (GS181) y fanfarria 455 (GS9 g25) con instalador local. Fuente pret/pmd-red ce5a84a, include/constants/bg_music.h y ground_data_b01p01a_station.h. Saltos, momento exacto de fanfarria y aviso agrupado son aproximaciones; faltan animaciones nativas INIT_SLEEP/WAKEUP, efectos Smile/Notice, cámara y ejecución contra ROM. No se han ejecutado pruebas de compilación ni visuales.
+
+## Cueva Onda Trueno — encuadre, despertar y audio
+
+Integrado: encuadre 240×160 con escala uniforme, espera de paquete antes del primer plano, fundidos BGM de GS181 (120 ticks), GS9 g23 (60), GS9 g25 (150), proyección de despertar con Sleep local PMDO opcional. ground_event_data.h documenta INIT_SLEEP_FUNC/WAKEUP_FUNC: animación 6→2 con 60+60 ticks o rama 38→39→2; no se ha verificado la selección de rama ni extraído estos atlas nativos. Sleep PMDO es adaptación provisional explícita; el instalador --sleep-scenes reporta ausentes. No se añaden efectos Smile inventados; comparación ROM, cámara exacta, compilación y pruebas pendientes.

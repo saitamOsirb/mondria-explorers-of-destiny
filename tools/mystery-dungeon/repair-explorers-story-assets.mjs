@@ -21,12 +21,21 @@ async function image(name,png){
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
  const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await copyFile(output,dest);pending.set(name,dest);
 }
-const forceMagnemite=args.includes("--repair-magnemite");
+const forceMagnemite=args.includes("--repair-magnemite"),sleepOnly=args.includes("--sleep-scenes");
 const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("--dream"),combatRoster=args.includes("--combat-roster");
 // Dex identities from the pinned ordinary encounter tables for the first three dungeons.
 const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
- if(dreamOnly){
+ if(sleepOnly){
+  quiz.storySleepSprites??={};
+  const missing=[];
+  for(const id of [1,4,7,25,52,54,66,104,133,152,155,158,252,255,258,300]){
+   try{const assets=await resolvePmdoActorSource(repo,id,requestedAssets);const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,"Sleep");await image("story-sleep/"+id+".webp",png);quiz.storySleepSprites[id]=meta;}
+   catch(error){missing.push({id,reason:String(error.message??error)});}
+  }
+  console.log(JSON.stringify({sleepInstalled:Object.keys(quiz.storySleepSprites),missing},null,2));
+  const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+ }else if(dreamOnly){
   const missing=await exportAccountDestinationMaps(reference,image,[["PERSONALITY_TEST_CYAN","thunderwave-dream"]]);
   if(missing.length)throw Error(missing.map(item=>item.id+": "+item.message).join("\n"));
  }else if(previewOnly){
@@ -97,5 +106,5 @@ try{
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
  }
- console.log(combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
+ console.log(sleepOnly?"Installed available local PMDO sleep sheets; no native GBA claim.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}

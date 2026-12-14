@@ -1,5 +1,7 @@
 ## 2026-12-13 — Persistencia de zonas y tienda de Wigglytuff
 
+- Preserve native 3:2 framing for Thunderwave cinematics, add local sleep-sheet installation and wake staging, avoid premature shots during package loading, and fade music using native script durations.
+
 - Extend Thunderwave cinematic staging with original base departure links, morning approach, projected celebration jumps, rescue reward notice, correct GS181 music and optional native fanfare installation.
 
 - Reconstruct Thunderwave rescue approach and departure using GS181/GS180 link positions, add per-message Magnemite turns, white transition flashes and completion gating.

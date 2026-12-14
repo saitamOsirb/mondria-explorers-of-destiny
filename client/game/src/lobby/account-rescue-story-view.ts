@@ -180,7 +180,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   if(current===12&&!closingDone&&!closing&&panel.dataset.rewardShown!=="true"){panel.dataset.rewardShown="true";speaker.textContent="";portraitFrame.hidden=true;line.textContent=t("500 Poké · Semilla Revivir · Baya Safre","500 Poké · Reviver Seed · Rawst Berry","500 Poké · Semente Reviver · Fruta Rawst");audio.cue(ACCOUNT_STORY_AUDIO.reward);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
-  if((current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP||current===11||current===12||current===13||current===15)&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(current===11?3:current===12?2:current===13?20:current===15?21:1);return;}
+  if((current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP||current===11||current===12||current===13||current===15)&&!closing&&!closingDone){closing=true;if(current===11||current===13||current===15)audio.fadeMusic(current===11?120:current===13?60:150);refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(current===11?3:current===12?2:current===13?20:current===15?21:1);return;}
  const timeline=current===2&&pages.length?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setReunionWindow(timeline,reunionClosingWindow(timeline),sceneAudio);return;}
   sendCheckpoint(name);
@@ -204,7 +204,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   const page=shownPage();if(!page)return;clearWait();waiting=true;pageVisible=false;row.hidden=true;speaker.hidden=true;refreshAdvance();
   const timeline=current<3?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline){groundReady=false;const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
-  const visualTake=current===12?10+pageIndex:current===15?30+pageIndex:page.take;
+  const visualTake=current===12?10+pageIndex:current===15?30+pageIndex:current===14?40:page.take;
   if(current===15&&pageIndex===5)audio.cue(455);
   if(!timeline&&lastTake!==visualTake){lastTake=visualTake;groundReady=false;controller?.setShot(visualTake);}
   if(current>=3)teamName.hidden=current!==4||Boolean(save.teamName)||!!refusal||pageIndex!==pages.length-1||segments(page).length>1;
@@ -270,7 +270,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
     });
    }
    lastTake=loadingPages&&(strictBase(step)||step>=11)?-1:data.shot.take;
-   controller?.setShot(loadingPages?0:data.shot.take);
+   if(!loadingPages)controller?.setShot(data.shot.take);
    const id=data.shot.speaker==="hero"?save.hero:data.shot.speaker==="guide"?save.partner:data.shot.speaker==="caterpie"?10:data.shot.speaker==="butterfree"?12:data.shot.speaker==="pelipper"?279:data.shot.speaker==="magnemite"&&step>=ACCOUNT_STORY_TOTAL?81:null;
    speaker.textContent=data.shot.speaker==="hero"?save.heroName:data.shot.speaker==="guide"?save.partnerName:data.shot.speaker==="narrator"?"Mondria":data.shot.speaker==="magnemite"?(step>=ACCOUNT_STORY_TOTAL?"Magnemite":t("Carta de Magnemite","Magnemite’s letter","Carta de Magnemite")):data.shot.speaker[0]!.toUpperCase()+data.shot.speaker.slice(1);
    delete portrait.dataset.fallback;line.textContent=data.shot.line;portraitFrame.hidden=id===null;if(id!==null){portrait.src=icons(id);if(portrait.complete&&!portrait.naturalWidth)portraitFrame.hidden=true;}else portrait.removeAttribute('src');

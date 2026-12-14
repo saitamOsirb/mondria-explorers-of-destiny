@@ -18,7 +18,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
  type Lane={audio:HTMLAudioElement;id:number|null;version:number;failed:boolean;pending:boolean;channel:"music"|"effect";format:"ogg"|"webm"|"mp3"};
  const bgm:Lane={audio:music,id:null,version:0,failed:false,pending:false,channel:"music",format:"webm"};
  const sfx:Lane={audio:effect,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};
- let active=true;
+ let active=true,fadeTimer:ReturnType<typeof setInterval>|undefined;
  const sceneLanes=new Map<number,Lane>();
  function notify(lane:Lane,kind:AudioStatus["kind"]){if(active&&lane.id!==null)report({kind,id:lane.id,channel:lane.channel});}
  function source(lane:Lane,id:number,format:Lane["format"]){
@@ -59,6 +59,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
   if(bgm.failed)source(bgm,bgm.id,bgm.id===103?"ogg":"webm");
   resume();
  }
+ function cancelFade(){if(fadeTimer!==undefined){clearInterval(fadeTimer);fadeTimer=undefined;}music.volume=clamp(musicVolume);}
  function stop(lane:Lane){
   ++lane.version;lane.pending=false;lane.failed=false;lane.id=null;
   const a=lane.audio;a.onerror=null;a.pause();a.removeAttribute("src");a.load();
@@ -72,7 +73,9 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
    if(!lane){const a=makeAudio();a.preload="auto";a.volume=effect.volume;lane={audio:a,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};sceneLanes.set(id,lane);}
    source(lane,id,"ogg");play(lane);
   },
+  fadeMusic(ticks:number){cancelFade();const start=Date.now(),duration=Math.max(1,ticks*1000/60);fadeTimer=setInterval(()=>{const p=Math.min(1,(Date.now()-start)/duration);music.volume=clamp(musicVolume)*(1-p);if(p===1){clearInterval(fadeTimer);fadeTimer=undefined;music.pause();}},25);},
   setStep(step:number){
+   cancelFade();
    const wanted=accountStoryMusic(step);
    if(bgm.id!==wanted){
     if(wanted===null)stop(bgm);else source(bgm,wanted,wanted===103?"ogg":"webm");
@@ -87,6 +90,6 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
    try{effect.currentTime=0;}catch{/* Not yet seekable. */}
    play(sfx);
   },
-  dispose(){active=false;stopSceneCues();stop(bgm);stop(sfx);}
+  dispose(){active=false;cancelFade();stopSceneCues();stop(bgm);stop(sfx);}
  };
 }

@@ -2,7 +2,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -31,6 +31,14 @@ export function fitAccountGroundCamera(viewWidth:number,viewHeight:number,dpr:nu
 const point=(id:number,x:number,y:number,row:number,halfX=true,fromY?:number):Actor=>({id,x:x*8+(halfX?4:0),y:y*8+4,row,...(fromY===undefined?{}:{fromY:fromY*8+4})});
 /** Source station coordinates: GS178 g3, GS9 g17/g18/g20, GS12 g2/g3.
  * These are representative poses, not an interpreter of the original scripts. */
+// Preserve the GBA 240x160 composition rather than cropping actors on wide displays.
+export function fitNativeStoryCamera(viewWidth:number,viewHeight:number,dpr:number,mapWidth:number,mapHeight:number,cx:number,cy:number){
+ const ratio=Number.isFinite(dpr)&&dpr>0?dpr:1;
+ const width=Math.min(WIDTH,mapWidth),height=Math.min(HEIGHT,mapHeight);
+ const available=Math.min(viewWidth*ratio/width,viewHeight*ratio/height);
+ const scale=available>=1?Math.floor(available):Math.max(.01,available);
+ return {width,height,scale,left:Math.max(0,Math.min(mapWidth-width,Math.round(cx-width/2))),top:Math.max(0,Math.min(mapHeight-height,Math.round(cy-height/2))),cssWidth:width*scale/ratio,cssHeight:height*scale/ratio,cssLeft:(viewWidth-width*scale/ratio)/2,cssTop:(viewHeight-height*scale/ratio)/2};
+}
 export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder",take:number,hero:number,partner:number):Shot|null{
  if(beat==="tiny-woods-defeat")return {map:"reunion",cx:216,cy:188,actors:[
   ...(take===2?[{...point(hero,6,24,6,true),fromX:200},{...point(partner,9,24,6,true),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
@@ -52,7 +60,7 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  if(beat==="thunderwave-mailbox")return {map:"outside",cx:252,cy:292,actors:[point(hero,31,36,4,true)]};
  if(beat==="thunderwave-mail-warning")return {map:"outside",cx:252,cy:276,actors:[point(hero,33,34,6,true)]};
  if(beat==="thunderwave-mail-reminder")return {map:"outside",cx:276,cy:232,actors:[point(hero,34,28,0,true)]};
- if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[point(hero,30,29,0,false)]};
+ if(beat==="resume")return {map:"inside",cx:240,cy:276,actors:[{...point(hero,30,29,0,false),sleepMs:take===40?1000:undefined}],holdMs:take===40?2000:0};
  // GS180 g1: reference placement and final link 0. Approach and cue timing
  // remain a projection; do not mark this as native script playback.
  if(beat==="thunderwave-arrival"||beat==="thunderwave-retry"){
@@ -65,7 +73,7 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  if(beat==="magnemite-return"){
   const floating=(x:number,y:number,row:number,halfX:boolean)=>({...point(81,x,y,row,halfX),hover:true});
   // GS181 g1 links: hero/partner walk north toward the two captive Magnemite.
-  if(take===0)return {map:"thunderwave-end",cx:180,cy:204,actors:[
+  if(take===0)return {map:"thunderwave-end",cx:180,cy:216,actors:[
    {...point(hero,20,23,4,true,34),durationMs:1467},{...point(partner,24,23,4,true,34),durationMs:1467},floating(22,17,7,false),floating(23,17,1,false)],holdMs:1717};
   // GS181 links 1/3, followed by the station white flash.
   if(take===3)return {map:"thunderwave-end",cx:180,cy:204,actors:[
@@ -101,8 +109,8 @@ interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:numbe
 function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
  return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
 }
-interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>}
-interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite}}
+interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>}
+interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
@@ -145,6 +153,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const loaded:LoadedActor={actor,idle,meta};
     const walkMeta=data.walkSprites?.[actor.id];
     if((playback||accountActorHasMotion(actor))&&walkMeta)try{const walkImage=await image(ROOT+"tiny-woods-walk/"+actor.id+".webp");if(validStorySheet(walkImage,walkMeta))loaded.walk={meta:walkMeta,image:walkImage};}catch{/* Idle remains valid. */}
+    if(actor.sleepMs){const sleepMeta=data.storySleepSprites?.[actor.id];if(sleepMeta){try{const sleepImage=await image(ROOT+"story-sleep/"+actor.id+".webp");if(validStorySheet(sleepImage,sleepMeta))loaded.sleep={image:sleepImage,meta:sleepMeta};}catch(error){console.warn("Sleep atlas unavailable",error);}}else console.warn("Sleep atlas not installed for",actor.id);}
     return loaded;
    }));
    if(!active||current!==generation)return;
@@ -161,7 +170,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const changed=viewportDirty||ratio!==lastRatio||!camera;
     if(changed){
      const rect=canvas.parentElement!.getBoundingClientRect();
-     camera=fitAccountGroundCamera(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
+     camera=(beat==="magnemite-return"||beat==="thunderwave-arrival"||beat==="thunderwave-retry"||beat==="post-thunderwave-base"?fitNativeStoryCamera:fitAccountGroundCamera)(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
      canvas.width=camera.width;canvas.height=camera.height;
      Object.assign(canvas.style,{width:camera.cssWidth+"px",height:camera.cssHeight+"px",left:camera.cssLeft+"px",top:camera.cssTop+"px"});
      viewportDirty=false;lastRatio=ratio;
@@ -183,7 +192,8 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     }).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
     for(const entry of positions){
      const walking=entry.walking&&entry.walk;
-     const meta=walking?walking.meta:entry.meta,src=walking?walking.image:entry.idle;
+     const sleeping=entry.sleep&&elapsed<(entry.actor.sleepMs??0);
+     const meta=sleeping?entry.sleep!.meta:walking?walking.meta:entry.meta,src=sleeping?entry.sleep!.image:walking?walking.image:entry.idle;
      const frame=dungeonAnimationFrameIndex(meta.durations,entry.walking?elapsed:Math.max(0,elapsed-(accountActorHasMotion(entry.actor)?1300:0)));
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.

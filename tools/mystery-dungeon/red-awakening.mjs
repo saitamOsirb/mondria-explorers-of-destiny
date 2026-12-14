@@ -77,7 +77,7 @@ export function readButterfreePath(source){
  return coords;
 }
 export async function loadAwakeningSprite(assets,id,motion="Idle"){
- if(!["Idle","Walk","Attack","Hurt","Faint"].includes(motion))throw Error("Unsupported animation "+motion);
+ if(!["Idle","Walk","Attack","Hurt","Faint","Sleep"].includes(motion))throw Error("Unsupported animation "+motion);
  const folder=join(assets,"Sprite",String(id).padStart(4,"0"));
  const xml=await readFile(join(folder,"AnimData.xml"),"utf8");
  const entry=[...xml.matchAll(/<Anim>([\s\S]*?)<\/Anim>/g)].map(m=>m[1]).find(s=>s.includes("<Name>"+motion+"</Name>"));
