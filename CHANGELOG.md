@@ -1,5 +1,7 @@
 ## 2026-12-14 — HQ2x, HQ3x y HQ4x
 
+- Reconcile generated local quiz asset catalogs with upstream metadata without replacing narrative fields.
+
 - Integrar tablas originales HQx del port gamestdio/hqx, revisión 2e568e3, bajo LGPL-2.1-o-posterior. Adaptación a buffers RGBA, protección de alfa, selectores y presupuesto compartido. Módulo reemplazable y código fuente con atribución. xBRZ pendiente; compilación y pruebas visuales pendientes.
 
 ## 2026-12-14 — Filtros xBR originales

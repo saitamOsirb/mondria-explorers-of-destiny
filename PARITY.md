@@ -358,3 +358,7 @@ Video del propietario (10 s): Charmander aparece recortado o desaparece durante 
 ## Reparación transversal PMD
 
 Evidencia local: Wurmple invisible representado por cuadrado rojo en Bosque Menudo B2F; video de despertar muestra Butterfree recortada/intermitente. Los iframe index.html y tiny-woods.html siguen consumiendo wakeSprites/walkSprites, distintos de storyActorSprites del refugio. --repair-all-pmd sustituye atlas y metadata en ambos contratos, fuerza reemplazo aun con hash anterior válido, instala sombras y movimientos de combate disponibles para iniciales y roster conocido de tres mazmorras. Sin fallback GBA; si falta Idle/Walk aborta antes del commit local. No certifica todos los Pokémon del juego ni elimina posibles defectos del filtro. Pruebas locales pendientes, persistencia intacta.
+
+## Conservación de animaciones locales al actualizar
+
+El propietario confirmó 48/48 atlas nativos de sueño/despertar reinstalados tras el bloqueo de Torchic 255 comando 38. Reconciliación de quiz por campos de recursos y tres versiones (base/local/remoto); narrativa remota siempre prevalece, altas locales compatibles se conservan, conflicto de archivos de imagen sigue bloqueando reconciliación para evitar metadata incoherente. Hash del quiz recalculado. Prueba lógica JS ejecutada; prueba de integración Windows pendiente. Misiones 1/2 todavía no certificadas.
