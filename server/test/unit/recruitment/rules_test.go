@@ -51,3 +51,15 @@ func TestOrdinaryRecruitmentEligibility(t *testing.T){
 	d,err=recruitment.Evaluate(profile,e,5,false)
 	if err!=nil||d.Eligible||d.Reason!="special-join"{t.Fatal("special join",d,err)}
 }
+
+func TestOriginalDungeonAdmission(t *testing.T) {
+	for i:=0;i<98;i++{
+		d,ok:=recruitment.Dungeon(i)
+		if !ok||d.ID!=i||d.Symbol==""||(d.EntryMaxMembers!=1&&d.EntryMaxMembers!=3&&d.EntryMaxMembers!=4){t.Fatal(i,d)}
+	}
+	for _,id:=range []int{-1,98}{if _,ok:=recruitment.Dungeon(id);ok{t.Fatal("invalid dungeon",id)}}
+	for _,tc:=range []struct{id,limit int;enabled bool}{{0,3,false},{1,3,true},{2,3,true},{6,4,true},{21,1,true}}{
+		d,_:=recruitment.Dungeon(tc.id)
+		if d.EntryMaxMembers!=tc.limit||d.RecruitingEnabled!=tc.enabled{t.Fatal(tc,d)}
+	}
+}
