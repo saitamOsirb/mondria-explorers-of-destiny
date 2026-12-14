@@ -16,6 +16,7 @@ import (
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/layout"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/recruitment"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/tactics"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 )
 
@@ -173,6 +174,13 @@ func New() *Engine {
 		next, accepted, err := combatdata.SetAIEnabled(slots, disabled, id, enabled)
 		if err != nil { panic(vm.NewGoError(err)) }
 		return encodeJSON(object{"accepted":accepted,"disabled":next})
+	})
+	vm.Set("nativeRedTactics", func(level int) string { return encodeJSON(tactics.Available(level)) })
+	vm.Set("nativeRedTacticAllowed", func(id, level int) bool { return tactics.Allowed(tactics.ID(id),level) })
+	vm.Set("nativeRedTacticPolicy", func(id,level,hp,maxHP int) string {
+		policy,err:=tactics.Evaluate(tactics.ID(id),level,hp,maxHP)
+		if err!=nil{panic(vm.NewGoError(err))}
+		return encodeJSON(policy)
 	})
 	vm.Set("process", object{"env": catalogs})
 	vm.Set("readCatalog", func(path string) string {
