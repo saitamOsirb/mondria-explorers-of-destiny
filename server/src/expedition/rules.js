@@ -762,6 +762,7 @@ var rules = (() => {
   }
   function tacticCompanionStep(run,from,hero,obstacles,stepAllowed,mode) {
     if(mode==="stay")return from;
+    if(mode==="follow")return followStoryLeader(run.floor,from,hero,obstacles,stepAllowed);
     const floor=run.floor, dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
     const foes=run.enemies.filter(e=>e.hp>0&&!e.boss&&!isNarrativeGuardian(run,e)&&canSeeDungeonPosition(floor,from,e));
     foes.sort((a,b)=>dist(from,a)-dist(from,b));
