@@ -40,6 +40,8 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	}
 	event:=request("expedition","state",nil)
 	if event["view"].(map[string]any)["originalMovesEnabled"]!=true{t.Fatal("original moves not projected")}
+	gate:=event["view"].(map[string]any)["recruitment"].(map[string]any)
+	if gate["enabled"]!=false||gate["reason"]!="dungeon-disabled"{t.Fatal("Tiny Woods recruitment enabled",gate)}
 	hero:=run["hero"].(map[string]any)
 	moves:=hero["moves"].([]any)
 	if len(moves)!=2||moves[0].(map[string]any)["name"]!="Tackle"||moves[0].(map[string]any)["pp"]!=float64(22){t.Fatalf("initial moves: %+v",moves)}
@@ -108,6 +110,8 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	// Use a completed test snapshot to exercise the genuine next-expedition
 	// admission without spending an entire dungeon on a synthetic map.
 	run["status"]="cleared"
-	request("next-expedition","state",nil)
+	event=request("next-expedition","state",nil)
+	gate=event["view"].(map[string]any)["recruitment"].(map[string]any)
+	if gate["enabled"]!=false||gate["reason"]!="story-locked"{t.Fatal("recruitment unlocked too soon",gate)}
 	if run["dungeonId"]!="thunderwave-cave"||pp()!=float64(22)||run["redMovePilot"]==nil{t.Fatal("combat state not carried into next mission")}
 }
