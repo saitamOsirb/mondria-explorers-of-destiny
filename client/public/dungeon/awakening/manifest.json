@@ -1494,8 +1494,8 @@
       "sha256": "abf36e43932a066ac1935b6035d565383ae9ea0e554b4ebabd843e093237bfd0"
     },
     "index.html": {
-      "bytes": 47311,
-      "sha256": "bc4d028e5b1346e060c88705db5f24927f34ea0fab02a860543fa2fd89e1e582"
+      "bytes": 47341,
+      "sha256": "307c9305f7106663ac887c9f6ec30ac5539de974e6f74ec928ec9f700adea0c3"
     },
     "model.mjs": {
       "bytes": 9937,
@@ -1506,8 +1506,8 @@
       "sha256": "fc8fa793a89e8bf494a5b2a37c9e9d28aecf7f2ea0969ffca97e7115dd4e1624"
     },
     "pmd-portrait.mjs": {
-      "bytes": 2880,
-      "sha256": "14144bc96e2ac26aa860ce27e2d67dfd067d070f762088cb8cfb2c2eb39b81bb"
+      "bytes": 2887,
+      "sha256": "949cf46568cf9ed86bb560fd7d5a5e3cb7f94275c8c0792cb755d9cae1f1fc42"
     },
     "pmd-portrait.css": {
       "bytes": 1448,
@@ -1522,8 +1522,8 @@
       "sha256": "3ce08b267d0a3ec1600f25a992c8d1d1561538314fcd218a2aef5fd91f0a25ba"
     },
     "tiny-woods.html": {
-      "bytes": 63871,
-      "sha256": "778b6fdc539795def950c8ce3ba33cdded802e74a531c97e9fa4eeec3a96904b"
+      "bytes": 64039,
+      "sha256": "2df027dc9417575d6fbd722c6e999906750eba54be0f9cb40fe9760b2f8552ac"
     },
     "tiny-woods-presentation.mjs": {
       "bytes": 13152,
@@ -1918,8 +1918,8 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 4706,
-      "sha256": "bda573072adcaf58643b03153cc1bcfa42510fde270436dda0d52b5be39500bc"
+      "bytes": 7528,
+      "sha256": "9e5ee665199bc2d505a2c0fcca08cd2ca993b899eb32b5d194ec496614bd0b06"
     }
   }
 }

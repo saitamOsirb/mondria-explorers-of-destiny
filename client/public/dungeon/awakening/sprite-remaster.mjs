@@ -1,8 +1,8 @@
 // Presentation-only pixel filters. Source sheets and logical coordinates remain unchanged.
-export const GRAPHICS_FILTERS=Object.freeze(["original","scale2x","scale3x","scale4x","smooth"]);
+export const GRAPHICS_FILTERS=Object.freeze(["original","scale2x","scale3x","scale4x","edge2x","edge3x","smooth"]);
 export function normalizeFilter(value){return GRAPHICS_FILTERS.includes(value)?value:"original";}
 export function sceneScale(filter,w,h){
- const requested=filter==="scale4x"?4:filter==="scale3x"?3:filter==="scale2x"?2:1;
+ const requested=filter==="scale4x"?4:(filter==="scale3x"||filter==="edge3x")?3:(filter==="scale2x"||filter==="edge2x")?2:1;
  for(const s of requested===4?[4,2]:requested===3?[3,2]:requested===2?[2]:[])if(w*s<=2048&&h*s<=2048&&w*h*s*s<=4194304)return s;
  return 1;
 }
@@ -40,20 +40,70 @@ export function scale3x(input,w,h){
  }
  return out;
 }
+// Mondria Edge: original colour-aware corner interpolation, not HQx or xBRZ.
+// RGBA byte order is explicit; alpha boundaries never mix with opaque colours.
+function colorDistance(a,b){
+ if((a>>>24)!==(b>>>24))return Infinity;
+ const r=(a&255)-(b&255),g=((a>>>8)&255)-((b>>>8)&255),bl=((a>>>16)&255)-((b>>>16)&255);
+ return 2*r*r+4*g*g+bl*bl;
+}
+function mixColor(a,b,weight){
+ const channel=shift=>Math.round(((a>>>shift)&255)*(1-weight)+((b>>>shift)&255)*weight);
+ return (channel(0)|(channel(8)<<8)|(channel(16)<<16)|(a&0xff000000))>>>0;
+}
+export function edgeScale(input,w,h,scale){
+ if(![2,3].includes(scale)||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||input.length!==w*h)throw RangeError("Invalid edge filter buffer");
+ const out=new Uint32Array(w*h*scale*scale),stride=w*scale;
+ const at=(x,y)=>input[Math.max(0,Math.min(h-1,y))*w+Math.max(0,Math.min(w-1,x))];
+ const corners=[[-1,-1],[1,-1],[-1,1],[1,1]];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const e=at(x,y),start=y*scale*stride+x*scale;
+  for(let yy=0;yy<scale;yy++)out.fill(e,start+yy*stride,start+yy*stride+scale);
+  if((e>>>24)!==255)continue;
+  for(const [dx,dy] of corners){
+   const a=at(x+dx,y),b=at(x,y+dy),diagonal=at(x+dx,y+dy);
+   if((a>>>24)!==255||(b>>>24)!==255)continue;
+   const agreement=colorDistance(a,b),contrast=Math.min(colorDistance(e,a),colorDistance(e,b));
+   if(agreement>900||contrast<1600||agreement*4>=contrast)continue;
+   // Require the opposing orthogonal neighbours to support an actual edge.
+   if(colorDistance(a,at(x-dx,y))<1600||colorDistance(b,at(x,y-dy))<1600)continue;
+   if(colorDistance(e,diagonal)<contrast*.25)continue;
+   const colour=mixColor(a,b,.5);
+   const xx=dx<0?0:scale-1,yy=dy<0?0:scale-1;
+   out[start+yy*stride+xx]=mixColor(e,colour,.75);
+   if(scale===3){
+    const horizontal=start+yy*stride+1,vertical=start+stride+xx;
+    if(out[horizontal]===e)out[horizontal]=mixColor(e,colour,.25);
+    if(out[vertical]===e)out[vertical]=mixColor(e,colour,.25);
+   }
+  }
+ }
+ return out;
+}
+export function preserveTileBorder(output,input,w,h,scale){
+ const stride=w*scale;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(x!==0&&x!==w-1&&y!==0&&y!==h-1)continue;
+  for(let yy=0;yy<scale;yy++)output.fill(input[y*w+x],(y*scale+yy)*stride+x*scale,(y*scale+yy)*stride+(x+1)*scale);
+ }
+ return output;
+}
 // Cache isolated frames, never the entire atlas: adjacent animations cannot bleed.
 // Bounded lifetime budget also bounds the GPU renderer's texture references.
-const cache=new WeakMap();let usedBytes=0;
-const LIMIT=24*1024*1024;
-export function filterFrame(q,scale,doc){
+const cache=new WeakMap();const usedBytes={actor:0,world:0};
+const LIMIT={actor:24*1024*1024,world:8*1024*1024};
+export function filterFrame(q,scale,doc,filter="original",category="actor"){
  if(scale!==2&&scale!==3&&scale!==4)return q;
  const {image,sx,sy,sw,sh}=q;
  if(![sx,sy,sw,sh].every(Number.isInteger)||sx<0||sy<0||sw<1||sh<1||sw>256||sh>256)return q;
  let frames=cache.get(image);if(!frames){frames=new Map();cache.set(image,frames);}
- const key=[sx,sy,sw,sh,scale].join(":");
+ const bucket=category==="terrain"||category==="world"?"world":"actor";
+ const method=filter==="edge2x"||filter==="edge3x"?"edge":"scale";
+ const key=[sx,sy,sw,sh,scale,method,category].join(":");
  let result=frames.get(key);
  if(result===undefined){
   const bytes=sw*sh*scale*scale*4;
-  if(usedBytes+bytes>LIMIT)return q;
+  if(usedBytes[bucket]+bytes>LIMIT[bucket])return q;
   try{
    const input=doc.createElement("canvas");input.width=sw;input.height=sh;
    const ctx=input.getContext("2d",{willReadFrequently:true});if(!ctx)return q;
@@ -62,13 +112,14 @@ export function filterFrame(q,scale,doc){
    const pixels=new Uint32Array(rgba.buffer,rgba.byteOffset,sw*sh);
    // Normalize invisible RGB to avoid false edges caused by hidden atlas colours.
    for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]===0)pixels[i/4]=0;
-   let output=scale===3?scale3x(pixels,sw,sh):scale2x(pixels,sw,sh);
+   let output=method==="edge"&&scale!==4?edgeScale(pixels,sw,sh,scale):scale===3?scale3x(pixels,sw,sh):scale2x(pixels,sw,sh);
    if(scale===4)output=scale2x(output,sw*2,sh*2);
+   if(category==="terrain")preserveTileBorder(output,pixels,sw,sh,scale);
    result=doc.createElement("canvas");result.width=sw*scale;result.height=sh*scale;
    const dst=result.getContext("2d");if(!dst)return q;
    const data=dst.createImageData(result.width,result.height);
    data.data.set(new Uint8ClampedArray(output.buffer));dst.putImageData(data,0,0);
-   usedBytes+=bytes;frames.set(key,result);
+   usedBytes[bucket]+=bytes;frames.set(key,result);
   }catch{frames.set(key,null);return q;}
  }
  return result?{...q,image:result,sx:0,sy:0,sw:result.width,sh:result.height}:q;
@@ -83,4 +134,4 @@ export function writeGraphicsFilter(filter,storage){
  try{const store=storage??localStorage;const saved=JSON.parse(store.getItem(GRAPHICS_SETTINGS_KEY)||"{}");store.setItem(GRAPHICS_SETTINGS_KEY,JSON.stringify({...saved,graphicsFilter:normalized}));}catch{}
  return normalized;
 }
-export function graphicsFilterLabel(filter){return {original:"Original",scale2x:"Scale2x",scale3x:"Scale3x",scale4x:"Scale4x",smooth:"Smooth"}[normalizeFilter(filter)];}
+export function graphicsFilterLabel(filter){return {original:"Original",scale2x:"Scale2x",scale3x:"Scale3x",scale4x:"Scale4x",edge2x:"Mondria Edge 2x",edge3x:"Mondria Edge 3x",smooth:"Smooth"}[normalizeFilter(filter)];}

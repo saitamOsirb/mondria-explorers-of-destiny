@@ -9,7 +9,7 @@ export function portraitFrame({id,name="",idle,doc=document,makeImage=()=>new Im
  function present(filter=readGraphicsFilter()){
   if(!source)return;
   const {image,sx,sy,sw,sh}=source;
-  const q=filterFrame(source,sceneScale(filter,sw,sh),doc);
+  const q=filterFrame(source,sceneScale(filter,sw,sh),doc,filter);
   if(q.image===img&&sx===0&&sy===0&&sw===img.naturalWidth&&sh===img.naturalHeight){
    img.style.imageRendering=filter==="smooth"?"auto":"pixelated";inner.replaceChildren(img);return;
   }

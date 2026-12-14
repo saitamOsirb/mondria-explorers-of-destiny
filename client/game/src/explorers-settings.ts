@@ -1,7 +1,7 @@
 /** Explorers client preferences. */
 export const EXPLORERS_SETTINGS_KEY="mondria.explorers.settings.v1";
 export type ExplorersRenderer="auto"|"webgpu"|"webgl"|"canvas2d";
-export type ExplorersGraphicsFilter="original"|"scale2x"|"scale3x"|"scale4x"|"smooth";
+export type ExplorersGraphicsFilter="original"|"scale2x"|"scale3x"|"scale4x"|"edge2x"|"edge3x"|"smooth";
 export interface ExplorersSettings {
  readonly graphicsFilter:ExplorersGraphicsFilter;
  readonly musicVolume:number;
@@ -16,7 +16,7 @@ export function normalizeExplorersSettings(value:unknown):ExplorersSettings{
  const volume=(n:unknown,fallback:number)=>typeof n==="number"&&Number.isFinite(n)?Math.max(0,Math.min(1,n)):fallback;
  const renderer=input.renderer;
  const filter=input.graphicsFilter;
- return {graphicsFilter:filter==="scale2x"||filter==="scale3x"||filter==="scale4x"||filter==="smooth"?filter:"original",musicVolume:volume(input.musicVolume,.7),effectsVolume:volume(input.effectsVolume,.85),
+ return {graphicsFilter:filter==="scale2x"||filter==="scale3x"||filter==="scale4x"||filter==="edge2x"||filter==="edge3x"||filter==="smooth"?filter:"original",musicVolume:volume(input.musicVolume,.7),effectsVolume:volume(input.effectsVolume,.85),
   renderer:renderer==="webgpu"||renderer==="webgl"||renderer==="canvas2d"?renderer:"auto"};
 }
 export function loadExplorersSettings(storage?:Pick<Storage,"getItem">):ExplorersSettings{

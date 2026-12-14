@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scale2x,scale3x,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
+import {scale2x,scale3x,edgeScale,preserveTileBorder,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
 test("original default and bounded render resolution",()=>{
  assert.equal(normalizeFilter(undefined),"original");assert.equal(normalizeFilter("unknown"),"original");
  assert.equal(sceneScale("scale4x",240,160),4);assert.equal(sceneScale("scale4x",800,600),2);assert.equal(sceneScale("scale2x",1500,1000),1);
@@ -27,4 +27,21 @@ test("filter persistence preserves other settings",()=>{
  let value=JSON.stringify({musicVolume:.3});const store={getItem:()=>value,setItem:(_,v)=>{value=v;}};
  writeGraphicsFilter("scale3x",store);assert.equal(readGraphicsFilter(store),"scale3x");assert.equal(JSON.parse(value).musicVolume,.3);
  writeGraphicsFilter("invalid",store);assert.equal(readGraphicsFilter(store),"original");
+});
+
+test("Mondria Edge interpolates supported colour corners, never alpha",()=>{
+ const dark=0xff101010,light=0xffeeeeee;
+ const src=Uint32Array.of(light,light,0,light,dark,dark,0,dark,dark);
+ const out=edgeScale(src,3,3,2);
+ assert.notEqual(out[14],dark);assert.notEqual(out[14],light);
+ assert.equal(out[15],dark);assert.equal(out[0],light);
+ const transparent=Uint32Array.of(0,0,0,0,dark,dark,0,dark,dark);
+ assert.equal(edgeScale(transparent,3,3,2)[14],dark);
+ assert.equal(sceneScale("edge3x",240,160),3);
+});
+test("terrain keeps its original boundary texels at every scale",()=>{
+ const source=Uint32Array.from({length:9},(_,i)=>i+1);
+ const out=new Uint32Array(81);preserveTileBorder(out,source,3,3,3);
+ assert.equal(out[0],1);assert.equal(out[8],3);assert.equal(out[80],9);
+ assert.equal(out[40],0);assert.equal(out[3],2);
 });

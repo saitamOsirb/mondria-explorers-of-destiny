@@ -622,7 +622,7 @@ function updateAwakening(now){
    left:pos.x/quiz.wakeArt.fullWidth*100+"%",top:pos.y/quiz.wakeArt.fullHeight*100+"%",
    backgroundPosition:(durations.length>1?frame/(durations.length-1)*100:0)+" "+(rows===8?facing/7*100:0)+"%"});
   const scale=sceneScale(graphicsFilter,sprite.width,sprite.height);
-  const q=entry.image?.complete&&entry.image.naturalWidth>0?filterFrame({image:entry.image,sx:frame*sprite.width,sy:facing*sprite.height,sw:sprite.width,sh:sprite.height},scale,document):null;
+  const q=entry.image?.complete&&entry.image.naturalWidth>0?filterFrame({image:entry.image,sx:frame*sprite.width,sy:facing*sprite.height,sw:sprite.width,sh:sprite.height},scale,document,graphicsFilter):null;
   if(q&&q.image!==entry.image){
    let canvas=actor.firstElementChild;if(!canvas){canvas=document.createElement("canvas");actor.append(canvas);}
    if(canvas.width!==q.sw||canvas.height!==q.sh){canvas.width=q.sw;canvas.height=q.sh;}
@@ -735,7 +735,7 @@ function drawNative(frame){
    const factor=map.naturalWidth/rect.width;
    quads.push(box(map,clip,(clip.left-rect.left)*factor,(clip.top-rect.top)*factor,clip.width*factor,clip.height*factor));
   }else quads.push({...box(map,rect),smooth:root.dataset.display==="smooth"});
-  for(const a of actors)if(ready(a.image)){const q=box(a.image,a.actor.getBoundingClientRect(),a.frame*a.sprite.width,a.facing*a.sprite.height,a.sprite.width,a.sprite.height);quads.push({...filterFrame(q,sceneScale(graphicsFilter,a.sprite.width,a.sprite.height),document),smooth:graphicsFilter==="smooth"});}
+  for(const a of actors)if(ready(a.image)){const q=box(a.image,a.actor.getBoundingClientRect(),a.frame*a.sprite.width,a.facing*a.sprite.height,a.sprite.width,a.sprite.height);quads.push({...filterFrame(q,sceneScale(graphicsFilter,a.sprite.width,a.sprite.height),document,graphicsFilter),smooth:graphicsFilter==="smooth"});}
  }else if(root.dataset.scene!=="wake"){
   const target=root.dataset.display==="original"?el("background"):wideBackground;
   if(!ready(frame)){root.dataset.native="false";return;}

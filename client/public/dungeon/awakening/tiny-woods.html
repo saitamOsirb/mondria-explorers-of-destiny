@@ -60,7 +60,7 @@
 <script type="module">
 import {portraitFrame} from "./pmd-portrait.mjs";
 import {createSceneRenderer} from "./scene-renderer.mjs";
-import {normalizeFilter, filterFrame, sceneScale, GRAPHICS_FILTERS} from "./sprite-remaster.mjs";
+import {normalizeFilter, filterFrame, sceneScale, GRAPHICS_FILTERS, graphicsFilterLabel} from "./sprite-remaster.mjs";
 import * as engine from "./tiny-woods-engine.mjs";
 const {dtefRuleIndex,dungeonWallProximity,dungeonNextWalkLeg,dungeonWalkPosition,DUNGEON_WALK_MS}=engine;
 import {rememberTerrain,fullscreenDungeonCamera,normalizeDungeonZoom,nextDungeonZoom,DEFAULT_DUNGEON_ZOOM,actorKey,stepInput,shadowAnchors,actorSpriteQuad,formatDungeonEvents,expeditionProgress,dungeonActionMessage,dungeonRequestError,nextCommandIndex,FOREST_BACKDROP_SIZE,FOREST_BACKDROP_COLOR,forestBackdropPixels,forestBackdropSource,canTalkToCaterpie,tinyWoodsPrimaryAction} from "./tiny-woods-presentation.mjs";
@@ -267,7 +267,7 @@ for(const [dx,dy,text] of [[-1,-1,"↖"],[0,-1,"↑"],[1,-1,"↗"],[-1,0,"←"],
 }
 // Rebase preferences once because the visual scale changed; subsequent choices persist.
 const graphicsButton=el("graphics-filter");
-function graphicsLabel(){graphicsButton.textContent=tr("Filtro gráfico: ","Graphics filter: ","Filtro gráfico: ")+(graphicsFilter==="original"?"Original":graphicsFilter==="smooth"?tr("Suave","Smooth","Suave"):graphicsFilter==="scale2x"?"Scale2x":graphicsFilter==="scale3x"?"Scale3x":"Scale4x");}
+function graphicsLabel(){graphicsButton.textContent=tr("Filtro gráfico: ","Graphics filter: ","Filtro gráfico: ")+(graphicsFilter==="original"?"Original":graphicsFilter==="smooth"?tr("Suave","Smooth","Suave"):graphicsFilterLabel(graphicsFilter));}
 graphicsButton.onclick=()=>{graphicsFilter=GRAPHICS_FILTERS[(GRAPHICS_FILTERS.indexOf(graphicsFilter)+1)%GRAPHICS_FILTERS.length];try{const saved=JSON.parse(localStorage.getItem(graphicsKey)||"{}");localStorage.setItem(graphicsKey,JSON.stringify({...saved,graphicsFilter}));}catch{}graphicsLabel();};
 window.addEventListener("storage",event=>{if(event.key===graphicsKey){try{graphicsFilter=normalizeFilter(JSON.parse(event.newValue||"{}")?.graphicsFilter);graphicsLabel();}catch{}}});
 graphicsLabel();
@@ -552,7 +552,7 @@ function draw(now){
   const fog=cell==="?"||cell==="#"&&dungeonWallProximity(rows,x,y)===0;
   quads.push(rect(left,top,tile,tile,fog?FOREST_BACKDROP_COLOR:cell==="#"?"#213b40":"#45503c"));
   if(fog&&backdropCtx)quads.push({image:backdrop,...forestBackdropSource(x,y),x:left,y:top,w:tile,h:tile});
-  if(!fog&&ready){const rule=dtefRuleIndex(rows,x,y);quads.push({image:atlas,sx:((cell==="#"?0:12)+rule%6)*tile,sy:Math.floor(rule/6)*tile,sw:tile,sh:tile,x:left,y:top,w:tile,h:tile});}
+  if(!fog&&ready){const rule=dtefRuleIndex(rows,x,y);quads.push({image:atlas,sx:((cell==="#"?0:12)+rule%6)*tile,sy:Math.floor(rule/6)*tile,sw:tile,sh:tile,x:left,y:top,w:tile,h:tile,remasterCategory:"terrain"});}
   if(cell===">"){
    if(campaignReplay&&view.floorNumber===view.totalFloors){
     // Pixel-aligned animated portal, drawn with the existing quad batch.
@@ -560,13 +560,13 @@ function draw(now){
     quads.push(rect(left+3,top+18,18,3,"#163d48"),rect(left+5,top+5,14,14,"#186f80"),rect(left+8,top+2,8,20,"#246f9f"),
      rect(left+7,top+6,10,12,"#40d5d0"),rect(left+9,top+4,6,16,"#62e3db"),rect(left+10,top+8,4,8,shine),
      rect(left+4,top+8+pulse,2,2,shine),rect(left+18,top+14-pulse,2,2,shine));
-   }else{const q=artQuad("stairs",0,left+tile/2,top+tile/2);if(q)quads.push(q);}
+   }else{const q=artQuad("stairs",0,left+tile/2,top+tile/2);if(q)quads.push({...q,remasterCategory:"world"});}
   }
   if(!fog&&view.floor.rows[y]?.[x]==="?")quads.push({...rect(left,top,tile,tile,"#142334"),alpha:.38});
  }
  const inCamera=p=>p&&p.x>=cam.x-1&&p.x<cam.x+cam.width+1&&p.y>=cam.y-1&&p.y<cam.y+cam.height+1;
  const visible=p=>inCamera(p)&&[".",">"].includes(view.floor.rows[p.y]?.[p.x]);
- for(const item of view.visibleItems)if(visible(item)){const q=artQuad(item.kind,0,item.x*tile-ox+12,item.y*tile-oy+12);if(q)quads.push(q);}
+ for(const item of view.visibleItems)if(visible(item)){const q=artQuad(item.kind,0,item.x*tile-ox+12,item.y*tile-oy+12);if(q)quads.push({...q,remasterCategory:"world"});}
  const baseActors=allActors();
  // Keep only previously visible defeated actors until their local faint pose ends.
  for(const pose of poses)if(pose.ghost&&now<pose.end&&!baseActors.some(a=>actorKey(a)===pose.key))baseActors.push(pose.ghost);
@@ -589,12 +589,13 @@ function draw(now){
  }
  for(const impact of impacts)if(now>=impact.at&&now<impact.end&&visible(impact.target)){
   const t=(now-impact.at)/(impact.end-impact.at),cx=impact.target.x*tile-ox+12,cy=impact.target.y*tile-oy+9;
-  const q=artQuad("impact",impactFrame(t),cx,cy);if(q)quads.push(q);
+  const q=artQuad("impact",impactFrame(t),cx,cy);if(q)quads.push({...q,remasterCategory:"world"});
   else for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){const distance=3+t*9;quads.push({...rect(Math.round(cx+dx*distance),Math.round(cy+dy*distance),2,2,t<.45?"#fff0aa":"#ff9a42"),alpha:1-t});}
  }
  const scale=sceneScale(graphicsFilter,cam.pixelWidth,cam.pixelHeight);
  if(renderer.canvas)renderer.canvas.style.imageRendering=graphicsFilter==="smooth"?"auto":"pixelated";
- const output=scale===1?quads:quads.map(q=>{const art=q.actor&&q.image?filterFrame(q,scale,document):q;return {...art,x:q.x*scale,y:q.y*scale,w:q.w*scale,h:q.h*scale};});
+ const output=scale===1?quads:quads.map(q=>{const category=q.actor?"actor":q.remasterCategory;
+  const art=category&&q.image?filterFrame(q,scale,document,graphicsFilter,category):q;return {...art,x:q.x*scale,y:q.y*scale,w:q.w*scale,h:q.h*scale};});
  renderer.draw(cam.pixelWidth*scale,cam.pixelHeight*scale,output);
  if(el("menu").open)el("backend").textContent=renderer.name+" · "+renderer.frames+" frames";
  requestAnimationFrame(draw);
