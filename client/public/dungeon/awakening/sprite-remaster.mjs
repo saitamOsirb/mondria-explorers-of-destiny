@@ -90,14 +90,18 @@ export function preserveTileBorder(output,input,w,h,scale){
 }
 // Cache isolated frames, never the entire atlas: adjacent animations cannot bleed.
 // Bounded lifetime budget also bounds the GPU renderer's texture references.
-const cache=new WeakMap();const usedBytes={actor:0,world:0};
+let cache=new WeakMap();const usedBytes={actor:0,world:0};
+let activeFilter=null;
+export function resetFrameCache(){cache=new WeakMap();usedBytes.actor=0;usedBytes.world=0;activeFilter=null;}
+export function frameCacheUsage(){return {...usedBytes};}
 const LIMIT={actor:24*1024*1024,world:8*1024*1024};
 export function filterFrame(q,scale,doc,filter="original",category="actor"){
  if(scale!==2&&scale!==3&&scale!==4)return q;
  const {image,sx,sy,sw,sh}=q;
  if(![sx,sy,sw,sh].every(Number.isInteger)||sx<0||sy<0||sw<1||sh<1||sw>256||sh>256)return q;
- let frames=cache.get(image);if(!frames){frames=new Map();cache.set(image,frames);}
  const transient=category==="map-block";
+ if(!transient&&activeFilter!==filter){resetFrameCache();activeFilter=filter;}
+ let frames=cache.get(image);if(!frames){frames=new Map();if(!transient)cache.set(image,frames);}
  const bucket=category==="terrain"||category==="world"||transient?"world":"actor";
  const method=filter==="edge2x"||filter==="edge3x"?"edge":"scale";
  const key=[sx,sy,sw,sh,scale,method,category].join(":");
@@ -155,7 +159,7 @@ export function createMapRemaster({doc=document,maxBytes=24*1024*1024,onReady=()
   const w=source.naturalWidth??source.width,h=source.naturalHeight??source.height;
   if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1)return undefined;
   const scale=sceneScale(filter,w,h);
-  if(scale===1){if(active)remove(active.source);return undefined;}
+  if(scale===1)return undefined;
   let entry=entries.get(source);
   if(entry&&entry.filter===filter&&entry.scale===scale){
    entries.delete(source);entries.set(source,entry);

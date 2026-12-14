@@ -1514,8 +1514,8 @@
       "sha256": "e149e6c84a5a75d9472da68678725027413599aa2a77a94d046660cd15c5aa94"
     },
     "scene-renderer.mjs": {
-      "bytes": 5120,
-      "sha256": "c5c60b5800c75ad2b56ede7e2010ae81889ae1b5fd37b7b60c275877b723b7a8"
+      "bytes": 6005,
+      "sha256": "f612461a0784e2c451370088955ea664df59484c9616025f69fd75d16e669fe1"
     },
     "pixi-csp.mjs": {
       "bytes": 931109,
@@ -1918,8 +1918,8 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 10345,
-      "sha256": "e2463d2ae2df9a8f6dfc392077c619a4b2348916b9326fbbfb9ae527b288a640"
+      "bytes": 10593,
+      "sha256": "6cbf757011db30b940dd2ce77797e99d2770a2f3074ab20e28bdf76daaa4e688"
     }
   }
 }

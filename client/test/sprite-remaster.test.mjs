@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scale2x,scale3x,edgeScale,preserveTileBorder,mapBlocks,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
+import {scale2x,scale3x,edgeScale,preserveTileBorder,mapBlocks,resetFrameCache,frameCacheUsage,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
 test("original default and bounded render resolution",()=>{
  assert.equal(normalizeFilter(undefined),"original");assert.equal(normalizeFilter("unknown"),"original");
  assert.equal(sceneScale("scale4x",240,160),4);assert.equal(sceneScale("scale4x",800,600),2);assert.equal(sceneScale("scale2x",1500,1000),1);
@@ -54,4 +54,8 @@ test("overlapping blocks cover every map pixel exactly once",()=>{
   for(let y=b.y;y<b.y+b.bh;y++)for(let x=b.x;x<b.x+b.bw;x++)coverage[y*w+x]++;
  }
  assert.equal(coverage.every(v=>v===1),true);
+});
+
+test("frame cache reset releases accounting for both resource categories",()=>{
+ resetFrameCache();assert.deepEqual(frameCacheUsage(),{actor:0,world:0});
 });

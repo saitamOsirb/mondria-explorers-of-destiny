@@ -1,3 +1,7 @@
+## 2026-12-14 — Ciclo de vida de texturas remasterizadas
+
+- Liberar fuentes y subtexturas GPU inactivas con objetivo de 64 MiB y 180 fotogramas de retención; mantener los recursos activos. Reiniciar caché de fotogramas al cambiar de algoritmo, evitando agotamiento acumulado. No cancelar un mapa en curso por consultar una superficie que no admite escalado. Pruebas de navegador y compatibilidad Pixi pendientes; HQx/xBRZ no incorporados.
+
 ## 2026-12-14 — IQ, gomitas y efectos de combate
 
 - IQ individual, 23 habilidades con incompatibilidades originales, 17 gomitas con afinidad dual y menú integrado; aparición parcial de gomitas en Monte Acero. CI 49202928081 completa aprobada.
