@@ -160,3 +160,14 @@ test("partner combat messages distinguish leader and partner in all supported la
  assert.match(formatDungeonEvents(events,"en"),/Your partner took 2 HP/);
  assert.match(formatDungeonEvents(events,"pt-BR"),/Seu parceiro recebeu 2 PS/);
 });
+
+
+test("incoming damage identifies every attacker, including partner hits", async()=>{
+ const {formatDungeonEvents}=await import("./red-tiny-woods-presentation.mjs");
+ const events=[{type:"enemy-hit",attackerSpeciesId:43,amount:4},{type:"enemy-hit",attackerSpeciesId:69,amount:3},{type:"enemy-hit-companion",attackerSpeciesId:29,amount:2}];
+ assert.match(formatDungeonEvents(events,"es"),/Oddish te golpeó: 4 PS/);
+ assert.match(formatDungeonEvents(events,"es"),/Bellsprout te golpeó: 3 PS/);
+ assert.match(formatDungeonEvents(events,"es"),/Nidoran♀ golpeó a tu compañero: 2 PS/);
+ assert.match(formatDungeonEvents(events,"en"),/Oddish hit you/);
+ assert.match(formatDungeonEvents(events,"pt-BR"),/Oddish atingiu você/);
+});

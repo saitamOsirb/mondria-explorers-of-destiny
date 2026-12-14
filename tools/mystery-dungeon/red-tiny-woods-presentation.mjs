@@ -114,16 +114,18 @@ export function actorSpriteQuad(meta,frame,row,groundX,groundY,anchors=[]){
 
 // Player-facing messages; ordinary movement is not a debug log event.
 function dungeonLocaleIndex(locale){return locale===true||locale==="es"?0:locale==="pt-BR"?2:1;}
+const combatSpeciesNames=Object.freeze({"10":"Caterpie","16":"Pidgey","19":"Rattata","23":"Ekans","25":"Pikachu","29":"Nidoran♀","32":"Nidoran♂","41":"Zubat","42":"Golbat","43":"Oddish","46":"Paras","48":"Venonat","58":"Growlithe","66":"Machop","69":"Bellsprout","74":"Geodude","75":"Graveler","76":"Golem","77":"Ponyta","81":"Magnemite","82":"Magneton","84":"Doduo","94":"Gengar","95":"Onix","100":"Voltorb","102":"Exeggcute","109":"Koffing","112":"Rhydon","125":"Electabuzz","126":"Magmar","144":"Articuno","145":"Zapdos","146":"Moltres","193":"Yanma","207":"Gligar","215":"Sneasel","216":"Teddiursa","218":"Slugma","219":"Magcargo","220":"Swinub","221":"Piloswine","225":"Delibird","227":"Skarmory","231":"Phanpy","239":"Elekid","240":"Magby","304":"Aron","308":"Medicham","309":"Electrike","322":"Numel","333":"Swablu","334":"Altaria","337":"Lunatone","344":"Claydol","354":"Banette","356":"Dusclops","361":"Snorunt","362":"Glalie","364":"Sealeo","365":"Walrein","383":"Groudon","384":"Rayquaza"});
 export function formatDungeonEvents(events,locale=false,supplyName=kind=>kind){
  const tr=(es,en,pt)=>[es,en,pt][dungeonLocaleIndex(locale)];
  const lines=[];
  for(const e of events){
   const amount=e.amount??0;
+  const attacker=Number.isInteger(e.attackerSpeciesId)?combatSpeciesNames[e.attackerSpeciesId]??tr("Pokémon #","Pokémon #","Pokémon #")+e.attackerSpeciesId:null;
   switch(e.type){
    case "hit":lines.push(tr("¡Impacto! "+amount+" PS de daño.","Hit! "+amount+" HP damage.","Acertou! "+amount+" PS de dano."));break;
-   case "enemy-hit":lines.push(tr("¡Recibiste "+amount+" PS de daño!","Took "+amount+" HP damage!","Você recebeu "+amount+" PS de dano!"));break;
+   case "enemy-hit":lines.push(attacker?tr(attacker+" te golpeó: "+amount+" PS de daño.",attacker+" hit you: "+amount+" HP damage.",attacker+" atingiu você: "+amount+" PS de dano."):tr("¡Recibiste "+amount+" PS de daño!","Took "+amount+" HP damage!","Você recebeu "+amount+" PS de dano!"));break;
    case "companion-hit":lines.push(tr("Tu compañero causó "+amount+" PS de daño.","Your partner dealt "+amount+" HP damage.","Seu parceiro causou "+amount+" PS de dano."));break;
-   case "enemy-hit-companion":lines.push(tr("Tu compañero recibió "+amount+" PS de daño.","Your partner took "+amount+" HP damage.","Seu parceiro recebeu "+amount+" PS de dano."));break;
+   case "enemy-hit-companion":lines.push(attacker?tr(attacker+" golpeó a tu compañero: "+amount+" PS de daño.",attacker+" hit your partner: "+amount+" HP damage.",attacker+" atingiu seu parceiro: "+amount+" PS de dano."):tr("Tu compañero recibió "+amount+" PS de daño.","Your partner took "+amount+" HP damage.","Seu parceiro recebeu "+amount+" PS de dano."));break;
    case "companion-fainted":lines.push(tr("¡Tu compañero se debilitó!","Your partner fainted!","Seu parceiro desmaiou!"));break;
    case "enemy-fainted":lines.push(tr("¡Enemigo debilitado!","Enemy fainted!","Inimigo derrotado!"));break;
    case "item-picked":lines.push(tr("Recogiste "+supplyName(e.kind)+".","Picked up "+supplyName(e.kind)+".","Você recolheu "+supplyName(e.kind)+"."));break;
@@ -135,7 +137,7 @@ export function formatDungeonEvents(events,locale=false,supplyName=kind=>kind){
    case "rescued":lines.push(tr("¡Rescate completado!","Rescue complete!","Resgate concluído!"));break;
   }
  }
- return lines.slice(-2).join(" ");
+ return lines.join(" ");
 }
 /** Display the authoritative expedition progression, not a fabricated species curve. */
 export function expeditionProgress(hero){

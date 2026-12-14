@@ -1,5 +1,7 @@
 ## 2026-12-13 — Gestión de movimientos y recuperación del reclutamiento
 
+- Combat messages now identify the attacking Pokémon and preserve all incoming hit messages for the turn.
+
 ## Multiplayer presentation
 
 - Raised plaza nameplates above the full sprite bounds and compacted the badges. Go plaza presence now exposes the saved protagonist dungeon level, not a client-supplied value.

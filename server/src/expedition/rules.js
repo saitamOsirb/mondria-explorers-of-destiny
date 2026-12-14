@@ -2639,7 +2639,7 @@ var rules = (() => {
       else if (o.kind === "speed-change")
         events.push({ type: "speed-changed", entityId: o.recipient === "self" ? enemy.id : o.targetId, moveId: result.moveId, previous: o.previous, next: o.next });
       else if (o.kind === "damage")
-        events.push({ type: o.targetId === "story-companion" ? "enemy-hit-companion" : "enemy-hit", entityId: enemy.id, amount: o.damage });
+        events.push({ type: o.targetId === "story-companion" ? "enemy-hit-companion" : "enemy-hit", entityId: enemy.id, attackerSpeciesId: enemy.speciesId, amount: o.damage });
       else if (o.kind === "miss")
         events.push({ type: "move-missed", entityId: o.targetId, moveId: result.moveId, check: o.check });
       else if (o.kind === "status-blocked")
@@ -3654,13 +3654,13 @@ var rules = (() => {
         if (partnerTarget) {
           companionHp = Math.max(0, companionHp - damage);
           if (!blocked)
-            events.push({ type: "enemy-hit-companion", entityId: enemy.id, amount: damage });
+            events.push({ type: "enemy-hit-companion", entityId: enemy.id, attackerSpeciesId: enemy.speciesId, amount: damage });
           if (companionHp === 0)
             events.push({ type: "companion-fainted", entityId: "story-companion" });
         } else {
           nextHero = { ...nextHero, hp: Math.max(0, nextHero.hp - damage) };
           if (!blocked)
-            events.push({ type: "enemy-hit", entityId: enemy.id, amount: damage });
+            events.push({ type: "enemy-hit", entityId: enemy.id, attackerSpeciesId: enemy.speciesId, amount: damage });
         }
         enemies[index] = { ...enemy, lastSeen: { x: target2.x, y: target2.y, turn } };
         occupied.add(positionKey2(enemy));
