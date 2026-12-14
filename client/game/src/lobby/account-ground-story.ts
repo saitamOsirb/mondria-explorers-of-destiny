@@ -109,7 +109,7 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   if(take===1)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4)]};
   if(take===54)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,16,35,2),y:280,fromX:252,fromY:280,delayMs:250,durationMs:2000,exit:true}],holdMs:2250};
   if(take===55)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,0),y:280}]};
-  return {map:"outside",cx:264,cy:280,holdMs:3500,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,2),y:280,fromX:436,fromY:284,durationMs:3000,turns:[2,1,0],turnDelayMs:3000,turnFrameMs:250}]};
+  return {map:"outside",cx:264,cy:280,holdMs:3500,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,2),y:280,fromX:436,fromY:280,durationMs:3000,turns:[2,1,0],turnDelayMs:3000,turnFrameMs:250}]};
  }
  // GS9 g20 player and partner placements, partner at link 16.
  if(beat==="magnemite-letter")return {map:"outside",cx:264,cy:280,actors:[point(hero,31,36,4),point(partner,34,34,0)]};

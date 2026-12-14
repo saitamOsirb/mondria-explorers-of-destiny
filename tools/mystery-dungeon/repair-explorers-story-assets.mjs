@@ -29,19 +29,24 @@ const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("-
 const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
  if(repairActors){
-  const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);if(!romPath)throw Error("--repair-story-actors requires --rom");
-  const rom=await readFile(resolve(romPath)),{readRedActorSheets}=await import("./extract-red-actors.mjs");
+  const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);
+  const rom=romPath?await readFile(resolve(romPath)):null,{readRedActorSheets}=await import("./extract-red-actors.mjs");
   quiz.wakeSprites??={};quiz.walkSprites??={};quiz.storyActorSources??={};
   const installed=[];
   for(const id of new Set(actorIds)){
-   const native=readRedActorSheets(rom,id,{nativeIdle:true});
+   let native;
+   // The owner explicitly prefers the established PMDCollab/PMDO art.
+   // Never silently substitute raw GBA art for a playable character.
+   const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+   const load=async motion=>{const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,motion);return {png,meta};};
+   native={idle:await load("Idle"),walk:await load("Walk"),source:"local-pmdo"};
    for(const [name,sheet] of [["story-actors/idle/"+id+".webp",native.idle],["story-actors/walk/"+id+".webp",native.walk]]){
     const m=sheet.meta;
-    if(m.sheetWidth!==sheet.png.readUInt32BE(16)||m.sheetHeight!==sheet.png.readUInt32BE(20)||m.sheetWidth!==m.width*m.durations.length||m.sheetHeight!==m.height*8)throw Error("Invalid native atlas "+name);
+    if(m.sheetWidth!==sheet.png.readUInt32BE(16)||m.sheetHeight!==sheet.png.readUInt32BE(20)||m.sheetWidth!==m.width*m.durations.length||![1,8].includes(m.sheetHeight/m.height))throw Error("Invalid native atlas "+name);
     await image(name,sheet.png);
    }
    quiz.storyActorSprites??={};
-   quiz.storyActorSprites[id]={idle:native.idle.meta,walk:native.walk.meta,idleGroup:native.idleGroup,idleLoop:native.idleLoop,source:"local-gba",monsterIndex:native.monsterIndex};
+   quiz.storyActorSprites[id]={idle:native.idle.meta,walk:native.walk.meta,idleGroup:native.idleGroup,idleLoop:native.idleLoop,source:native.source};
    installed.push({id,idle:native.idle.meta,walk:native.walk.meta});
   }
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
@@ -142,5 +147,5 @@ try{
   }
  }catch(error){for(const e of appliedFiles.reverse()){if(e.existed)await copyFile(e.backup,e.dest);else await rm(e.dest,{force:true});}throw error;}
  }
- console.log(repairActors?"Native story actors repaired with matching metadata; saves, maps, effects and audio unchanged.":sleepOnly?"Installed decoded local GBA animation groups; see extraction report for missing variants.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
+ console.log(repairActors?"PMD story actors repaired with matching metadata; saves, maps, effects and audio unchanged.":sleepOnly?"Installed decoded local GBA animation groups; see extraction report for missing variants.":combatRoster?"Original combat roster installed; native fallback contains Idle/Walk only. Saves, maps and audio unchanged.":dreamOnly?"Original dream map ready; saves and quiz unchanged.":previewOnly?"Mt. Steel entrance ready; saves, quiz, dungeon atlas and audio unchanged.":"Repaired base maps, dungeon scene maps and story actor metadata; saves and audio unchanged.");
 }finally{await rm(stage,{recursive:true,force:true});}

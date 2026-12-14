@@ -1,5 +1,7 @@
 ## 2026-12-14 — Mondria Edge y arte de expediciones
 
+- Restore PMD actor art for cinematics and defer Pelipper departure until the dialogue closes.
+
 - Añadir Mondria Edge 2x/3x, interpolación de esquinas propia sensible al color y conservadora del alfa (no equivale a HQx ni xBRZ). Integración en todos los selectores y rutas de actores/retratos. Aplicar filtros de escala a tiles de expedición, objetos y efectos con presupuesto independiente de 8 MiB y preservación de bordes de tiles. Fondos grandes y terreno de ciudad/refugio aún nativos. Pruebas unitarias añadidas; validación de navegador y FPS pendiente.
 
 ## 2026-12-14 — Scale3x, introducción y retratos
