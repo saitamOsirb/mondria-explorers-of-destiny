@@ -34,6 +34,8 @@ export function openExplorersSettings(doc:Document,initial:ExplorersSettings,lan
  const filters:readonly ExplorersGraphicsFilter[]=["original","scale2x","scale3x","scale4x","edge2x","edge3x","xbr2x","xbr3x","xbr4x","hq2x","hq3x","hq4x","smooth"];
  const changeFilter=(delta:number)=>commit({graphicsFilter:filters[(filters.indexOf(settings.graphicsFilter)+delta+filters.length)%filters.length]!});
  const graphics=button(()=>changeFilter(1));
+ const lab=button(()=>{const url="/dungeon-runtime/graphics-lab.html?lang="+encodeURIComponent(language);doc.defaultView?.open(url,"_blank","noopener,noreferrer");});
+ lab.textContent=t("Comparar filtros gráficos","Compare graphics filters","Comparar filtros gráficos");
  const fullscreen=button(()=>{
   const request=doc.fullscreenElement?doc.exitFullscreen?.():doc.documentElement.requestFullscreen?.();
   void request?.catch(()=>{}).finally(refresh);
