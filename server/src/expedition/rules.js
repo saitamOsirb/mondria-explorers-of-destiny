@@ -2967,7 +2967,7 @@ var rules = (() => {
       return { type: "status-applied", entityId: o.targetId, status: o.status, turns: o.turns };
     return { type: "stat-changed", entityId: o.targetId, moveId: execution.moveId, stat: o.stat, previous: o.previous, next: o.next };
   }
-  function resolveRedPilotCompanionMove(run, hero, position, enemies, allies, protectedIds, red, context, offense, waterSport, forcedDirection) {
+  function resolveRedPilotCompanionMove(run, hero, position, enemies, allies, protectedIds, red, context, offense, waterSport, forcedDirection, companionIQ) {
     var _a;
     verify(run, red, context);
     const pilot = run.redMovePilot, learning = pilot == null ? void 0 : pilot.companionLearning, partner = run.companionProgress;
@@ -2980,7 +2980,7 @@ var rules = (() => {
     const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId) };
     const targets = enemies.map((e) => targetFrom(e, red, context));
     const input = { actorId: "story-companion", catalog: context.moves, slots: learning.slots, floor: run.floor, actor, targets, wallAttacker: !!context.wallActorsEnabled && redWallCombatAllowed(run.floor, (_a = context.terrainMovement) == null ? void 0 : _a.byPmd(profile2.pmdId)), allies: [hero, ...allies], protectedIds, ...forcedDirection ? { forcedDirection } : {}, companion: { ...hero, ...run.redHeroOffense, id: hero.individualId }, hasSpeed: !!context.speedClockEnabled, speedAllies: [{ ...hero, ...run.redHeroConditions, id: hero.individualId }], waterSport };
-    const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
+    const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), ...(companionIQ ? { elementalPreference: iqEnabled(companionIQ,11) } : {}), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
     if (!choice)
       return void 0;
     const execution = executeRedMove({ ...input, slot: choice.slot, dx: choice.dx, dy: choice.dy, roll: (kind, id, upper) => redPilotRoll(run, kind, JSON.stringify(["story-companion", id]), upper) });
@@ -4159,7 +4159,7 @@ var rules = (() => {
       const released = options.campaignTactics ? enemies.filter(e=>companionGuardianReleased(run,e)).map(e=>e.id) : [];
       const protectedIds = enemies.filter(e=>(e.boss||isNarrativeGuardian(run,e))&&!released.includes(e.id)).map(e=>e.id);
       const allies = [...(_C = options.occupiedAllies) != null ? _C : [], ...rescueTarget ? [rescueTarget] : [], ...assistant ? [assistant] : []];
-      const resolved = movePilot && options.redMoveCombat ? resolveRedPilotCompanionMove({ ...run, storyCompanionVitals: companionVitals, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {} }, hero, companion, enemies, allies, protectedIds, red, options.redMoveCombat, companionOffense, (waterSportTurns != null ? waterSportTurns : 0) > 0, partnerDirection) : void 0;
+      const resolved = movePilot && options.redMoveCombat ? resolveRedPilotCompanionMove({ ...run, storyCompanionVitals: companionVitals, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {} }, hero, companion, enemies, allies, protectedIds, red, options.redMoveCombat, companionOffense, (waterSportTurns != null ? waterSportTurns : 0) > 0, partnerDirection, iqState?.companion) : void 0;
       if (resolved) {
         movePilot = resolved.pilot;
         if (Object.keys(resolved.selfConditions).length)
