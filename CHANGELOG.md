@@ -1,5 +1,7 @@
 ## 2026-12-14 — Fondos de introducción y presupuesto de mapas
 
+- Normalize cinematic GBA directions to PMD atlas rows and correct Pelipper and reunion movement facing.
+
 - Compartir procesador incremental de mapas entre introducción y escenarios terrestres; caché LRU de superficies de 24 MiB por instancia y un trabajo activo, bloques temporales sin agotar la caché de objetos. Aplicar fondos remasterizados en DOM y renderizador nativo de introducción, con fallback original mientras se generan. HQx/xBRZ pendientes; validación visual y compilación pendientes.
 
 ## 2026-12-14 — Remasterización de mapas terrestres

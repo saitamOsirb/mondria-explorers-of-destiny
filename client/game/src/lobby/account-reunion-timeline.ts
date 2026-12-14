@@ -30,11 +30,11 @@ export function reunionPose(t:ReunionTimeline,role:ReunionRole,initial:ReunionPo
   if(e.role!==role)continue;
   if(e.kind==="hide"){p.visible=false;continue;}
   if(e.kind==="direction"){p.row=e.row!;continue;}
-  if(e.kind==="face-link"){if(e.x!==p.x)p.row=e.x!>p.x?2:6;continue;}
+  if(e.kind==="face-link"){if(e.x!==p.x)p.row=e.x!>p.x?6:2;continue;}
   if(e.kind==="move"||e.kind==="relative"){
    const dx=e.kind==="move"?e.x!-p.x:e.dx!,dy=e.kind==="move"?0:e.dy!;
    const progress=e.end===e.phase?1:Math.max(0,Math.min(1,(phase-e.phase)/(e.end!-e.phase)));
-   if(dx||dy)p.row=(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8;
+   if(dx||dy)p.row=(Math.round(Math.atan2(-dx,dy)*4/Math.PI)+8)%8;
    p.x+=dx*progress;p.y+=dy*progress;p.walking=progress<1;
   }
  }

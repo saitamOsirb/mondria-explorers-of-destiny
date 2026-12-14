@@ -29,8 +29,7 @@ const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("-
 const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
  if(repairActors){
-  const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);
-  const rom=romPath?await readFile(resolve(romPath)):null,{readRedActorSheets}=await import("./extract-red-actors.mjs");
+  // Cinematic PMD sheets require no ROM; native sleep/effects are separate.
   quiz.wakeSprites??={};quiz.walkSprites??={};quiz.storyActorSources??={};
   const installed=[];
   for(const id of new Set(actorIds)){
@@ -46,7 +45,7 @@ try{
     await image(name,sheet.png);
    }
    quiz.storyActorSprites??={};
-   quiz.storyActorSprites[id]={idle:native.idle.meta,walk:native.walk.meta,idleGroup:native.idleGroup,idleLoop:native.idleLoop,source:native.source};
+   quiz.storyActorSprites[id]={idle:native.idle.meta,walk:native.walk.meta,idleGroup:native.idleGroup,idleLoop:native.idleLoop,source:native.source,directionOrder:"pmd"};
    installed.push({id,idle:native.idle.meta,walk:native.walk.meta});
   }
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);

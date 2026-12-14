@@ -1,10 +1,11 @@
 import { prepareRemasteredCanvas, drawRemasteredActor, currentGraphicsFilter, remasterScale, drawRemasteredMap, remasteredMapRevision } from "../graphics-remaster.js";
+import {storyAtlasRow,groundDirection} from "./account-story-directions.mjs";
 import {thunderwaveApproach,thunderwaveDeparture} from "./account-story-cues.js";
 import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} from "./account-reunion-timeline.js";
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean;effect?:number;effectDelayMs?:number;turnDelayMs?:number;turnFrameMs?:number};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean;effect?:number;effectDelayMs?:number;turnDelayMs?:number;turnFrameMs?:number;faceMovement?:boolean};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -107,9 +108,9 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   if(take===53)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),{...point(partner,31,36,2),effect:89}],holdMs:700};
   if(take===0)return {map:"outside",cx:276,cy:252,actors:[point(hero,34,28,0),point(partner,34,31,4)]};
   if(take===1)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4)]};
-  if(take===54)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,16,35,2),y:280,fromX:252,fromY:280,delayMs:250,durationMs:2000,exit:true}],holdMs:2250};
+  if(take===54)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,16,35,2),y:280,fromX:252,fromY:280,faceMovement:true,turns:[0,1,2],turnDelayMs:0,turnFrameMs:125,delayMs:250,durationMs:2000,exit:true}],holdMs:2250};
   if(take===55)return {map:"outside",cx:264,cy:280,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,0),y:280}]};
-  return {map:"outside",cx:264,cy:280,holdMs:3500,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,2),y:280,fromX:436,fromY:280,durationMs:3000,turns:[2,1,0],turnDelayMs:3000,turnFrameMs:250}]};
+  return {map:"outside",cx:264,cy:280,holdMs:3500,actors:[point(hero,34,32,7),point(partner,31,36,4),{...point(279,31,35,2),y:280,fromX:436,fromY:284,faceMovement:true,durationMs:3000,turns:[2,1,0],turnDelayMs:3000,turnFrameMs:250}]};
  }
  // GS9 g20 player and partner placements, partner at link 16.
  if(beat==="magnemite-letter")return {map:"outside",cx:264,cy:280,actors:[point(hero,31,36,4),point(partner,34,34,0)]};
@@ -119,8 +120,8 @@ interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:numbe
 function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
  return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
 }
-interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
-interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
+interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite;source?:string;directionOrder?:"gba"|"pmd"}>;storyActorSources?:Record<string,{source?:string}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
+interface LoadedActor {directionOrder:"gba"|"pmd";actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
@@ -161,7 +162,8 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     if(!meta?.width||!meta.height||!meta.durations?.length)throw Error(ROOT+"quiz.json: wakeSprites["+actor.id+"]");
     const idle=await image(ROOT+(native?"story-actors/idle/":"awakening-sprite/")+actor.id+".webp");
     if(!validStorySheet(idle,meta))throw Error("Invalid story sprite atlas for species "+actor.id+"; repair local actor resources");
-    const loaded:LoadedActor={actor,idle,meta};
+    const directionOrder=native?.directionOrder??((native?.source??data.storyActorSources?.[actor.id]?.source)==="local-gba"?"gba":"pmd");
+    const loaded:LoadedActor={actor,idle,meta,directionOrder};
     const walkMeta=native?.walk??data.walkSprites?.[actor.id];
     if(playback||accountActorHasMotion(actor)){
      if(!walkMeta)throw Error("Missing story Walk metadata for "+actor.id);
@@ -217,7 +219,9 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const roles:ReunionRole[]=["hero","guide","butterfree","caterpie"];
     const positions=actors.map((entry,i)=>{
      const position=playback?reunionPose(playback.timeline,roles[i]!,{...entry.actor,visible:true,walking:false},phase):{...accountActorPosition(entry.actor,entry.actor.durationMs?Math.max(0,elapsed-(entry.actor.delayMs??0))/entry.actor.durationMs:progress),row:entry.actor.turns?.[Math.min(entry.actor.turns.length-1,Math.max(0,Math.floor((elapsed-(entry.actor.turnDelayMs??entry.actor.delayMs??0))/(entry.actor.turnFrameMs??67))))]??entry.actor.row};
-     return {...entry,...position,walking:position.walking&&(playback||elapsed>=(entry.actor.delayMs??0))};
+     const walking=position.walking&&(playback||elapsed>=(entry.actor.delayMs??0));
+     const row=!playback&&walking&&entry.actor.faceMovement?groundDirection(entry.actor.x-(entry.actor.fromX??entry.actor.x),(entry.actor.toY??entry.actor.y)-(entry.actor.fromY??entry.actor.y),position.row):position.row;
+     return {...entry,...position,row,walking};
     }).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
     for(const entry of positions){
      const walking=entry.walking&&entry.walk;
@@ -226,10 +230,10 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const waking=entry.wake&&elapsed>=sleepEnd&&elapsed<sleepEnd+1000/6;
      const pose=sleeping?entry.sleep:waking?entry.wake:walking||undefined;
      const meta=pose?.meta??entry.meta,src=pose?.image??entry.idle;
-     const durations=meta.directionDurations?.[entry.row]??meta.durations;
+     const row=storyAtlasRow(entry.row,sleeping||waking?"gba":entry.directionOrder,meta.sheetHeight/meta.height);
+     const durations=meta.directionDurations?.[row]??meta.durations;
      const animationElapsed=waking?elapsed-sleepEnd:entry.walking?Math.max(0,elapsed-(entry.actor.delayMs??0)):Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
      const frame=waking?0:dungeonAnimationFrameIndex(durations,animationElapsed);
-     const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
      drawRemasteredActor(ctx!,scale,src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
      if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;const effectElapsed=elapsed-(entry.actor.effectDelayMs??0);if(effectElapsed>=0&&(meta.loop||effectElapsed<total)){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:effectElapsed);drawRemasteredActor(ctx!,scale,image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}

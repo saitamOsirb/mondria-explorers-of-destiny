@@ -329,3 +329,7 @@ Validación local anterior: 20/20 actores y 40/40 atlas reparados, incluido Peli
 ## Preferencia visual PMD y entrega de Pelipper
 
 El propietario rechaza la proyección gráfica AX de protagonistas y solicita los recursos PMD/PMDO utilizados previamente. --repair-story-actors vuelve a cargar Idle/Walk de AnimData.xml con atlas independientes; exige fuente local y no sustituye silenciosamente por GBA. GS9 g18: Pelipper sigue link3 (31,35) y link4 (16,35); se mantiene en destino durante los mensajes y se inicia salida al cerrar checkpoint 9, no antes del último diálogo. Se elimina desplazamiento vertical artificial durante llegada. Referencia estática y walkthrough corroboran entrega en buzón; no se ha medido dirección visual ni velocidad en emulador. Pendiente validar atlas PMD y posición con captura del mapa local.
+
+## Orientación cinematográfica PMD
+
+20/20 especies y 40/40 atlas PMDCollab confirmados localmente. Conversión GBA a PMD en renderer; sleep nativo conserva orden. Corrección de orientación en reunionPose y vuelo Pelipper. Ocho direcciones verificadas con JS puro; compilación y cotejo visual ROM pendientes. Sin cambios en guardados ni atlas.
