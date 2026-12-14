@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/test/unit/progression/fixture"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +22,10 @@ func TestCampaignSocket(t *testing.T) {
 	if dsn == "" {
 		t.Skip("requires disposable PostgreSQL")
 	}
+	path:=filepath.Join(t.TempDir(),"species.json")
+	if err:=os.WriteFile(path,fixture.Catalog(),0600);err!=nil{t.Fatal(err)}
+	t.Setenv("MONDRIA_PMD_SPECIES_JSON",path)
+	for _,kind:=range []string{"MOVES","COMBAT_TYPES","COMBAT_WEIGHTS","MOVEMENT"}{t.Setenv("MONDRIA_PMD_"+kind+"_JSON","")}
 	ctx := t.Context()
 	db, err := pgxpool.New(ctx, dsn)
 	if err != nil {
@@ -98,6 +104,8 @@ func TestCampaignSocket(t *testing.T) {
 	defer db.Exec(ctx, "DELETE FROM mondria_explorers_campaigns WHERE id=$1", id)
 	send(map[string]any{"kind": "create", "identity": map[string]any{"id": id, "hero": 7, "partner": 255, "heroName": "Rio", "partnerName": "Sol"}})
 	read("created")
+	var areas int
+	if err:=db.QueryRow(ctx,"SELECT count(*) FROM mondria_explorers_team_areas WHERE campaign_id=$1 AND state_json->'introduction'='0'::jsonb",id).Scan(&areas);err!=nil||areas!=1{t.Fatal("create did not persist areas",areas,err)}
 	var run any
 	for range 2 {
 		send(map[string]any{"kind": "list"})
