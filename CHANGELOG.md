@@ -1,3 +1,7 @@
+## 2026-12-14 — Calidad adaptativa opcional en expediciones
+
+- Añadir opción independiente en el menú de expedición, desactivada por defecto. Política de cinco niveles con objetivo 60 FPS, historial acotado, evaluación cada 2 segundos, enfriamiento de 8 segundos, degradación sostenida y recuperación conservadora sin cola pendiente. Pausas reinician las métricas; cambiar filtro manual desactiva el modo adaptativo sin sobrescribir preferencias automáticamente. F8 muestra el filtro efectivo. Validación real en navegador pendiente.
+
 ## 2026-12-14 — Monitor gráfico en tiempo real
 
 - Stage Pelipper's offscreen wing cue, approach and delivery separately with original sound IDs.

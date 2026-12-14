@@ -1522,8 +1522,8 @@
       "sha256": "3ce08b267d0a3ec1600f25a992c8d1d1561538314fcd218a2aef5fd91f0a25ba"
     },
     "tiny-woods.html": {
-      "bytes": 68410,
-      "sha256": "44ca3aa7022114eb31c5715ee26483432390d233a0bf5807886d9ce65d7e0ea7"
+      "bytes": 69433,
+      "sha256": "8999164c6be4018cfab6885c9e0c1e0c148b85b10b9626660fc2f0f846a3ffaf"
     },
     "tiny-woods-presentation.mjs": {
       "bytes": 13152,
@@ -1956,6 +1956,10 @@
     "graphics-performance.mjs": {
       "bytes": 3298,
       "sha256": "eadfd1a19f3f647c3a73e1f83efb161cbe6bc17e3f35d5f04886ab1ce3ba4610"
+    },
+    "adaptive-graphics.mjs": {
+      "bytes": 1490,
+      "sha256": "6cc287700e31a6db5f945e8b5907c0cdb708eb5c3c2d21ab489d51d5d5f04094"
     }
   }
 }
