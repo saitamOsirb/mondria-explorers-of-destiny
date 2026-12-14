@@ -1,3 +1,7 @@
+## 2026-12-14 — Fondos de introducción y presupuesto de mapas
+
+- Compartir procesador incremental de mapas entre introducción y escenarios terrestres; caché LRU de superficies de 24 MiB por instancia y un trabajo activo, bloques temporales sin agotar la caché de objetos. Aplicar fondos remasterizados en DOM y renderizador nativo de introducción, con fallback original mientras se generan. HQx/xBRZ pendientes; validación visual y compilación pendientes.
+
 ## 2026-12-14 — Remasterización de mapas terrestres
 
 - Extender filtros a fondos de historia, mapas del refugio y plaza, con procesamiento por bloques de 64 píxeles en tareas de baja prioridad, solapamiento de bordes y resolución limitada. Mantener el mapa original mientras se procesa y no alterar colisiones ni geometría. Añadir filtro a efectos de historia. HQx/xBRZ auténticos y validación de navegador pendientes.

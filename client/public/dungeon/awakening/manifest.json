@@ -1494,8 +1494,8 @@
       "sha256": "abf36e43932a066ac1935b6035d565383ae9ea0e554b4ebabd843e093237bfd0"
     },
     "index.html": {
-      "bytes": 47341,
-      "sha256": "307c9305f7106663ac887c9f6ec30ac5539de974e6f74ec928ec9f700adea0c3"
+      "bytes": 49650,
+      "sha256": "af3f061a1ef1098f75e2ad75162212305ebb802fe4e0aa7e46be90eb646f6ac7"
     },
     "model.mjs": {
       "bytes": 9937,
@@ -1918,8 +1918,8 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 7528,
-      "sha256": "9e5ee665199bc2d505a2c0fcca08cd2ca993b899eb32b5d194ec496614bd0b06"
+      "bytes": 10345,
+      "sha256": "e2463d2ae2df9a8f6dfc392077c619a4b2348916b9326fbbfb9ae527b288a640"
     }
   }
 }

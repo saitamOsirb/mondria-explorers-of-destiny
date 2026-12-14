@@ -97,13 +97,14 @@ export function filterFrame(q,scale,doc,filter="original",category="actor"){
  const {image,sx,sy,sw,sh}=q;
  if(![sx,sy,sw,sh].every(Number.isInteger)||sx<0||sy<0||sw<1||sh<1||sw>256||sh>256)return q;
  let frames=cache.get(image);if(!frames){frames=new Map();cache.set(image,frames);}
- const bucket=category==="terrain"||category==="world"?"world":"actor";
+ const transient=category==="map-block";
+ const bucket=category==="terrain"||category==="world"||transient?"world":"actor";
  const method=filter==="edge2x"||filter==="edge3x"?"edge":"scale";
  const key=[sx,sy,sw,sh,scale,method,category].join(":");
- let result=frames.get(key);
+ let result=transient?undefined:frames.get(key);
  if(result===undefined){
   const bytes=sw*sh*scale*scale*4;
-  if(usedBytes[bucket]+bytes>LIMIT[bucket])return q;
+  if(!transient&&usedBytes[bucket]+bytes>LIMIT[bucket])return q;
   try{
    const input=doc.createElement("canvas");input.width=sw;input.height=sh;
    const ctx=input.getContext("2d",{willReadFrequently:true});if(!ctx)return q;
@@ -119,8 +120,8 @@ export function filterFrame(q,scale,doc,filter="original",category="actor"){
    const dst=result.getContext("2d");if(!dst)return q;
    const data=dst.createImageData(result.width,result.height);
    data.data.set(new Uint8ClampedArray(output.buffer));dst.putImageData(data,0,0);
-   usedBytes[bucket]+=bytes;frames.set(key,result);
-  }catch{frames.set(key,null);return q;}
+   if(!transient){usedBytes[bucket]+=bytes;frames.set(key,result);}
+  }catch{if(!transient)frames.set(key,null);return q;}
  }
  return result?{...q,image:result,sx:0,sy:0,sw:result.width,sh:result.height}:q;
 }
@@ -135,3 +136,50 @@ export function writeGraphicsFilter(filter,storage){
  return normalized;
 }
 export function graphicsFilterLabel(filter){return {original:"Original",scale2x:"Scale2x",scale3x:"Scale3x",scale4x:"Scale4x",edge2x:"Mondria Edge 2x",edge3x:"Mondria Edge 3x",smooth:"Smooth"}[normalizeFilter(filter)];}
+
+export function mapBlocks(w,h,block=64,pad=2){
+ if(![w,h,block,pad].every(Number.isInteger)||w<1||h<1||block<1||pad<0)throw RangeError("Invalid map dimensions");
+ const result=[];
+ for(let y=0;y<h;y+=block)for(let x=0;x<w;x+=block){
+  const bw=Math.min(block,w-x),bh=Math.min(block,h-y),sx=Math.max(0,x-pad),sy=Math.max(0,y-pad);
+  result.push({x,y,bw,bh,sx,sy,sw:Math.min(w,x+bw+pad)-sx,sh:Math.min(h,y+bh+pad)-sy});
+ }
+ return result;
+}
+export function createMapRemaster({doc=document,maxBytes=24*1024*1024,onReady=()=>{},schedule}={}){
+ const entries=new Map();let bytes=0,active=null,disposed=false;
+ const defer=schedule??(fn=>{const win=doc.defaultView;if(win?.requestIdleCallback)win.requestIdleCallback(fn,{timeout:100});else setTimeout(fn,0);});
+ function remove(source){const entry=entries.get(source);if(!entry)return;entries.delete(source);bytes-=entry.bytes;if(active===entry)active=null;}
+ function get(source,filter){
+  if(disposed||!source)return undefined;
+  const w=source.naturalWidth??source.width,h=source.naturalHeight??source.height;
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1)return undefined;
+  const scale=sceneScale(filter,w,h);
+  if(scale===1){if(active)remove(active.source);return undefined;}
+  let entry=entries.get(source);
+  if(entry&&entry.filter===filter&&entry.scale===scale){
+   entries.delete(source);entries.set(source,entry);
+   return entry.ready?entry:undefined;
+  }
+  if(entry)remove(source);
+  if(active)return undefined; // one outstanding job, no animation-frame backlog
+  const cost=w*h*scale*scale*4;
+  if(cost>maxBytes)return undefined;
+  while(bytes+cost>maxBytes&&entries.size)remove(entries.keys().next().value);
+  const canvas=doc.createElement("canvas");canvas.width=w*scale;canvas.height=h*scale;
+  const ctx=canvas.getContext("2d");if(!ctx)return undefined;
+  entry={source,filter,scale,canvas,bytes:cost,ready:false};entries.set(source,entry);bytes+=cost;active=entry;
+  const blocks=mapBlocks(w,h);let index=0;
+  function work(){
+   if(disposed||entries.get(source)!==entry)return;
+   try{
+    const b=blocks[index++],q=filterFrame({image:source,sx:b.sx,sy:b.sy,sw:b.sw,sh:b.sh},scale,doc,filter,"map-block");
+    const factor=q.sw/b.sw;
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(q.image,q.sx+(b.x-b.sx)*factor,q.sy+(b.y-b.sy)*factor,b.bw*factor,b.bh*factor,b.x*scale,b.y*scale,b.bw*scale,b.bh*scale);
+    if(index<blocks.length)defer(work);else{entry.ready=true;active=null;onReady();}
+   }catch{remove(source);}
+  }
+  defer(work);return undefined;
+ }
+ return {get,clear(){for(const key of entries.keys())remove(key);},dispose(){disposed=true;for(const key of entries.keys())remove(key);},get bytes(){return bytes;}};
+}

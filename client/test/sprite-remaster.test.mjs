@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scale2x,scale3x,edgeScale,preserveTileBorder,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
+import {scale2x,scale3x,edgeScale,preserveTileBorder,mapBlocks,sceneScale,normalizeFilter,readGraphicsFilter,writeGraphicsFilter} from "../public/dungeon/awakening/sprite-remaster.mjs";
 test("original default and bounded render resolution",()=>{
  assert.equal(normalizeFilter(undefined),"original");assert.equal(normalizeFilter("unknown"),"original");
  assert.equal(sceneScale("scale4x",240,160),4);assert.equal(sceneScale("scale4x",800,600),2);assert.equal(sceneScale("scale2x",1500,1000),1);
@@ -44,4 +44,14 @@ test("terrain keeps its original boundary texels at every scale",()=>{
  const out=new Uint32Array(81);preserveTileBorder(out,source,3,3,3);
  assert.equal(out[0],1);assert.equal(out[8],3);assert.equal(out[80],9);
  assert.equal(out[40],0);assert.equal(out[3],2);
+});
+
+test("overlapping blocks cover every map pixel exactly once",()=>{
+ const w=137,h=71,blocks=mapBlocks(w,h),coverage=new Uint8Array(w*h);
+ for(const b of blocks){
+  assert.equal(b.sx<=b.x&&b.sy<=b.y,true);
+  assert.equal(b.sx+b.sw>=b.x+b.bw&&b.sy+b.sh>=b.y+b.bh,true);
+  for(let y=b.y;y<b.y+b.bh;y++)for(let x=b.x;x<b.x+b.bw;x++)coverage[y*w+x]++;
+ }
+ assert.equal(coverage.every(v=>v===1),true);
 });

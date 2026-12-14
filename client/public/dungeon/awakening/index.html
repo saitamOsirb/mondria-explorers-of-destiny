@@ -31,6 +31,7 @@ button,input,select{font:inherit;color:inherit}button,select,summary{cursor:poin
 button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #native-scene{position:absolute;inset:0;z-index:0;pointer-events:none;visibility:hidden}
 main[data-native="true"] #native-scene{visibility:visible}
+main[data-native="true"] canvas[data-background-remaster]{visibility:hidden!important}
 #native-scene canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 main[data-native="true"] #wide-background,main[data-native="true"] #wake-world,main[data-native="true"] #background{visibility:hidden!important}
 main[data-native="true"] #stage,main[data-native="true"] #screen{background:transparent!important}
@@ -133,7 +134,7 @@ kbd{font:700 14px system-ui;padding:5px 8px;min-width:28px;text-align:center;bac
 </main>
 <script type="module">
 import {portraitFrame} from "./pmd-portrait.mjs";
-import {GRAPHICS_FILTERS,readGraphicsFilter,writeGraphicsFilter,graphicsFilterLabel,filterFrame,sceneScale,GRAPHICS_SETTINGS_KEY} from "./sprite-remaster.mjs";
+import {GRAPHICS_FILTERS,readGraphicsFilter,writeGraphicsFilter,graphicsFilterLabel,filterFrame,sceneScale,GRAPHICS_SETTINGS_KEY,createMapRemaster} from "./sprite-remaster.mjs";
 import {awakeningFrame,supportsAwakeningTimeline,AWAKENING_CUES} from "../../dungeon-runtime/awakening-timeline.mjs";
 import {SPECIES,newIntroState,resumeIntroState,introView,advanceIntroState,createIntroHistory,gamepadLabels,gamepadActions,fitIntroViewport,fitIntroBackdrop} from "./model.mjs";
 const el=id=>document.getElementById(id),text=el("text"),status=el("status"),choices=el("choices"),portraits=el("portraits"),screen=el("screen");
@@ -485,9 +486,12 @@ const display=el("display"),wideBackground=el("wide-background"),settings=el("se
 const closeSettings=()=>{settings.open=false;};
 const graphicsSelect=el("graphics-filter");
 let graphicsFilter=readGraphicsFilter();
+const backgroundRemaster=createMapRemaster({doc:document,maxBytes:24*1024*1024});
+const backgroundOverlays=new WeakMap();
 for(const value of GRAPHICS_FILTERS){const option=document.createElement("option");option.value=value;option.textContent=graphicsFilterLabel(value);graphicsSelect.append(option);}
 graphicsSelect.value=graphicsFilter;
 function applyGraphicsFilter(value){
+ if(graphicsFilter!==value)backgroundRemaster.clear();
  graphicsFilter=value;graphicsSelect.value=value;root.dataset.graphicsFilter=value;
  document.dispatchEvent(new CustomEvent("mondria:graphics-filter",{detail:value}));
 }
@@ -720,6 +724,20 @@ function pollPad(){
  el("movement-text").textContent=awakeningText(pad?"pad":"select");
  if(pad)localizedStatus("device","padDetected",pad.id);else localizedStatus("device",pads.length?"padUnsupported":"keyboardHint");
 }
+function filteredBackground(source){
+ return backgroundRemaster.get(source,graphicsFilter);
+}
+function showBackgroundOverlay(target,source){
+ let canvas=backgroundOverlays.get(target);
+ const entry=source?filteredBackground(source):undefined;
+ if(!entry){if(canvas)canvas.hidden=true;target.style.opacity="";target.style.imageRendering=graphicsFilter==="smooth"?"auto":"";return;}
+ if(!canvas){canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");canvas.dataset.backgroundRemaster="true";canvas.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;";target.after(canvas);backgroundOverlays.set(target,canvas);}
+ const rect=target.getBoundingClientRect(),parent=target.parentElement.getBoundingClientRect();
+ Object.assign(canvas.style,{left:(rect.left-parent.left)+"px",top:(rect.top-parent.top)+"px",width:rect.width+"px",height:rect.height+"px"});
+ if(canvas.width!==entry.canvas.width||canvas.height!==entry.canvas.height){canvas.width=entry.canvas.width;canvas.height=entry.canvas.height;canvas.dataset.source="";}
+ if(canvas.dataset.source!==source.src+"|"+graphicsFilter){const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(entry.canvas,0,0);canvas.dataset.source=source.src+"|"+graphicsFilter;}
+ canvas.hidden=false;target.style.opacity="0";
+}
 function drawNative(frame){
  if(!sceneRenderer){root.dataset.native="false";return;}
  const bounds=root.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
@@ -742,7 +760,8 @@ function drawNative(frame){
   quads.push({...box(frame,target.getBoundingClientRect()),smooth:root.dataset.display==="smooth"});
  }
  const valid=quads.every(q=>Number.isFinite(q.w)&&Number.isFinite(q.h)&&q.w>0&&q.h>0);
- const drawn=valid&&sceneRenderer.draw(width,height,quads);root.dataset.native=String(drawn);
+ const output=quads.map(q=>{if(q.image!==frame&&q.image!==el("wake-plane").querySelector("img"))return q;const entry=filteredBackground(q.image);return entry?{...q,image:entry.canvas,sx:q.sx*entry.scale,sy:q.sy*entry.scale,sw:q.sw*entry.scale,sh:q.sh*entry.scale}:q;});
+ const drawn=valid&&sceneRenderer.draw(width,height,output);root.dataset.native=String(drawn);
  localizedStatus("renderer-status","rendererActive",rendererSelect.value,sceneRenderer.name,sceneRenderer.frames);
 }
 function animate(now){
@@ -753,7 +772,14 @@ function animate(now){
  const target=root.dataset.display==="original"?el("background"):wideBackground;
  if(root.dataset.scene!=="wake"&&lastReadyFrame&&target.src!==lastReadyFrame.src)target.src=lastReadyFrame.src;
  if(view?.mode.startsWith("wake-"))updateAwakening(now);
- drawNative(lastReadyFrame);pollPad();requestAnimationFrame(animate);
+ drawNative(lastReadyFrame);
+ const wakeMap=el("wake-plane").querySelector("img");
+ const waking=root.dataset.scene==="wake",native=root.dataset.native==="true";
+ for(const target of [el("background"),wideBackground,wakeMap]){
+  const source=!native&&(waking?target===wakeMap:target===(root.dataset.display==="original"?el("background"):wideBackground))?(waking?wakeMap:lastReadyFrame):null;
+  showBackgroundOverlay(target,source);
+ }
+ pollPad();requestAnimationFrame(animate);
 }
 reset();void startRenderer();requestAnimationFrame(animate);
 </script></html>
