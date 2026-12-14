@@ -3,6 +3,7 @@ package campaign
 import (
 	"context"
 	"errors"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/expedition"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/persistence"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/town"
@@ -116,6 +118,13 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 					return protocol.Failure("SAVE_REJECTED"), nil
 				}
 			}
+		}
+		// Areas belong to the original starter identities, independent of their
+		// expedition profile. Existing campaigns initialize lazily on selection.
+		if path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");path!=""{
+			catalog,err:=progression.Shared(path)
+			if err!=nil{return nil,err}
+			if _,_,_,err=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);err!=nil{return nil,err}
 		}
 		if err = tx.Commit(ctx); err != nil {
 			return nil, err
