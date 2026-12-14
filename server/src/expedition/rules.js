@@ -2449,7 +2449,7 @@ var rules = (() => {
     validateRedLearning(catalog, state, hasWeights, input.hasSpeed, input.hasLeaderCharge, input.hasLeaderRoom, input.hasLeaderNature, input.hasTerrainCharge);
     const slots = [...state.slots], pending = [...state.pending], deferred = [...state.deferred], changes = [];
     const seen = /* @__PURE__ */ new Set([...slots.map((s) => s.moveId), ...pending, ...deferred]);
-    for (const entry of redLearnedBetween(catalog, pmdId, fromLevel, toLevel, RED_PILOT_IQ)) {
+    for (const entry of redLearnedBetween(catalog, pmdId, fromLevel, toLevel, input.iq??RED_PILOT_IQ)) {
       const id = entry.moveId;
       if (seen.has(id))
         continue;
@@ -3028,7 +3028,7 @@ var rules = (() => {
     const hasWeights = !!pilot.weightDigest && !!context.weights;
     const events = [];
     if (hero.dungeonLevel > run.hero.dungeonLevel) {
-      const learned = advanceRedMoveLearning({ catalog: context.moves, pmdId: red.byDex(hero.speciesId).pmdId, state: heroLearningState(pilot, hero), fromLevel: run.hero.dungeonLevel, toLevel: hero.dungeonLevel, hasWeights, hasSpeed: !!context.speedClockEnabled, hasLeaderCharge: !!context.heroChargeEnabled, hasLeaderRoom: !!context.heroRoomEnabled, hasLeaderNature: !!context.heroNatureEnabled, hasTerrainCharge: !!context.heroTerrainChargeEnabled });
+      const learned = advanceRedMoveLearning({ catalog: context.moves, pmdId: red.byDex(hero.speciesId).pmdId, state: heroLearningState(pilot, hero), iq:run.redIQ?.hero?.points??1, fromLevel: run.hero.dungeonLevel, toLevel: hero.dungeonLevel, hasWeights, hasSpeed: !!context.speedClockEnabled, hasLeaderCharge: !!context.heroChargeEnabled, hasLeaderRoom: !!context.heroRoomEnabled, hasLeaderNature: !!context.heroNatureEnabled, hasTerrainCharge: !!context.heroTerrainChargeEnabled });
       const updated = applyHeroLearning(hero, pilot, learned.state, context);
       hero = updated.hero;
       pilot = updated.pilot;
@@ -3044,6 +3044,7 @@ var rules = (() => {
           catalog: context.moves,
           pmdId: red.byDex(companion.speciesId).pmdId,
           state: old != null ? old : { slots: [], pending: [], deferred: [] },
+          iq:run.redIQ?.companion?.points??1,
           fromLevel: previous,
           toLevel: companion.dungeonLevel,
           hasWeights,
@@ -4255,7 +4256,7 @@ var rules = (() => {
       }
     }
     if (movePilot && red && options.redMoveCombat) {
-      const learned = progressRedPilotLearning({ ...run, redMovePilot: movePilot }, hero, companionProgress, red, options.redMoveCombat);
+      const learned = progressRedPilotLearning({ ...run, ...iqState?{redIQ:iqState}:{}, redMovePilot: movePilot }, hero, companionProgress, red, options.redMoveCombat);
       hero = learned.hero;
       movePilot = learned.pilot;
       events.push(...learned.events);
@@ -4629,7 +4630,7 @@ var rules = (() => {
       entry.state.pending[0]!==action.moveId||!redCanEquip(context.moves,action.moveId,true))return fail(run,"invalid");
     validateRedLearning(context.moves,entry.state,true);
     const red=requireRedCatalog(run.redProgression),id=red.byDex(entry.actor.speciesId).pmdId;
-    const decision=JSON.parse(nativeRedDecideLearning(id,entry.actor.dungeonLevel,JSON.stringify(entry.state),action.moveId,action.replaceSlot));
+    const decision=JSON.parse(nativeRedDecideLearning(id,entry.actor.dungeonLevel,JSON.stringify(entry.state),action.moveId,action.replaceSlot,campaignIQ(run,action.role).points));
     if(!decision.accepted)return fail(run,"invalid");
     const state=decision.state,pilot=run.redMovePilot;
     const updated=action.role==="hero"?applyHeroLearning(run.hero,pilot,state,context):
