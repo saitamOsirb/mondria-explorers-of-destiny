@@ -2,6 +2,8 @@
 
 Cliente web y servidor de Explorers extraídos de `mondria-chronicles` en `dde4d584`. El servidor Go sirve el cliente, valida sesiones propias y gestiona campañas, expediciones y la plaza por WebSocket. La plaza, la validación de comandos de expedición, la generación base de pisos y el cálculo de daño de Red Rescue se ejecutan en Go. Las reglas restantes de las expediciones usan Goja. Node y pnpm se usan para compilar el cliente TypeScript.
 
+
+**Remasterización gráfica:** [estado, arquitectura y plan de reanudación](docs/GRAPHICS-REMASTER.md).
 ## Inicio local (Windows, sin Docker)
 
 Con PostgreSQL nativo, Go y Node instalados, reutiliza la base `mondria_explorers` si ya existe. Crea el rol dedicado `explorers` y la base con ese propietario solo si faltan. Si la base existente pertenece a `postgres`, revisa el procedimiento de respaldo y permisos de la guía antes del primer arranque; el servidor aplica migraciones de esquema. Consulta la [guía y skill de instalación desde cero](.agents/skills/explorers-local-setup/SKILL.md) o el [agente de instalación](.github/agents/explorers-local-setup.agent.md) si aún no existen.

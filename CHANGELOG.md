@@ -1,3 +1,7 @@
+## 2026-12-14 — Punto de reanudación de remasterización gráfica
+
+- Documentar los 13 filtros publicados, arquitectura, historial, pruebas pendientes y plan de estabilización/WebGPU Compute; xBRZ queda opcional y diferido. Sin cambios de código productivo.
+
 ## 2026-12-14 — Resolución de combate nativa
 
 - Move Go module and checksum into server, update launcher, CI and container build; keep runtime paths compatible.
