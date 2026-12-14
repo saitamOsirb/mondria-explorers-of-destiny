@@ -93,3 +93,47 @@ func FirstFreeSlot(owned Ownership,id int,occupied []int)(int,bool,error){
 	for slot:=start;slot<end;slot++{if !seen[slot]{return slot,true,nil}}
 	return 0,false,nil
 }
+
+// MemberRef is a stable permanent roster reference. The current campaign
+// projects the two existing saved identities; no synthetic recruit is inserted.
+type MemberRef struct {
+	Slot int `json:"slot"`
+	PMDID int `json:"pmdId"`
+	DexID int `json:"speciesId"`
+	AreaID int `json:"areaId"`
+	Role string `json:"role"`
+}
+
+type OwnedArea struct {
+	Area
+	Occupied int `json:"occupied"`
+}
+
+type Preview struct {
+	ShopOpen bool `json:"shopOpen"`
+	RecruitmentEnabled bool `json:"recruitmentEnabled"`
+	Areas []OwnedArea `json:"areas"`
+	Members []MemberRef `json:"members"`
+}
+
+// StarterPreview recovers exactly the ownership and permanent slots created
+// by CreateStarterPokemon. No post-Mt. Steel receipt exists in the current
+// campaign; the service and wild recruitment therefore remain closed.
+func StarterPreview(c *progression.Catalog, heroDex,partnerDex int)(Preview,error){
+	owned,err:=StarterAreas(c,heroDex,partnerDex)
+	if err!=nil{return Preview{},err}
+	out:=Preview{Areas:[]OwnedArea{},Members:[]MemberRef{}}
+	occupied:=[]int{}
+	counts:=map[int]int{}
+	for i,dex:=range []int{heroDex,partnerDex}{
+		p,err:=c.Metadata(dex,true);if err!=nil{return Preview{},err}
+		slot,ok,err:=FirstFreeSlot(owned,p.FriendArea,occupied)
+		if err!=nil{return Preview{},err}
+		if !ok{return Preview{},fmt.Errorf("starter-friend-area-full")}
+		role:="hero";if i==1{role="companion"}
+		out.Members=append(out.Members,MemberRef{Slot:slot,PMDID:p.PMDID,DexID:p.DexID,AreaID:p.FriendArea,Role:role})
+		occupied=append(occupied,slot);counts[p.FriendArea]++
+	}
+	for _,id:=range owned{a,_:=Lookup(id);out.Areas=append(out.Areas,OwnedArea{Area:a,Occupied:counts[id]})}
+	return out,nil
+}
