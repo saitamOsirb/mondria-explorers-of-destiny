@@ -12,7 +12,7 @@ This batch complements the existing 19 `Red Rescue Team` story stage definitions
   completion audio events after **accepted server replies**. Audio never
   changes the server state or grants rewards.
 - Stage selection chooses an individual stage recording. The shipped
-  `pixel-adventure.mp3` remains the fallback until the generated WAV files are
+  `pixel-adventure.opus` remains the fallback until the generated WAV files are
   installed. The in-game mute and volume controls apply to the new audio.
 
 ## Generate and install the asset ZIP
@@ -71,17 +71,4 @@ requires a verified source package and explicit license decision.
 
 ## Optimized Explorers title recording
 
-The independent entry uses the existing `pixel-adventure.mp3` recording, not
-the Chronicles title track. Generate the equivalent Ogg Opus asset (stereo,
-64 kb/s VBR, 48 kHz) from the tracked MP3:
-
-```sh
-node tools/mystery-dungeon/optimize-title-audio.mjs
-```
-
-The script requires FFmpeg and ffprobe on PATH, validates the codec, duration
-and size before replacing the output, and never modifies the source MP3.
-Commit `client/mondria-explorers-of-destiny/public/audio/mystery-dungeon/pixel-adventure.opus` if the
-recording's redistribution is authorized. Until the optimized asset is
-installed, the title automatically falls back to the original MP3. Audio
-stops before the independent campaign/awakening begins.
+The independent entry uses the shipped `pixel-adventure.opus` recording (Ogg Opus). The redundant MP3 is no longer distributed in client/public. Keep any master recording outside public and version control. Audio stops before the independent campaign/awakening begins.

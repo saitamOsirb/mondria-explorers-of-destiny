@@ -1,5 +1,9 @@
 ## 2026-12-13 — Gestión de movimientos y recuperación del reclutamiento
 
+## Media cleanup
+
+- Removed the redundant title MP3 from public assets and switched title playback to the existing Opus recording exclusively.
+
 - Elección de aprendizaje y reemplazo del héroe/compañero validada en Go, menú productivo, PP y revisiones persistentes; control de movimientos habilitados para la IA del compañero.
 - Núcleo Go de requisitos y probabilidades originales de reclutamiento, sin habilitar incorporaciones antes de la historia ni sin Áreas de Amigos/roster real.
 - Reconciliación protegida de metadatos locales tras actualizar el renderer. Compilación y suites Go/compat/GBA aprobadas en CI 49171150075; validación local y distribución final pendientes.
