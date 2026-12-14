@@ -1,5 +1,11 @@
 ## 2026-12-14 — Punto de reanudación de remasterización gráfica
 
+## 2026-12-14 — Continuidad de Monte Acero
+
+- El refugio conserva la misión de Magnemite como completada después de rescatar a Diglett; no vuelve a mostrar su solicitud como pendiente.
+- Las escaleras de Monte Acero indican ascenso en ES/EN/PT y se deshabilita esperar durante encuentros narrativos. No se modifican turnos, checkpoints ni partidas.
+- Sigue pendiente la cadena original de misiones intermedias y regreso; compilación y validación visual pendientes.
+
 - Documentar los 13 filtros publicados, arquitectura, historial, pruebas pendientes y plan de estabilización/WebGPU Compute; xBRZ queda opcional y diferido. Sin cambios de código productivo.
 
 ## 2026-12-14 — Resolución de combate nativa

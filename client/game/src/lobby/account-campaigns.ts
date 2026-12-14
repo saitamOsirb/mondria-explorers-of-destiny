@@ -217,6 +217,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    const runId=lastView.runId;
    defeatView=mountAccountDefeat(root,selected,language,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>{if(!send("retry-expedition",{runId}))return false;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));return true;},()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));});return;
   }
+  // Mt. Steel currently has no persistent return-scene checkpoint. Do not request the Tiny Woods story for this run.
   if(lastView.status==="cleared"&&lastView.dungeonId==="mt-steel")storyComplete=true;
   if(lastView.status==="cleared"&&!storyComplete){
    setMenuMusic(false);
@@ -226,7 +227,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   }
   if(lastView.status==="cleared"&&!showLobby&&(storyComplete||lastView.dungeonId==="thunderwave-cave")){
    setMenuMusic(false);
-   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>{if(lastView?.dungeonId==="tiny-woods")selectFirstDestination();else showExpeditionResult(true,true);},onTown:showTown,onClaimStorage:()=>send("claim-reunion-storage"),missionCleared:lastView.dungeonId==="thunderwave-cave",firstDeparture:lastView.dungeonId==="tiny-woods"});return;
+   refugeView=mountAccountRefuge(root,selected,language,{musicVolume:settings?.().musicVolume??.7,effectsVolume:settings?.().effectsVolume??.85,onBack:()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},onName:teamName=>send("name-team",{teamName}),onExpeditions:()=>{if(lastView?.dungeonId==="tiny-woods")selectFirstDestination();else showExpeditionResult(true,true);},onTown:showTown,onClaimStorage:()=>send("claim-reunion-storage"),missionCleared:lastView.dungeonId==="thunderwave-cave"||lastView.dungeonId==="mt-steel",firstDeparture:lastView.dungeonId==="tiny-woods"});return;
   }
   setMenuMusic(true);
   const view=lastView;
