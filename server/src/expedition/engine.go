@@ -73,6 +73,13 @@ func New() *Engine {
 	vm.Set("nativeResidualInterval", mechanics.ResidualInterval)
 	vm.Set("nativeResidualDamage", mechanics.ResidualDamage)
 	vm.Set("nativeAccuracyCheck", mechanics.AccuracyCheck)
+	vm.Set("nativeStageMultiplier", mechanics.StageMultiplier)
+	vm.Set("nativeIsPhysical", mechanics.IsPhysical)
+	vm.Set("nativeNaturePowerMove", mechanics.NaturePowerMove)
+	vm.Set("nativeTypeEffect", func(move, first, second string, exposed bool) object {
+		effect, multiplier := mechanics.TypeEffect(move, first, second, exposed)
+		return object{"effectiveness": effect, "multiplierQ16": multiplier}
+	})
 	vm.Set("nativeClampStage", mechanics.ClampStage)
 	vm.Set("nativeBasicDamage", mechanics.BasicDamage)
 	vm.Set("nativeChargeTerrainAllowed", mechanics.ChargeTerrainAllowed)

@@ -394,3 +394,8 @@ Nueve funciones nativas adicionales consumidas por el reductor productivo: preci
 ## Organización del módulo Go
 
 El módulo pasa a server/go.mod y server/go.sum; los imports existentes se preservan mediante sufijo /server. npm start compila en server/bin y ejecuta desde raíz para conservar rutas relativas y .env existentes. CI y Docker ajustados. No cambia la jugabilidad, esquema o progreso. Compilación y CI pendientes.
+
+
+## Migración Go — tablas de combate
+
+Portar tablas de etapas, clasificación física/especial, efectividad dual Q16 y Nature Power por tileset a Go; el reductor productivo consume los bindings nativos. Se conservan fórmulas, RNG y guardados. Sintaxis JS comprobada; pruebas Go y cotejo ROM pendientes. No añade efectos nuevos.

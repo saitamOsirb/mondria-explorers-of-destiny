@@ -1,3 +1,7 @@
+## 2026-12-14 — Tablas de combate nativas
+
+- Portar tablas de etapas, clasificación física/especial, efectividad dual Q16 y Nature Power por tileset a Go; el reductor productivo consume los bindings nativos. Se conservan fórmulas, RNG y guardados. Sintaxis JS comprobada; pruebas Go y cotejo ROM pendientes. No añade efectos nuevos.
+
 ## 2026-12-14 — Punto de reanudación de remasterización gráfica
 
 ## 2026-12-14 — Actores en la entrada de Monte Acero

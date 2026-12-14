@@ -1225,52 +1225,18 @@ var rules = (() => {
   // expeditions/engine/red-damage-rules.js
   var Q8 = 256;
   var Q16 = 65536;
-  var ATTACK = [64, 69, 74, 79, 84, 89, 102, 115, 128, 179, 256, 332, 384, 409, 422, 435, 448, 460, 473, 486, 512];
-  var DEFENSE = [64, 69, 74, 79, 84, 89, 102, 140, 179, 222, 256, 332, 384, 409, 422, 435, 448, 460, 473, 486, 512];
-  var ACCURACY = [84, 89, 94, 102, 110, 115, 140, 153, 179, 204, 256, 320, 384, 409, 422, 435, 448, 460, 473, 486, 512];
-  var EVASION = [512, 486, 473, 460, 448, 435, 422, 409, 384, 345, 256, 204, 179, 153, 128, 102, 89, 76, 64, 51, 38];
-  var TABLES = { attack: ATTACK, defense: DEFENSE, accuracy: ACCURACY, evasion: EVASION };
   function integer2(value, min, max, label) {
     if (!Number.isInteger(value) || value < min || value > max)
       throw new RangeError("invalid-red-" + label);
     return value;
   }
   function redStageMultiplierQ8(kind, stage) {
-    return TABLES[kind][integer2(stage, 0, 20, "stage")];
+    return nativeStageMultiplier(kind, integer2(stage, 0, 20, "stage"));
   }
   function redLowerStage(stage, amount = 1) {
     return nativeClampStage(integer2(stage, 0, 20, "stage"), -integer2(amount, 1, 20, "stage-drop"));
   }
-  function mulFixed(a, b, scale) {
-    const product = a * b;
-    if (!Number.isSafeInteger(product))
-      throw new RangeError("red-fixed-overflow");
-    return Math.sign(product) * Math.floor((Math.abs(product) + scale / 2) / scale);
-  }
   var RED_TYPES = ["TYPE_NONE", "TYPE_NORMAL", "TYPE_FIRE", "TYPE_WATER", "TYPE_GRASS", "TYPE_ELECTRIC", "TYPE_ICE", "TYPE_FIGHTING", "TYPE_POISON", "TYPE_GROUND", "TYPE_FLYING", "TYPE_PSYCHIC", "TYPE_BUG", "TYPE_ROCK", "TYPE_GHOST", "TYPE_DRAGON", "TYPE_DARK", "TYPE_STEEL"];
-  var PHYSICAL = /* @__PURE__ */ new Set(["TYPE_NONE", "TYPE_NORMAL", "TYPE_FIGHTING", "TYPE_POISON", "TYPE_GROUND", "TYPE_FLYING", "TYPE_BUG", "TYPE_ROCK", "TYPE_GHOST", "TYPE_STEEL"]);
-  var CHART = [
-    "222222222222222222",
-    "222222222222212221",
-    "221132322222312123",
-    "223112222322232122",
-    "221312221312132121",
-    "222311222032222122",
-    "221132122332222321",
-    "232222321211132233",
-    "222232221122211220",
-    "223213223202132223",
-    "222231232222312221",
-    "222222233221222201",
-    "221232211213221231",
-    "223222312132322221",
-    "202222222223223211",
-    "222222222222222321",
-    "222222212223223211",
-    "221121322222232221"
-  ];
-  var EFFECT_Q16 = [32768, 58982, 65536, 98304];
-  var COMBINED = [[0, 0, 0, 1], [0, 1, 1, 2], [0, 1, 2, 3], [1, 2, 3, 3]];
   function typeIndex(type) {
     const index = RED_TYPES.indexOf(type);
     if (index < 0)
@@ -1279,16 +1245,13 @@ var rules = (() => {
   }
   function redIsPhysical(type) {
     typeIndex(type);
-    return PHYSICAL.has(type);
+    return nativeIsPhysical(type);
   }
   function redTypeEffect(move, target2, exposed = false) {
-    const row = CHART[typeIndex(move)];
-    const one = (type) => {
-      const index = typeIndex(type);
-      return !exposed && type === "TYPE_GHOST" && (move === "TYPE_NORMAL" || move === "TYPE_FIGHTING") ? 0 : Number(row[index]);
-    };
-    const first = one(target2[0]), second = one(target2[1]);
-    return { effectiveness: COMBINED[first][second], multiplierQ16: mulFixed(EFFECT_Q16[first], EFFECT_Q16[second], Q16) };
+    typeIndex(move);
+    typeIndex(target2[0]);
+    typeIndex(target2[1]);
+    return nativeTypeEffect(move, target2[0], target2[1], Boolean(exposed));
   }
   function validateActor(actor) {
     integer2(actor.level, 1, 100, "level");
@@ -1344,88 +1307,10 @@ var rules = (() => {
 
   // expeditions/engine/red-room-rules.js
   var RED_MAGNITUDE_DAMAGE = Object.freeze([5, 10, 15, 25, 30, 35, 40]);
-  var RED_NATURE_POWER_MOVES = Object.freeze([
-    219,
-    124,
-    30,
-    127,
-    127,
-    30,
-    30,
-    127,
-    145,
-    30,
-    124,
-    118,
-    145,
-    145,
-    124,
-    145,
-    145,
-    127,
-    127,
-    127,
-    124,
-    118,
-    30,
-    145,
-    30,
-    124,
-    124,
-    145,
-    30,
-    251,
-    127,
-    127,
-    251,
-    251,
-    30,
-    145,
-    145,
-    127,
-    30,
-    30,
-    30,
-    124,
-    30,
-    30,
-    118,
-    145,
-    30,
-    30,
-    30,
-    219,
-    124,
-    124,
-    118,
-    255,
-    127,
-    30,
-    124,
-    145,
-    145,
-    30,
-    124,
-    127,
-    124,
-    124,
-    30,
-    251,
-    30,
-    30,
-    145,
-    145,
-    30,
-    145,
-    145,
-    219,
-    219,
-    30
-  ]);
   function redNaturePowerMoveId(tileset) {
     if (!Number.isSafeInteger(tileset))
       throw RangeError("invalid-red-original-tileset");
-    return RED_NATURE_POWER_MOVES[Math.max(0, Math.min(74, tileset))];
+    return nativeNaturePowerMove(tileset);
   }
   function redMagnitudeSample(index) {
     if (!Number.isInteger(index) || index < 0 || index >= RED_MAGNITUDE_DAMAGE.length)
