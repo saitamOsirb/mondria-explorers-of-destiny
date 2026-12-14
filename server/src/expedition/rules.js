@@ -970,8 +970,11 @@ var rules = (() => {
   };
   var redIsPoisoned = (state) => (state == null ? void 0 : state.residualStatus) === "poison" || (state == null ? void 0 : state.residualStatus) === "bad-poison";
   var redStatusRollUpper = (status) => status === "freeze" ? 2 : status === "confusion" ? 6 : status === "constriction" ? 3 : status === "flinch" ? 1 : 4;
+  function redAbilityBlocksStatus(target2, status) {
+    return nativeAbilityBlocksStatus(target2.abilityPmdId ?? 0, status);
+  }
   function redCanInflict(status, target2) {
-    if (target2.hp <= 0) return false;
+    if (target2.hp <= 0 || redAbilityBlocksStatus(target2,status)) return false;
     const active = status === "flinch" ? Boolean(target2.flinchTurns) :
       status === "constriction" ? Boolean(target2.constrictionTurns) :
       status === "confusion" ? Boolean(target2.confusionTurns) :
@@ -1082,7 +1085,7 @@ var rules = (() => {
     }
     if (profile2.movementType === 4 || pmdId === 146 || pmdId === 275)
       return next;
-    const target2 = { ...next, types };
+    const target2 = { ...next, types, abilityPmdId: pmdId };
     const burned = redInflictStatus(target2, "burn", () => 0);
     if (burned === target2)
       return next;
@@ -1648,7 +1651,7 @@ var rules = (() => {
   }
   function redApplyParalysis(target2) {
     var _a;
-    if (target2.hp <= 0 || ((_a = target2.paralysisTurns) != null ? _a : 0) > 0)
+    if (target2.hp <= 0 || redAbilityBlocksStatus(target2,"paralysis") || ((_a = target2.paralysisTurns) != null ? _a : 0) > 0)
       return target2;
     return { ...target2, paralysisTurns: iqCurableTurns(target2,RED_PARALYSIS_TURNS-1), ...target2.residualStatus ? { residualStatus: null, residualCountdown: 0 } : {} };
   }
@@ -2015,6 +2018,7 @@ var rules = (() => {
           outcomes.push({ kind: "status-ended", targetId: id, status: "freeze" });
         }
         const applyParalysis = (t) => {
+          if (redAbilityBlocksStatus(t,"paralysis")) { outcomes.push({kind:"status-blocked",targetId:id,status:"paralysis"}); return; }
           const updated = redApplyParalysis(t);
           if (updated !== t) {
             next.set(id, updated);
@@ -2022,7 +2026,7 @@ var rules = (() => {
           }
         };
         const applyExtra = (t, status) => {
-          if(status==="sleep"&&(t.iqFlags&(1<<17))){outcomes.push({kind:"status-blocked",targetId:id,status:"sleep"});return;}
+          if(redAbilityBlocksStatus(t,status) || (status==="sleep"&&(t.iqFlags&(1<<17)))){outcomes.push({kind:"status-blocked",targetId:id,status});return;}
           const updated = redInflictStatus(t, status, () => roll("status-duration", rollId, redStatusRollUpper(status)));
           if (updated !== t) {
             next.set(id, updated);
@@ -2423,7 +2427,7 @@ var rules = (() => {
           case "paralysis":
             if (input.statusChecker !== false && !targets.some((t) => {
               var _a2;
-              return !((_a2 = t.paralysisTurns) != null ? _a2 : 0);
+              return !redAbilityBlocksStatus(t,"paralysis") && !((_a2 = t.paralysisTurns) != null ? _a2 : 0);
             }))
               continue;
             break;
@@ -2663,7 +2667,7 @@ var rules = (() => {
     if (enemy.redPmdId === void 0 || enemy.redLevel === void 0)
       throw Error("missing-red-enemy-profile");
     const stats = redProgressAt(red.byPmd(enemy.redPmdId), enemy.redLevel);
-    return { ...enemy, ...enemy.redCharge ? { activeChargeMoveId: enemy.redCharge.moveId } : {}, level: enemy.redLevel, teamMember: false, specialAttack: stats.specialAttack, specialDefense: stats.specialDefense, types: context.types.byPmd(enemy.redPmdId), ...context.weights ? { weightQ8: context.weights.byPmd(enemy.redPmdId) } : {} };
+    return { ...enemy, ...enemy.redCharge ? { activeChargeMoveId: enemy.redCharge.moveId } : {}, level: enemy.redLevel, teamMember: false, specialAttack: stats.specialAttack, specialDefense: stats.specialDefense, types: context.types.byPmd(enemy.redPmdId), abilityPmdId: enemy.redPmdId, ...context.weights ? { weightQ8: context.weights.byPmd(enemy.redPmdId) } : {} };
   }
   function redPilotRoll(run, kind, id, upper) {
     return createHash("sha256").update(JSON.stringify([run.runId, run.seed, run.floorNumber, run.turn, run.revision, kind, id, ...run.redSpeedPhase !== void 0 ? [run.redSpeedPhase] : []])).digest().readUInt32LE(0) % upper;
@@ -2698,7 +2702,7 @@ var rules = (() => {
       maxHp: vitals.maxHp,
       level: partner.dungeonLevel,
       teamMember: true,
-      types: context.types.byPmd(red.byDex(partner.speciesId).pmdId)
+      types: context.types.byPmd(red.byDex(partner.speciesId).pmdId), abilityPmdId: red.byDex(partner.speciesId).pmdId
     } : void 0;
     const input = {
       catalog: context.moves,
@@ -3478,7 +3482,7 @@ var rules = (() => {
           teamMember: true,
           specialAttack: nextHero.specialAttack,
           specialDefense: nextHero.specialDefense,
-          types: context.types.byPmd(profile2.pmdId),
+          types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId,
           ...context.weights ? { weightQ8: context.weights.byPmd(profile2.pmdId) } : {}
         }];
         if (companion && companionHp !== void 0 && run.companionProgress) {
@@ -3493,7 +3497,7 @@ var rules = (() => {
             hp: companionHp,
             level: p.dungeonLevel,
             teamMember: true,
-            types: context.types.byPmd(profile3.pmdId),
+            types: context.types.byPmd(profile3.pmdId), abilityPmdId: profile3.pmdId,
             ...context.weights ? { weightQ8: context.weights.byPmd(profile3.pmdId) } : {}
           });
         }

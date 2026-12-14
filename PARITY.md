@@ -409,3 +409,8 @@ Migrar decremento de seis contadores de estados, bloqueo de parálisis, daño re
 ## Migración Go — admisión de estados e inmunidades
 
 Migrar admisión de estados, inmunidades por tipo, Insomne, Drenadoras y duración base de seis condiciones a Go. El reductor mantiene RNG, validaciones, ajustes IQ, campos opcionales y resolución de eventos. Equivalencia con reglas existentes, no incorporación de habilidades pasivas nuevas. Sintaxis JS comprobada; pruebas Go añadidas, ejecución y ROM pendientes.
+
+
+## Mecánicas Go — primeras habilidades pasivas
+
+Incorporar siete habilidades de inmunidad a estados (Limber, Own Tempo, Insomnia, Vital Spirit, Immunity, Water Veil, Magma Armor), con tabla por ID PMD derivada de monster_data.json de pret/pmd-red@69fd3c11, blob cdcce326580ce11e4ed1c1ece945370c57aa4b7b; condiciones corroboradas en move_orb_effects_1.c y _2.c. Consumidores productivos de objetivos enemigo/héroe/compañero y contacto lava; selección IA evita parálisis y estados inútiles según sus filtros actuales. No persiste habilidades ni altera catálogos locales. No implementa supresión de habilidades, reacciones, curación de estados existentes o todos los caminos de estado/objetos. Sintaxis JS comprobada; pruebas Go añadidas, ejecución e integración ROM pendientes.
