@@ -23,7 +23,7 @@ async function image(name,png){
 }
 const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("--dream"),combatRoster=args.includes("--combat-roster");
 // Dex identities from the pinned ordinary encounter tables for the first three dungeons.
-const combatSpecies=[16,191,265,102,19,29,261,100,239,311,312,21,263,304,343,74,236,307,374,127,227];
+const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
  if(dreamOnly){
   const missing=await exportAccountDestinationMaps(reference,image,[["PERSONALITY_TEST_CYAN","thunderwave-dream"]]);
@@ -54,7 +54,7 @@ try{
   console.log("Thunderwave terrain "+id+" ("+mode+"): "+source);
   await image("thunderwave-cave-atlas.webp",png);
  }
- for(const id of new Set(combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,74,304,66,95,337,227]:[])]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")){
+ for(const id of new Set(combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,74,304,66,95,337,227]:[])]))if(!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")||!quiz.walkSprites?.[id]||!await hasVerifiedAsset("tiny-woods-walk/"+id+".webp")||(combatRoster&&quiz.storyActorSources?.[id]?.source!=="local-gba"&&(!quiz.combatSprites?.Attack?.[id]||!quiz.combatSprites?.Hurt?.[id]||!await hasVerifiedAsset("tiny-woods-motion/Attack/"+id+".webp")||!await hasVerifiedAsset("tiny-woods-motion/Hurt/"+id+".webp")))){
   let assets;
   try{assets=await resolvePmdoActorSource(repo,id,requestedAssets);}
   catch(error){

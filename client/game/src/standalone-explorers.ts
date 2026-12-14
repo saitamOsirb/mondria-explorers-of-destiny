@@ -9,15 +9,27 @@ let settings = loadExplorersSettings();
 const audio = document.createElement("audio");
 audio.loop = true;
 audio.src = DUNGEON_FALLBACK_OPUS;
+audio.preload = "auto";
+let musicRequested = true;
+function resumeRequestedMusic(): void {
+  if (musicRequested && audio.paused && settings.musicVolume > 0) {
+    audio.volume = settings.musicVolume;
+    void audio.play().catch(error => console.debug("Title audio playback:", error));
+  }
+}
+for (const event of ["pointerdown", "keydown", "click"] as const) document.addEventListener(event, resumeRequestedMusic, true);
+audio.addEventListener("error", () => console.warn("Title Opus audio unavailable", audio.error));
 function playMusic(playing: boolean): void {
+  musicRequested = playing;
   audio.volume = settings.musicVolume;
-  if (playing) void audio.play().catch(() => {});
+  if (playing) resumeRequestedMusic();
   else audio.pause();
 }
 function openSettings(language: AppLanguage): void {
   openExplorersSettings(document, settings, language, value => {
     settings = value;
     audio.volume = settings.musicVolume;
+    resumeRequestedMusic();
   });
 }
 mountStandaloneGame({

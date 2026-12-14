@@ -3209,7 +3209,8 @@ var rules = (() => {
         groundItems.push({ ...point, id: "item-" + floor.number + "-" + index, kind });
     });
     const traps = [];
-    ["spikes", "empty-belly"].forEach((kind, index) => {
+    // Early campaign dungeons: disable unverified synthetic traps.
+    if (!["tiny-woods", "thunderwave-cave", "mt-steel"].includes(floor.dungeonId)) ["spikes", "empty-belly"].forEach((kind, index) => {
       const point = choose(index + 1);
       if (point)
         traps.push({ ...point, id: "trap-" + floor.number + "-" + index, kind });
@@ -3794,7 +3795,7 @@ var rules = (() => {
     let belly = rescueRules ? (run.belly * 10 - ((_i = run.bellyDebtTenths) != null ? _i : 0)) / 10 : run.belly;
     let bag = [...run.bag];
     let groundItems = [...run.groundItems];
-    let traps = [...run.traps];
+    let traps = ["tiny-woods", "thunderwave-cave", "mt-steel"].includes(run.dungeonId) ? [] : [...run.traps];
     if (heroActs && heroCharge && (action.type === "stairs" || action.type === "use-item"))
       return fail(run, "blocked");
     if (action.type === "stairs") {

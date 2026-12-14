@@ -138,14 +138,15 @@ function artQuad(key,frame,cx,cy){
 const supplyName=kind=>({ration:tr("Manzana","Apple","Maçã"),"healing-herb":tr("Baya curativa","Healing berry","Fruta curativa"),"pp-tonic":tr("Tónico PP","PP tonic","Tônico de PP"),"oran-berry":tr("Baya Aranja","Oran Berry","Fruta Oran"),"pecha-berry":tr("Baya Meloc","Pecha Berry","Fruta Pecha"),"rawst-berry":tr("Baya Safre","Rawst Berry","Fruta Rawst"),"reviver-seed":tr("Semilla Revivir","Reviver Seed","Semente Reviver"),"plain-seed":tr("Semilla Normal","Plain Seed","Semente Comum")})[kind]??kind;
 function getSprite(id,motion="Idle"){
  const meta=motion==="Walk"?quiz.walkSprites?.[id]:motion==="Idle"?quiz.wakeSprites[id]:quiz.combatSprites?.[motion]?.[id];
- if(!meta)return motion==="Idle"?null:getSprite(id,"Idle");
+ if(!meta){if(motion==="Idle"){console.warn("Missing dungeon sprite metadata", {speciesId:id,motion});return null;}return getSprite(id,"Idle");}
  const key=id+":"+motion;
  const path=motion==="Idle"?"./awakening-sprite/":motion==="Walk"?"./tiny-woods-walk/":"./tiny-woods-motion/"+motion+"/";
  if(!sprites.has(key)){
   const img=image(path+id+"."+ext),asset={img,meta,motion,anchors:[],ready:false};
   asset.loaded=(async()=>{
-   try{await img.decode();asset.ready=img.naturalWidth===meta.sheetWidth&&img.naturalHeight===meta.sheetHeight;}catch{return;}
-   if(!asset.ready||!meta.hasShadow)return;
+   try{await img.decode();asset.ready=img.naturalWidth===meta.sheetWidth&&img.naturalHeight===meta.sheetHeight;}catch(error){console.warn("Dungeon sprite decode failed", {speciesId:id,motion,url:img.src,error});return;}
+   if(!asset.ready){console.warn("Dungeon sprite dimensions mismatch",{speciesId:id,motion,url:img.src});return;}
+   if(!meta.hasShadow)return;
    try{
     const shadow=image("./tiny-woods-shadow/"+motion+"/"+id+"."+ext);await shadow.decode();
     if(shadow.naturalWidth!==meta.sheetWidth||shadow.naturalHeight!==meta.sheetHeight)return;
@@ -159,7 +160,7 @@ function getSprite(id,motion="Idle"){
  }
  return sprites.get(key);
 }
-const preloadIds=new Set([selection.hero,selection.partner,...(steel?[50,81,74,304,66,95,337,227]:thunderwave?[19,100,125,29,32,81]:[16,10,43,69])]);
+const preloadIds=new Set([selection.hero,selection.partner,...(thunderwave?[19,100,125,29,32,81,261,239,311,312]:[16,10,43,69,191,265,102]),...view.visibleEnemies.map(e=>e.speciesId),...Object.keys(quiz.wakeSprites??{}).map(Number)]);
 for(const id of preloadIds)for(const motion of ["Idle","Walk","Attack","Hurt","Faint"])getSprite(id,motion);
 await Promise.all([...sprites.values()].map(a=>a.loaded));
 function readySprite(id,motion){const asset=getSprite(id,motion);return asset?.ready?asset:motion==="Idle"?null:getSprite(id,"Idle")?.ready?getSprite(id,"Idle"):null;}

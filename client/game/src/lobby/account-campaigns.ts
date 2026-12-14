@@ -186,8 +186,10 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   const close=()=>{unbind();dialog.close();dialog.remove();root.querySelector<HTMLElement>('[data-account-refuge]')?.focus({preventScroll:true});};
   const cave=button(tr("Cueva Onda Trueno","Thunderwave Cave","Caverna Onda Trovoada"),()=>{close();showThunderwaveArrival(retry);});
   const back=button(tr("Volver","Back","Voltar"),close);
-  choices.append(cave,back);dialog.append(title,choices);root.append(dialog);
-  const unbind=bindExplorersChoices(dialog,[cave,back],close);
+  const board=button(tr("Tablón de expediciones","Rescue board","Quadro de resgates"),()=>{close();showExpeditionResult(true,true);});
+  const options=retry?[cave,back]:[cave,board,back];
+  choices.append(...options);dialog.append(title,choices);root.append(dialog);
+  const unbind=bindExplorersChoices(dialog,options,close);
   dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
   dialog.showModal();cave.focus({preventScroll:true});
  }
@@ -248,7 +250,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   ...(view.status==="cleared"?{onRefuge:()=>showExpeditionResult(true)}:{}),
   onPlay:()=>{
    if(pending)return;
-   if(view.status==="cleared"&&view.dungeonId==="tiny-woods"){showExpeditionResult(true);return;}
+   if(view.status==="cleared"&&view.dungeonId==="tiny-woods"){showThunderwaveArrival();return;}
    if(view.status==="cleared"&&view.dungeonId==="thunderwave-cave"){
     if(send("next-expedition",{runId:view.runId})){autoEnter=true;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));}return;
    }
