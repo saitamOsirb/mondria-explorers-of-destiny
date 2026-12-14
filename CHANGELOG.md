@@ -1,3 +1,7 @@
+## 2026-12-14 — Filtros xBR originales
+
+- Añadir xBR 2x/3x/4x mediante el port MIT de Josep del Rio (revisión fija f8b3ab8), con licencia y atribución incluidas, sin CDN ni dependencias de red. Integrar en los selectores compartidos y rutas de remasterización existentes; preservar el fallback por presupuesto y no confundir xBR con xBRZ. HQx y xBRZ siguen pendientes. Compilación y pruebas visuales pendientes.
+
 ## 2026-12-14 — Ciclo de vida de texturas remasterizadas
 
 - Use restored PMD actor atlases in playable refuge and validate frame geometry before rendering.

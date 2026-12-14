@@ -1918,8 +1918,20 @@
       "sha256": "81707f013a08ede83269c5e7132c37fca1bbd13c843e6337aef5a4120d408220"
     },
     "sprite-remaster.mjs": {
-      "bytes": 10593,
-      "sha256": "6cbf757011db30b940dd2ce77797e99d2770a2f3074ab20e28bdf76daaa4e688"
+      "bytes": 11221,
+      "sha256": "062df389fcc6c71f84929017acc5ffbdf68b0393cd0e50e979a60f415a950d18"
+    },
+    "vendor/xbr.mjs": {
+      "bytes": 19172,
+      "sha256": "75a0db25f89fea01a14a8a96f5d404937cbfeab746a6ba9bdd721214d6d32504"
+    },
+    "vendor/xbr-LICENSE.txt": {
+      "bytes": 1052,
+      "sha256": "61640962fede1d0c54f5a7f7e89be1c60f3a2bf6b0595485b8ce7f2cba813298"
+    },
+    "vendor/README.md": {
+      "bytes": 315,
+      "sha256": "08be1d283cfc76abddf7bb1eed9a294ed273e06a5698ba1d0e231fd9503d3d43"
     }
   }
 }
