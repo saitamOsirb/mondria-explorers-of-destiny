@@ -127,7 +127,7 @@ try{
   console.log("Thunderwave terrain "+id+" ("+mode+"): "+source);
   await image("thunderwave-cave-atlas.webp",png);
  }
- for(const id of new Set(forceMagnemite?[81]:combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,74,304,66,95,337,227]:[])]))if(forceMagnemite||!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")||!quiz.walkSprites?.[id]||!await hasVerifiedAsset("tiny-woods-walk/"+id+".webp")||(combatRoster&&quiz.storyActorSources?.[id]?.source!=="local-gba"&&(!quiz.combatSprites?.Attack?.[id]||!quiz.combatSprites?.Hurt?.[id]||!await hasVerifiedAsset("tiny-woods-motion/Attack/"+id+".webp")||!await hasVerifiedAsset("tiny-woods-motion/Hurt/"+id+".webp")))){
+ for(const id of new Set(forceMagnemite?[81]:combatRoster?combatSpecies:[...(thunderwave?[279,81,19,100,125,29,32]:[279,81]),...(steel?[50,51,74,304,66,95,337,227]:[])]))if(forceMagnemite||!quiz.wakeSprites?.[id]||!await hasVerifiedAsset("awakening-sprite/"+id+".webp")||!quiz.walkSprites?.[id]||!await hasVerifiedAsset("tiny-woods-walk/"+id+".webp")||(combatRoster&&quiz.storyActorSources?.[id]?.source!=="local-gba"&&(!quiz.combatSprites?.Attack?.[id]||!quiz.combatSprites?.Hurt?.[id]||!await hasVerifiedAsset("tiny-woods-motion/Attack/"+id+".webp")||!await hasVerifiedAsset("tiny-woods-motion/Hurt/"+id+".webp")))){
   let assets;
   try{if(forceMagnemite){if(!nativeRom)throw Error("--repair-magnemite requires --rom");throw Error("Original PMD actor "+id+" unavailable. Forced native repair.");}assets=await resolvePmdoActorSource(repo,id,requestedAssets);}
   catch(error){

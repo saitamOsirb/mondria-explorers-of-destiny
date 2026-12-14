@@ -1,5 +1,10 @@
 ## 2026-12-14 — Punto de reanudación de remasterización gráfica
 
+## 2026-12-14 — Actores en la entrada de Monte Acero
+
+- La presentación de GS182 usa el renderizador compartido de escenas, con sprites del equipo, aparición de Dugtrio, reacción de sorpresa y marcha hacia la entrada. Esperas de diálogo y finalización de movimiento bloquean el avance.
+- Reparador de recursos de Monte Acero incorpora Dugtrio (51). Las coordenadas y tiempos son una proyección provisional, no waypoints nativos certificados; falta validar visualmente y recuperar efectos y animaciones exactos.
+
 ## 2026-12-14 — Diálogos de rescate en la cima
 
 - El encuentro Magnemite de Monte Acero presenta las 13 páginas EN de GS183 g1 agrupadas en tres ventanas sobre los pasos existentes del servidor, respetando variante del compañero y esperas. El paso autoritativo se envía al terminar cada ventana; reconectar repite la ventana vigente.

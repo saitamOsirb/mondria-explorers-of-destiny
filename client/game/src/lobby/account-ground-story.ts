@@ -17,7 +17,7 @@ export function accountActorPosition(actor:Actor,progress:number){
     actor.toY!==undefined?actor.y+(actor.toY-actor.y)*p:actor.y,
   walking:accountActorHasMotion(actor)&&p<1,visible:!actor.exit&&(actor.toY===undefined||p<1)||!!actor.exit&&p<1};
 }
-type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number};
+type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream"|"mt-steel-entry";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number};
 const ROOT="/dungeon/awakening/";
 const WIDTH=240,HEIGHT=160;
 /** Wide camera uses the full source map, like the awakening viewer.
@@ -43,7 +43,17 @@ export function fitNativeStoryCamera(viewWidth:number,viewHeight:number,dpr:numb
  const scale=available>=1?Math.floor(available):Math.max(.01,available);
  return {width,height,scale,left:Math.max(0,Math.min(mapWidth-width,Math.round(cx-width/2))),top:Math.max(0,Math.min(mapHeight-height,Math.round(cy-height/2))),cssWidth:width*scale/ratio,cssHeight:height*scale/ratio,cssLeft:(viewWidth-width*scale/ratio)/2,cssTop:(viewHeight-height*scale/ratio)/2};
 }
-export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder",take:number,hero:number,partner:number):Shot|null{
+export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival",take:number,hero:number,partner:number):Shot|null{
+ // GS182 g1/g2: relative approach, surprise, Dugtrio departure, then entry.
+ // Coordinates and durations are representative web staging, not decoded waypoints.
+ if(beat==="mt-steel-arrival"){
+  const actor=(id:number,x:number,y:number,row:number):Actor=>({id,x,y,row});
+  const h=actor(hero,-12,18,4),p=actor(partner,12,18,4);
+  const approach=take===0,shock=take===2,leave=take===4,enter=take===5;
+  const team=enter?[{...h,x:-4,y:-44,fromX:-12,fromY:18,durationMs:1250,exit:true},{...p,x:4,y:-44,fromX:12,fromY:18,durationMs:1250,exit:true}]:
+   [{...h,...(approach?{fromY:42,durationMs:900}:{}),...(shock?{row:5,jump:true}:{}),...(leave?{row:2}: {})},{...p,...(approach?{fromY:42,durationMs:900}:{}),...(shock?{row:3,jump:true}:{}),...(leave?{row:6}: {})}];
+  return {map:"mt-steel-entry",cx:120,cy:80,centered:true,actors:[...team,...(take===2||take===3?[actor(51,0,-10,0)]:[])],holdMs:enter?1300:approach?950:shock?650:0};
+ }
  if(beat==="tiny-woods-defeat")return {map:"reunion",cx:216,cy:188,actors:[
   ...(take===2?[{...point(hero,6,24,6,true),fromX:200},{...point(partner,9,24,6,true),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
  if(beat==="rescue-celebration")return {map:"reunion",cx:216,cy:188,actors:[
@@ -132,10 +142,10 @@ function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
 interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite;source?:string;directionOrder?:"gba"|"pmd"}>;storyActorSources?:Record<string,{source?:string}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
 interface LoadedActor {directionOrder:"gba"|"pmd";actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
- return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
+ return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"||shot.map==="mt-steel-entry"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
 export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
-export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
+export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
  const ctx=canvas.getContext("2d"),win=doc.defaultView!;
  canvas.width=WIDTH;canvas.height=HEIGHT;
  let active=true,generation=0,raf=0;
@@ -165,7 +175,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
    if(bg.naturalWidth<WIDTH||bg.naturalHeight<HEIGHT)throw Error(accountGroundMapUrl(shot,save.hero)+" (invalid dimensions)");
    if(shot.centered){cx=Math.floor(bg.naturalWidth/2);cy=Math.floor(bg.naturalHeight/2);}
    const actors=await Promise.all(shot.actors.map(async original=>{
-    const actor=shot.centered?{...original,x:original.x+cx,y:original.y+cy,...(original.fromX===undefined?{}:{fromX:original.fromX+cx})}:original;
+    const actor=shot.centered?{...original,x:original.x+cx,y:original.y+cy,...(original.fromX===undefined?{}:{fromX:original.fromX+cx}),...(original.fromY===undefined?{}:{fromY:original.fromY+cy}),...(original.toY===undefined?{}:{toY:original.toY+cy})}:original;
     const native=data.storyActorSprites?.[actor.id];
     const meta=native?.idle??data.wakeSprites?.[actor.id];
     if(!meta?.width||!meta.height||!meta.durations?.length)throw Error(ROOT+"quiz.json: wakeSprites["+actor.id+"]");
@@ -210,7 +220,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const changed=viewportDirty||ratio!==lastRatio||!camera||filter!==lastFilter||desiredScale!==lastScale||lastMapRevision!==remasteredMapRevision();
     if(changed){
      const rect=canvas.parentElement!.getBoundingClientRect();
-     camera=(beat==="magnemite-return"||beat==="thunderwave-arrival"||beat==="thunderwave-retry"||beat==="post-thunderwave-base"?fitNativeStoryCamera:fitAccountGroundCamera)(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
+     camera=(beat==="magnemite-return"||beat==="thunderwave-arrival"||beat==="thunderwave-retry"||beat==="post-thunderwave-base"||beat==="mt-steel-arrival"?fitNativeStoryCamera:fitAccountGroundCamera)(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
      lastFilter=filter;
      Object.assign(canvas.style,{width:camera.cssWidth+"px",height:camera.cssHeight+"px",left:camera.cssLeft+"px",top:camera.cssTop+"px"});
      viewportDirty=false;lastRatio=ratio;
