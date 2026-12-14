@@ -1,5 +1,11 @@
 ## 2026-12-14 — Punto de reanudación de remasterización gráfica
 
+## 2026-12-14 — Entrada narrativa de Monte Acero
+
+- El tablón abre una presentación de llegada o reintento antes de solicitar la expedición al servidor. Usa mapa original, cinco páginas de referencia EN, variante del compañero, esperas y teclado/mando; no cambia las reglas de admisión ni los guardados.
+- Instalar con `node tools/mystery-dungeon/compile-mt-steel-runtime.mjs --install`. Si faltan recursos, se conserva la partida y se ofrece reintentar.
+- Presentación transitoria sin coreografía de actores ni traducción ROM B24P; cumbre y checkpoints narrativos pendientes. Build y pruebas visuales pendientes.
+
 ## 2026-12-14 — Referencia narrativa de Monte Acero
 
 - Compilador local de las estaciones GS182 g1/g2 (entrada/reintento) y GS183 g1 (rescate en la cima), con variantes del compañero, orden de interlocutores y esperas explícitas verificadas estructuralmente contra la referencia fijada. No incluye textos extraídos en el repositorio.

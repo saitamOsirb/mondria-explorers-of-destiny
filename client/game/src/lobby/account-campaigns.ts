@@ -1,3 +1,4 @@
+import {mountMtSteelArrival} from "./account-mt-steel-arrival.js";
 import {mountAccountDefeat} from "./account-defeat-view.js";
 import { DungeonTownPresenceView } from "./town-presence-view.js";
 import { activeGamepad } from "../../../src/shared/browser/gamepad/gamepad-device.js";
@@ -56,6 +57,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
  let expeditionFrame=false,selected:Save|null=null,lastView:DungeonView|null=null,renderGeneration=0,autoEnter=false;
  let campaignReplay=false,revisitStages:RevisitStage[]=[],returnToBoard=false;
  let storyView:AccountStoryView|null=null,refugeView:AccountRefugeView|null=null,defeatView:{dispose():void}|null=null;
+ let steelArrival:{dispose():void}|null=null;
  let town: DungeonTownPresenceView|null=null;
  const townKey=(event:KeyboardEvent)=>{if(town?.key(event))event.preventDefault();};
  function showTown(){
@@ -77,13 +79,13 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   const pad=activeGamepad(window);
   const modal=document.querySelector<HTMLDialogElement>("dialog[open]");
   // Cutscenes and the refuge already own their input, as do native choice dialogs.
-  const menu=document.hasFocus()&&!frame&&!storyView&&!refugeView&&!defeatView&&!town&&!modal?root:null;
+  const menu=document.hasFocus()&&!frame&&!storyView&&!refugeView&&!defeatView&&!steelArrival&&!town&&!modal?root:null;
   gamepadMenu.sample(pad,menu,performance.now());
   return pad?null:DISCONNECTED_GAMEPAD_POLL_MS;
  });
  gamepadPolling.mount();
  const deletionText=(a:string,b:string,c:string)=>language==="es"?a:language==="pt-BR"?c:b;
- function disposeExpedition(){window.removeEventListener("keydown",townKey);town?.stop();town=null;expeditionFrame=false;++renderGeneration;storyView?.dispose();storyView=null;defeatView?.dispose();defeatView=null;refugeView?.dispose();refugeView=null;}
+ function disposeExpedition(){steelArrival?.dispose();steelArrival=null;window.removeEventListener("keydown",townKey);town?.stop();town=null;expeditionFrame=false;++renderGeneration;storyView?.dispose();storyView=null;defeatView?.dispose();defeatView=null;refugeView?.dispose();refugeView=null;}
  const button=(label:string,action:()=>void)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className="rpg-choice";b.onclick=action;return b;};
  const note=(message:string)=>{const p=document.createElement("p");p.setAttribute("role","status");p.textContent=message;p.className="explorers-rpg-window rpg-connection-note";p.style.cssText="max-width:640px;text-align:center";return p;};
  function clear(){disposeExpedition();frame=null;root.replaceChildren();root.style.padding="24px";}
@@ -187,6 +189,15 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
   dialog.showModal();cave.focus({preventScroll:true});
  }
+ function showSteelArrival(retry=false){
+  if(pending||!selected||!lastView||campaignReplay)return;
+  if(retry?lastView.dungeonId!=="mt-steel"||!["fainted","abandoned"].includes(lastView.status):lastView.dungeonId!=="thunderwave-cave"||lastView.status!=="cleared")return;
+  const save=selected,runId=lastView.runId;clear();root.style.padding="0";setMenuMusic(false);
+  steelArrival=mountMtSteelArrival(root,save,language,retry,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>{
+   if(lastView?.runId!==runId||!send(retry?"retry-expedition":"next-expedition",{runId}))return false;
+   autoEnter=true;return true;
+  },()=>showExpeditionResult(true,true));
+ }
  function showThunderwaveArrival(retry=false){
   if(pending||!selected||!lastView||(retry?(lastView.status!=="fainted"||lastView.dungeonId!=="thunderwave-cave"):(lastView.status!=="cleared"||lastView.dungeonId!=="tiny-woods")))return;
   const presentation=retry?THUNDERWAVE_RETRY_STEP:THUNDERWAVE_ENTRY_STEP;
@@ -247,13 +258,14 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    if(pending)return;
    if(view.status==="cleared"&&view.dungeonId==="tiny-woods"){showThunderwaveArrival();return;}
    if(view.status==="cleared"&&view.dungeonId==="thunderwave-cave"){
-    if(send("next-expedition",{runId:view.runId})){autoEnter=true;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));}return;
+    showSteelArrival();return;
    }
    if(view.status==="active"){
     // Another browser may have advanced the saved run while this lobby was open.
     autoEnter=true;requestExpeditionState();loadingLobby(tr("Recuperando expedición…","Resuming expedition…","Recuperando expedição…"));
    }
    else if(view.status==="fainted"||view.status==="abandoned"){
+    if(view.dungeonId==="mt-steel"){showSteelArrival(true);return;}
     if(send("retry-expedition",{runId:view.runId}))loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));
    }
   }});

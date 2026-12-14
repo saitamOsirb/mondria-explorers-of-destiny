@@ -45,11 +45,12 @@ export function compileMtSteel(entry,end){
  return {version:1,scene:"mt-steel",sourceCommit:REF,timingVerified:false,variants};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const checkout=resolve(process.argv[2]??storyReferencePath());assertStoryReference(checkout);
+ const args=process.argv.slice(2),install=args.includes("--install"),positional=args.filter(x=>x!=="--install");
+ const checkout=resolve(positional[0]??storyReferencePath());assertStoryReference(checkout);
  const root=resolve(checkout,"src/data/ground");
  const data=compileMtSteel(...await Promise.all(["ground_data_d03p01_station.h","ground_data_d03p02_station.h"].map(n=>readFile(resolve(root,n),"utf8"))));
  // Keep generated dialogue in the local tooling area, not public assets.
- const out=resolve(process.argv[3]??fileURLToPath(new URL("./local-rom-assets/mt-steel-story.json",import.meta.url)));
+ const out=resolve(positional[1]??fileURLToPath(new URL(install?"../../client/public/dungeon/story-local/mt-steel.json":"./local-rom-assets/mt-steel-story.json",import.meta.url)));
  await mkdir(dirname(out),{recursive:true});
  try{await writeFile(out+".tmp",JSON.stringify(data));await rename(out+".tmp",out);}finally{await rm(out+".tmp",{force:true});}
  console.log(JSON.stringify({scene:data.scene,groups:Object.keys(data.variants),timingVerified:false,out}));
