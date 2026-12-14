@@ -5,6 +5,7 @@ package iq
 // gIqQuickDodgerAccuracyDebuffValue in dungeon_config.c.
 const (
 	QuickDodger = 5
+	WeakTypePicker = 11
 	EnergySaver = 16
 	Nonsleeper = 17
 	SelfCurer = 18
@@ -37,7 +38,7 @@ func Integrated(role string,id int) bool {
 		return role=="hero"||role=="companion"
 	case EnergySaver:
 		return role=="hero"
-	case DedicatedTraveler,ExclusiveMoveUser:
+	case DedicatedTraveler,ExclusiveMoveUser,WeakTypePicker:
 		return role=="companion"
 	}
 	return false
