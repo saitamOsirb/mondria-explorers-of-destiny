@@ -77,7 +77,7 @@ func (s State) Choices() ([]Choice,error) {
 	if err:=s.Validate();err!=nil{return nil,err}
 	out:=[]Choice{}
 	for _,v:=range skills[1:]{
-		if s.Points>=v.Required{out=append(out,Choice{v,s.Enabled(v.ID),v.ID==DedicatedTraveler||v.ID==ExclusiveMoveUser})}
+		if s.Points>=v.Required{out=append(out,Choice{v,s.Enabled(v.ID),Integrated("hero",v.ID)||Integrated("companion",v.ID)})}
 	}
 	return out,nil
 }
