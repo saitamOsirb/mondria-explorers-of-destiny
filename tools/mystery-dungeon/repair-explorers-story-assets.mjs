@@ -21,12 +21,20 @@ async function image(name,png){
  await writeFile(input,png);runConversion(imageArgs(input,output),arg("--ffmpeg","ffmpeg"));
  const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await copyFile(output,dest);pending.set(name,dest);
 }
-const forceMagnemite=args.includes("--repair-magnemite"),sleepOnly=args.includes("--sleep-scenes");
+const forceMagnemite=args.includes("--repair-magnemite"),sleepOnly=args.includes("--sleep-scenes"),emotionsOnly=args.includes("--story-emotions");
 const previewOnly=args.includes("--mt-steel-preview"),dreamOnly=args.includes("--dream"),combatRoster=args.includes("--combat-roster");
 // Dex identities from the pinned ordinary encounter tables for the first three dungeons.
 const combatSpecies=[10,12,16,43,69,191,265,102,19,29,32,81,100,125,261,239,279,311,312,21,50,66,95,263,304,343,74,236,307,337,374,127,227];
 try{
- if(sleepOnly){
+ if(emotionsOnly){
+  const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);if(!romPath)throw Error("--story-emotions requires --rom");
+  const {decodeStoryEmotions}=await import("./extract-story-emotions.mjs");
+  const effects=decodeStoryEmotions(await readFile(resolve(romPath)));quiz.storyEffects??={};
+  for(const effect of effects){if(effect.error){console.warn(effect.id+": "+effect.error);continue;}await image("story-effects/"+effect.id+".webp",effect.png);quiz.storyEffects[effect.id]=effect.meta;}
+  console.log(JSON.stringify(effects.map(({id,error,meta})=>({id,error,meta})),null,2));
+  if(!effects.some(e=>e.meta))throw Error("No verified effect decoded");
+  const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+ }else if(sleepOnly){
   const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);
   if(!romPath)throw Error("--sleep-scenes requires --rom <original GBA ROM>");
   const {createRedStoryActorReader}=await import("./extract-red-actors.mjs");

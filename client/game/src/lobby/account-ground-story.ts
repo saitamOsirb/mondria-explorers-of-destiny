@@ -2,7 +2,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean;effect?:number};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -90,7 +90,7 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
    const page=take===1?0:take-10;
    const captives=[floating(23,15,0,true),floating(21,17,0,false)];
    const visitors=[floating(26,15,page<4?2:0,true),floating(29,17,page===3?1:2,false)];
-   if(page===0||page===2)captives[0]={...captives[0]!,jump:true,turns:[0,7,6,5,4,3,2,1,0]};
+   if(page===0||page===2)captives[0]={...captives[0]!,effect:93,turns:[0,7,6,5,4,3,2,1,0]};
    if(page===1)captives[1]={...captives[1]!,jump:true,turns:[0,7,6,5,4,3,2,1,0]};
    return {map:"thunderwave-entry",cx:200,cy:148,actors:[point(hero,23,20,4,false),point(partner,27,20,page<4?3:4,false),...visitors,...captives],flashIn:page===0,holdMs:page===0?1500:page<3?600:500};
   }
@@ -109,8 +109,8 @@ interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:numbe
 function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
  return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
 }
-interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>}
-interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite}}
+interface Quiz {wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
+interface LoadedActor {actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
@@ -164,6 +164,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      if(actor.starterWake){[loaded.sleep,loaded.wake]=await Promise.all([loadNative(38),loadNative(39)]);}
      else loaded.sleep=await loadNative(6);
     }
+    if(actor.effect){const meta=data.storyEffects?.[actor.effect];if(meta){try{const src=await image(ROOT+"story-effects/"+actor.effect+".webp");if(validStorySheet(src,meta))loaded.effect={image:src,meta};}catch(error){console.warn("Story effect unavailable",error);}}}
     return loaded;
    }));
    if(!active||current!==generation)return;
@@ -213,6 +214,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const row=meta.sheetHeight/meta.height===8?entry.row:0;
      // Same center anchor and native pixel scale as the original awakening.
      ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
+     if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;if(meta.loop||elapsed<total){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:elapsed);ctx!.drawImage(image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
     }
     if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}
     if(!ready&&(playback?phase>=playback.window.to:elapsed>=hold)){ready=true;onStatus("ready");}

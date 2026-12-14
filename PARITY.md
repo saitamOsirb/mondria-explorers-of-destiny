@@ -298,3 +298,7 @@ El mismo log reproduce dos veces TestOriginalCampaignProgressionAndCompanion: 13
 ## Despertar nativo — rama de iniciales
 
 Extracción local B24P confirmada por el registro del propietario: 48/48 atlas, sin faltantes, build Vite y arranque Go correctos en 35c549f52. En ground_script.c CMD_BYTE_BE comprueba tipo lives y GroundLives_IsStarterMon; ground_lives.c lista las 16 especies. Integrada la rama de iniciales 38→39→idle en amanecer y derrota de Onda Trueno; 60 ticks de descanso, ventana provisional de 10 ticks para despertar, espera restante hasta 120 ticks. Se exige atlas local válido. La duración de STOP_ANIMATION_ON_CURRENT_FRAME y animación idle nativa aún requieren verificación. Sin pruebas de este commit ni cotejo visual. No altera checkpoints ni guardados.
+
+## Efectos de emociones GS180
+
+Se añade extractor B24P de efob001 (88 notice, 89 question, 92 sweat, 93 smile), validación de tabla y secuencias contra pret/pmd-red 69fd3c11, atlas WebP con offsets AX. GS180 g3 usa Smile en slots 4/5; consumidor conecta efecto 93 en páginas correspondientes, sin salto inventado. La paleta base del recurso se usa provisionalmente para 93 (override 11 no validado), anclaje relativo al actor y duración por página pendientes de contraste. Efectos 88/89/92 extraíbles pero aún no conectados a escenas. No se ha ejecutado extracción ni compilación de este bloque.
