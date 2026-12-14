@@ -1,5 +1,7 @@
 ## 2026-12-13 — Persistencia de zonas y tienda de Wigglytuff
 
+- Reconstruct Thunderwave rescue approach and departure using GS181/GS180 link positions, add per-message Magnemite turns, white transition flashes and completion gating.
+
 - Validate cinematic sprite atlas geometry, animate the approach to captive Magnemite, provide an explicit local native Magnemite repair option, and restore living party members to full HP on level-up as a Mondria adaptation.
 
 - Tabla aditiva de propiedad y reservas, inicialización autenticada e idempotente al crear/seleccionar y consultar plaza; no duplica progresión de protagonistas.

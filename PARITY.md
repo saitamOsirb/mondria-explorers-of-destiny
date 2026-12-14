@@ -272,3 +272,7 @@ El propietario confirmó db9dcca4c en Windows: 10 paquetes unitarios aprobados, 
 ## Rescate Magnemite y recuperación al subir de nivel
 
 Integrado: validación de dimensiones de atlas en escenas, aproximación interpolada hacia los dos cautivos (destino y duración provisionales, no ejecución nativa GS181), reparador local --repair-magnemite --rom para reconstruir Idle/Walk desde GBA. Curación completa de héroe y compañero vivos al subir nivel, adaptación explícita Mondria: dungeon_leveling.c original suma gainHP a HP y maxHPStat, no cura por completo. No revive debilitados ni modifica el núcleo Go de progresión original. Pendientes pruebas de navegador, ROM y coreografía restante.
+
+## Coreografía Cueva Onda Trueno — GS180/GS181
+
+Fuente fijada pret/pmd-red ce5a84a: ground_data_d02p01_station.h y ground_data_d02p02_station.h. GS181 links 0/2 en y23 y 1/3 en y19; GS180 g3 links 2/3 en (18,33)/(31,33). Integrados destinos, segundo acercamiento tras diálogo, transición blanca, giros por página y despedida antes de confirmar checkpoint. Los tiempos de interpolación, cámara y giros son proyecciones aproximadas; faltan intérprete de cues, efectos Smile originales, presentación de recompensas y comparación audiovisual B24P. No cambia texto, recompensas ni guardados.

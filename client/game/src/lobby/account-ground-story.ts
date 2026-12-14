@@ -2,7 +2,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -13,7 +13,7 @@ export function accountActorPosition(actor:Actor,progress:number){
     actor.toY!==undefined?actor.y+(actor.toY-actor.y)*p:actor.y,
   walking:accountActorHasMotion(actor)&&p<1,visible:actor.toY===undefined||p<1};
 }
-type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream";cx:number;cy:number;actors:Actor[];centered?:boolean};
+type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number};
 const ROOT="/dungeon/awakening/";
 const WIDTH=240,HEIGHT=160;
 /** Wide camera uses the full source map, like the awakening viewer.
@@ -59,11 +59,26 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   const floating=(x:number,y:number,row:number,halfX:boolean)=>({...point(81,x,y,row,halfX),hover:true});
   // GS181 g1 links: hero/partner walk north toward the two captive Magnemite.
   if(take===0)return {map:"thunderwave-end",cx:180,cy:204,actors:[
-   point(hero,20,21,4,true,34),point(partner,24,21,4,true,34),floating(22,17,7,false),floating(23,17,1,false)]};
+   {...point(hero,20,23,4,true,34),durationMs:1467},{...point(partner,24,23,4,true,34),durationMs:1467},floating(22,17,7,false),floating(23,17,1,false)],holdMs:1717};
+  // GS181 links 1/3, followed by the station white flash.
+  if(take===3)return {map:"thunderwave-end",cx:180,cy:204,actors:[
+   {...point(hero,20,19,5,true,23),durationMs:667},{...point(partner,24,19,3,true,23),durationMs:667},floating(22,17,7,false),floating(23,17,1,false)],flashOut:true,holdMs:1667};
   // GS180 g3 native actor placement, slots 2,3,4,5.
-  if(take===1||take===2)return {map:"thunderwave-entry",cx:200,cy:148,actors:[
-   point(hero,23,20,take===2?0:4,false),point(partner,27,20,take===2?0:4,false),
-   floating(26,15,0,true),floating(29,17,0,false),floating(23,15,0,true),floating(21,17,0,false)]};
+  if(take===2)return {map:"thunderwave-entry",cx:200,cy:148,actors:[
+   {...point(hero,23,20,0,false),turns:[4,3,2,1,0],delayMs:600},
+   {...point(partner,27,20,0,false),turns:[4,5,6,7,0],delayMs:600},
+   {...floating(31,33,0,false),fromX:212,fromY:124,durationMs:2200},
+   {...floating(31,33,0,false),fromX:232,fromY:140,durationMs:2000},
+   {...floating(18,33,0,false),fromX:188,fromY:124,durationMs:2200},
+   {...floating(18,33,0,false),fromX:168,fromY:140,durationMs:2000}],holdMs:2500};
+  if(take===1||take>=10&&take<=14){
+   const page=take===1?0:take-10;
+   const captives=[floating(23,15,0,true),floating(21,17,0,false)];
+   const visitors=[floating(26,15,page<4?2:0,true),floating(29,17,page===3?1:2,false)];
+   if(page===0||page===2)captives[0]={...captives[0]!,turns:[0,7,6,5,4,3,2,1,0]};
+   if(page===1)captives[1]={...captives[1]!,turns:[0,7,6,5,4,3,2,1,0]};
+   return {map:"thunderwave-entry",cx:200,cy:148,actors:[point(hero,23,20,4,false),point(partner,27,20,page<4?3:4,false),...visitors,...captives],flashIn:page===0,holdMs:page===0?1500:page<3?600:500};
+  }
  }
  // GS9 g18 initial positions, links 13/14, and Pelipper link 3.
  if(beat==="magnemite-briefing"){
@@ -130,6 +145,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
    let camera:ReturnType<typeof fitAccountGroundCamera>|null=null;
    let lastPaint=-Infinity,lastRatio=0,ready=false;
    const moving=!!playback||actors.some(entry=>accountActorHasMotion(entry.actor));
+   const hold=shot.holdMs??(moving?1300:0);
    const emitted=new Set<number>();
    viewportDirty=true;
    function paint(now:number){
@@ -146,7 +162,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     if(!camera||(!changed&&(reduced||now-lastPaint<1000/30))){raf=win.requestAnimationFrame(paint);return;}
     lastPaint=now;
     const {left,top,width,height}=camera;
-    const elapsed=reduced?1800:Math.max(0,now-started);
+    const elapsed=reduced?Math.max(4096,hold):Math.max(0,now-started);
     ctx!.imageSmoothingEnabled=false;
     ctx!.clearRect(0,0,width,height);
     ctx!.drawImage(bg,left,top,width,height,0,0,width,height);
@@ -155,7 +171,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     if(playback)for(const e of reunionSoundEvents(playback.timeline,playback.window.from,phase,playback.window.from===0))if(!emitted.has(e.index)){emitted.add(e.index);playback.cue(e.id);}
     const roles:ReunionRole[]=["hero","guide","butterfree","caterpie"];
     const positions=actors.map((entry,i)=>{
-     const position=playback?reunionPose(playback.timeline,roles[i]!,{...entry.actor,visible:true,walking:false},phase):{...accountActorPosition(entry.actor,progress),row:entry.actor.row};
+     const position=playback?reunionPose(playback.timeline,roles[i]!,{...entry.actor,visible:true,walking:false},phase):{...accountActorPosition(entry.actor,entry.actor.durationMs?Math.max(0,elapsed-(entry.actor.delayMs??0))/entry.actor.durationMs:progress),row:entry.actor.turns?.[Math.min(entry.actor.turns.length-1,Math.max(0,Math.floor((elapsed-(entry.actor.delayMs??0))/67)))]??entry.actor.row};
      return {...entry,...position};
     }).filter(entry=>entry.visible).sort((a,b)=>a.y-b.y);
     for(const entry of positions){
@@ -166,7 +182,8 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      // Same center anchor and native pixel scale as the original awakening.
      ctx!.drawImage(src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-meta.width/2),Math.round(entry.y-top-meta.height/2-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)),meta.width,meta.height);
     }
-    if(!ready&&(playback?phase>=playback.window.to:!moving||progress>=1)){ready=true;onStatus("ready");}
+    if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}
+    if(!ready&&(playback?phase>=playback.window.to:elapsed>=hold)){ready=true;onStatus("ready");}
     if(active&&current===generation)raf=win.requestAnimationFrame(paint);
    }
    paint(started);

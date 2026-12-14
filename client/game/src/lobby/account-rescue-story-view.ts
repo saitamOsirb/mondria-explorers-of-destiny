@@ -179,7 +179,7 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   if(pageIndex+1<pages.length){pageIndex++;paintReunionPage();audio.cue(ACCOUNT_STORY_AUDIO.text);return;}
   const name=teamName.hidden?undefined:teamName.value.trim();
   if(name!==undefined&&(!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(name)||[...name].length>16)){teamName.setCustomValidity(t("Introduce un nombre válido de 1 a 16 caracteres.","Enter a valid name of 1 to 16 characters.","Digite um nome válido de 1 a 16 caracteres."));teamName.reportValidity();return;}
-  if((current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP)&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(1);return;}
+  if((current===THUNDERWAVE_ENTRY_STEP||current===THUNDERWAVE_RETRY_STEP||current===11||current===12)&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setShot(current===11?3:current===12?2:1);return;}
  const timeline=current===2&&pages.length?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline&&!closing&&!closingDone){closing=true;refreshAdvance();row.hidden=true;speaker.hidden=true;controller?.setReunionWindow(timeline,reunionClosingWindow(timeline),sceneAudio);return;}
   sendCheckpoint(name);
@@ -203,7 +203,8 @@ export function mountAccountStory(host:HTMLElement,save:AccountCampaignSave,lang
   const page=shownPage();if(!page)return;clearWait();waiting=true;pageVisible=false;row.hidden=true;speaker.hidden=true;refreshAdvance();
   const timeline=current<3?reunion?.timelines?.[String(variant)]:undefined;
   if(timeline){groundReady=false;const index=REUNION_GROUPS[current]!+pageIndex;controller?.setReunionWindow(timeline,reunionMessageWindow(timeline,index),sceneAudio);}
-  if(!timeline&&lastTake!==page.take){lastTake=page.take;groundReady=false;controller?.setShot(page.take);}
+  const visualTake=current===12?10+pageIndex:page.take;
+  if(!timeline&&lastTake!==visualTake){lastTake=visualTake;groundReady=false;controller?.setShot(visualTake);}
   if(current>=3)teamName.hidden=current!==4||Boolean(save.teamName)||!!refusal||pageIndex!==pages.length-1||segments(page).length>1;
   if("mode" in page&&page.mode)section.dataset.pageMode=page.mode;else delete section.dataset.pageMode;
   const frames="waitFrames" in page?page.waitFrames:0;
