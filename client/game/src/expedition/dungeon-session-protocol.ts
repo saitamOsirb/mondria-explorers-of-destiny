@@ -14,6 +14,7 @@ export interface DungeonView {
   readonly originalMovesEnabled?:true;
   readonly recruitment?:{readonly enabled:false;readonly reason:"story-locked"|"dungeon-disabled";readonly entryMaxMembers:1|3|4};
   readonly moveLearning?:readonly DungeonLearningMember[];
+  readonly teamIQ?: readonly {readonly role:"hero"|"companion";readonly points:number;readonly skills:readonly {readonly id:number;readonly required:number;readonly group:number;readonly symbol:string;readonly enabled:boolean;readonly integrated:boolean}[]}[];
   readonly companionTactics?:{readonly selected:number;readonly available:readonly {readonly id:number;readonly level:number;readonly targetsLeader:boolean}[]};
   readonly runId: string;
   readonly dungeonId: string;
@@ -60,7 +61,7 @@ export interface DungeonView {
     | { readonly id: "charizard"; readonly speciesId: 6 }
     | { readonly id: "tyranitar"; readonly speciesId: 248 }
   ))[];
-  readonly bag: readonly { readonly kind: "ration" | "healing-herb" | "pp-tonic" | "oran-berry" | "pecha-berry" | "rawst-berry" | "reviver-seed" | "plain-seed";
+  readonly bag: readonly { readonly kind: "ration" | "healing-herb" | "pp-tonic" | "oran-berry" | "pecha-berry" | "rawst-berry" | "reviver-seed" | "plain-seed" | `gummi-${number}`;
     readonly quantity: number }[];
 }
 
@@ -76,6 +77,8 @@ export type DungeonGameEvent =
       readonly code: string };
 
 export type DungeonUiAction =
+  | {readonly type:"iq-skill";readonly role:"hero"|"companion";readonly skillId:number;readonly enabled:boolean;readonly expectedRevision:number}
+  | {readonly type:"eat-gummi";readonly role:"hero"|"companion";readonly itemId:number;readonly expectedRevision:number}
   | {readonly type:"companion-tactic";readonly tacticId:number;readonly expectedRevision:number}
   | {readonly type:"companion-move-enabled";readonly moveId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"learn-move";readonly role:"hero"|"companion";readonly moveId:number;readonly replaceSlot:number;readonly expectedRevision:number}
@@ -91,6 +94,7 @@ export type DungeonUiAction =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REQUEST = /^[A-Za-z0-9_-]{1,48}$/;
 const SUPPLIES = new Set(["ration", "healing-herb", "pp-tonic", "oran-berry", "pecha-berry", "rawst-berry", "reviver-seed", "plain-seed"]);
+for(let id=86;id<=102;id++)SUPPLIES.add("gummi-"+id);
 function obj(v: unknown): Record<string, unknown> | null {
   return v !== null && typeof v === "object" && !Array.isArray(v)
     ? v as Record<string, unknown> : null;
@@ -152,6 +156,25 @@ function parseView(input: unknown): DungeonView | null {
   if(v.recruitment!==undefined){
     const r=obj(v.recruitment);
     if(!r||r.enabled!==false||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
+  }
+  if(v.teamIQ!==undefined){
+    if(!Array.isArray(v.teamIQ)||v.teamIQ.length!==2||!Array.isArray(v.teamProgress)||!v.teamProgress.some(m=>obj(m)?.role==="companion"))return null;
+    const requirements=[9999,105,1,1,500,100,2,40,25,200,10,125,400,990,140,800,250,160,70,600,300,1,1,1];
+    const groups=[9999,4,1,2,4,4,6,7,8,9,9,9,10,10,11,11,14,14,14,16,16,9,17,6];
+    const roles=new Set<string>();
+    for(const raw of v.teamIQ){
+      const member=obj(raw);
+      if(!member||(member.role!=="hero"&&member.role!=="companion")||roles.has(member.role)||!int(member.points,1,999)||!Array.isArray(member.skills)||member.skills.length>23)return null;
+      roles.add(member.role);
+      const ids=new Set<number>(),enabledGroups=new Set<number>(),points=member.points;
+      for(const rawSkill of member.skills){
+        const a=obj(rawSkill);
+        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==(member.role==="companion"&&(a.id===21||a.id===23)))return null;
+        ids.add(a.id);
+        if(a.enabled){if(enabledGroups.has(groups[a.id]))return null;enabledGroups.add(groups[a.id]);}
+      }
+      if(ids.size!==requirements.filter(n=>n<=points).length)return null;
+    }
   }
   if(v.companionTactics!==undefined){
     const t=obj(v.companionTactics),member=Array.isArray(v.teamProgress)?v.teamProgress.map(obj).find(m=>m?.role==="companion"):undefined;
@@ -359,6 +382,8 @@ export function dungeonUiCommand(
   if (view.encounter && (action.type !== "scene-next" || action.expectedStep !== view.encounter.step) ||
       !view.encounter && action.type === "scene-next")
     throw new Error("dungeon-ui-command-encounter-conflict");
+  if(action.type==="iq-skill"&&!view.teamIQ?.some(m=>m.role===action.role&&m.skills.some(s=>s.id===action.skillId)))throw new Error("dungeon-ui-iq-locked");
+  if(action.type==="eat-gummi"&&(!view.originalMovesEnabled||!view.teamIQ?.some(m=>m.role===action.role)||!view.bag.some(i=>i.kind==="gummi-"+action.itemId)))throw new Error("dungeon-ui-gummi-unavailable");
   if(action.type==="companion-tactic"&&!view.companionTactics?.available.some(t=>t.id===action.tacticId))throw new Error("dungeon-ui-tactic-locked");
   // No trainer or run identity is ever echoed to the server.
   return { version: 1, kind, requestId, action };
