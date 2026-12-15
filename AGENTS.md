@@ -41,3 +41,7 @@ El módulo y checksum viven en server/go.mod y server/go.sum. No agregar go.mod,
 ## Fuente gráfica de personajes (obligatoria)
 
 PMDCollab/SpriteCollab o la biblioteca local PMDO equivalente es la fuente de sprites, retratos y animaciones de personajes. No usar GBA como fallback de Idle, Walk, Attack, Hurt o Faint; si faltan recursos, informar la especie y ruta y detener la instalación antes de aplicar cambios. Un hash válido no certifica procedencia: sustituir imagen y metadatos juntos. GBA conserva autoridad sobre historia, reglas, mapas, audio y secuencias; los grupos cinematográficos nativos históricos requieren migración explícita, no sustitución silenciosa. No publicar recursos privados.
+
+## Entregas amplias obligatorias
+
+Cada solicitud de continuar autoriza ejecutar todas las subtareas no destructivas del capítulo en curso y publicar en main sin confirmaciones intermedias. Priorizar bloques verticales que incluyan extracción, integración real cliente/Go, persistencia, recuperación, pruebas y documentación. No finalizar con una reiteración de pendientes si es posible entregar código. Agrupar validaciones locales en un único bloque; los pipelines del plan gratuito no son requisito para avanzar, pero registrar honestamente las pruebas no ejecutadas. Verificar el SHA remoto tras publicar. No confundir investigación con implementación ni declarar paridad sin evidencia.

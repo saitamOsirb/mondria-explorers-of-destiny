@@ -70,3 +70,7 @@ Antes de declarar una misión completa, registrar evidencia por cada rama: entra
 ## Separación de fuentes gráficas
 
 Aplicar la política PMDCollab de AGENTS.md: mantener sprites y animaciones de personajes PMD, sin fallback GBA. Los scripts y tiempos GBA son referencia de comportamiento, no autorización para reemplazar el arte. Registrar recursos faltantes y no inventar animaciones. Los grupos cinematográficos nativos históricos quedan pendientes de migración explícita.
+
+## Entregas amplias obligatorias
+
+Cada solicitud de continuar autoriza ejecutar todas las subtareas no destructivas del capítulo en curso y publicar en main sin confirmaciones intermedias. Priorizar bloques verticales que incluyan extracción, integración real cliente/Go, persistencia, recuperación, pruebas y documentación. No finalizar con una reiteración de pendientes si es posible entregar código. Agrupar validaciones locales en un único bloque; los pipelines del plan gratuito no son requisito para avanzar, pero registrar honestamente las pruebas no ejecutadas. Verificar el SHA remoto tras publicar. No confundir investigación con implementación ni declarar paridad sin evidencia.
