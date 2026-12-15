@@ -7,7 +7,7 @@ type Page={speakerSlot:number;text:string;waitFrames:number};
 export function steelArrivalPages(raw:unknown,retry:boolean,partner:number):Page[]{
  const p=raw as {version:number;scene:string;sourceCommit:string;variants:Record<string,{map:number;group:number;music:string;pages:Record<string,Page[]>}>};
  const g=p?.variants?.[retry?"retry":"entry"];
- if(p?.version!==1||p.scene!=="mt-steel"||p.sourceCommit!=="69fd3c11cb8d90fc727984344ef5f3e90226f2c8"||g?.map!==182||g.group!==(retry?2:1)||g.music!=="MUS_MT_STEEL")throw Error("Invalid Mt. Steel reference");
+ if(p?.version!==1||p.scene!=="mt-steel"||p.sourceCommit!=="ce5a84a02e9bc5101977908da470fa85fc59e5ff"||g?.map!==182||g.group!==(retry?2:1)||g.music!=="MUS_MT_STEEL")throw Error("Invalid Mt. Steel reference");
  const pages=g.pages?.[nativePartnerTalkKind(partner)];
  if(!Array.isArray(pages)||pages.map(x=>x?.speakerSlot).join(",")!=="1,1,-1,2,1"||pages.some(x=>typeof x.text!=="string"||!x.text.trim()||x.text.length>4096||!Number.isSafeInteger(x.waitFrames)||x.waitFrames<0||x.waitFrames>600))throw Error("Invalid Mt. Steel pages");
  return pages;
@@ -26,9 +26,9 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
  let controller:AccountGroundController|null=null,groundReady=false,waitReady=false,departing=false;
  const audio=createAccountStoryAudio(volume,effects,()=>{});
  function refresh(){next.disabled=!groundReady||!waitReady||departing;if(!next.disabled)next.focus({preventScroll:true});}
- function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,"mt-steel-arrival",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else refresh();}});}
+ function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,"mt-steel-arrival",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else {waitReady=true;controller?.setShot(index);refresh();}}});}
  function paint(){
-  const p=pages[index]!;speaker.textContent=p.speakerSlot===1?save.partnerName:"Dugtrio";
+  const p=pages[index]!;speaker.textContent=p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
   line.textContent=p.text.replaceAll("{NAME_3}","Diglett").replaceAll("{VALUE_0}","9").replace(/\\{COLOR [A-Z_]+\\}|\\{RESET\\}|\\{WAIT_PRESS\\}/g,"").trim();
   status.textContent=(index+1)+"/"+pages.length+" · "+t("Diálogo de referencia EN","Reference dialogue EN","Diálogo de referência EN");next.disabled=true;
   groundReady=false;waitReady=false;controller?.setShot(index);if(index===2)audio.sceneCue(470);

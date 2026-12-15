@@ -1,3 +1,8 @@
+## 2026-12-15 — Contrato y audio de Monte Acero
+
+- Alinear los consumidores de entrada, reintento y cima con la revisión fijada que realmente emite el compilador; verificar 5/5/13 páginas y añadir regresión de contrato.
+- Cambiar la pista 120 a 114 durante el rescate GS183, sin reiniciar el audio en cada página y respetando el mute. Conservar renderer, manifiesto y plantilla sincronizados. Sin cambios de partidas; ejecución local pendiente.
+
 ## 2026-12-15 — Monte Acero en el cliente productivo
 
 - Fusionar renderer de expedición con soporte Monte Acero (pisos 1–9, atlas, objetivo Diglett, escenas y rescate GS183) manteniendo filtros gráficos y calidad adaptativa.

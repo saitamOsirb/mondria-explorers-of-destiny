@@ -38,3 +38,11 @@ test("partner attacks and enemy retaliates against the partner, not the leader",
  assert.ok(!plan.poses.some(p=>p.key==="hero"&&p.motion==="Hurt"));
  assert.ok(plan.sounds.some(p=>p.cue==="attack"));assert.ok(plan.sounds.some(p=>p.cue==="hurt"));
 });
+
+test("summit music replaces dungeon track once, and respects mute",async()=>{
+ const played=[],voices=[];const makeAudio=()=>{const v={paused:true,play(){this.paused=false;played.push(this.src);return Promise.resolve();},pause(){this.paused=true;}};voices.push(v);return v;};
+ const a=createDungeonAudio({formats:{120:["webm"],114:["webm"]},musicId:120,makeAudio});
+ a.playMusic();a.setMusic(114);a.setMusic(114);await Promise.resolve();
+ assert.deepEqual(played,["/audio/120.webm","/audio/114.webm"]);assert.equal(voices[0].paused,true);assert.equal(voices[1].paused,false);
+ a.toggle();a.setMusic(120);assert.equal(played.length,2);a.toggle();await Promise.resolve();assert.equal(played.at(-1),"/audio/120.webm");a.stop();
+});

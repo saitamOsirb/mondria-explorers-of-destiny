@@ -29,7 +29,7 @@ export function compileMtSteel(entry,end){
  for(const [key,source,group,map,music,count,slots] of [
   ["entry",entry,1,182,"MUS_MT_STEEL",5,"1,1,-1,2,1"],
   ["retry",entry,2,182,"MUS_MT_STEEL",5,"1,1,-1,2,1"],
-  ["summitRescue",end,1,183,"MUS_IN_THE_DEPTHS_OF_THE_PIT",12,"3,1,1,2,1,1,1,1,-1,1,4,4,4"]
+  ["summitRescue",end,1,183,"MUS_IN_THE_DEPTHS_OF_THE_PIT",13,"3,1,1,2,1,1,1,1,-1,1,4,4,4"]
  ]){
   const stem="s_gs"+map+"_g"+group+"_s0_";
   const station=block(source,stem+"station_sref_script");
@@ -38,7 +38,7 @@ export function compileMtSteel(entry,end){
   const pages={};
   for(const v of [1,2,3]){
    pages[v]=extractSteelPages(script,v);
-   if(pages[v].map(p=>p.speakerSlot).join(",")!==slots)throw Error("Unexpected speaker order "+key+" variant "+v);
+   if(pages[v].length!==count||pages[v].map(p=>p.speakerSlot).join(",")!==slots)throw Error("Unexpected speaker order "+key+" variant "+v);
   }
   variants[key]={map,group,music,pages};
  }

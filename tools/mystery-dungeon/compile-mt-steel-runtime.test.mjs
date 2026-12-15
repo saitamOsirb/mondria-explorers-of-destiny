@@ -19,3 +19,13 @@ test("reject unsupported dialogue and missing stations",()=>{
  assert.throws(()=>extractSteelPages(sample,4));
  assert.throws(()=>compileMtSteel("",""));
 });
+
+// Exercise the compiler contract against both actual consumers, not just synthetic opcodes.
+test("Mt. Steel consumers accept the pinned story reference emitted by the compiler",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const {PMD_RED_COMMIT}=await import("./pmd-red-story-reference.mjs");
+ for(const path of ["../../client/game/src/lobby/account-mt-steel-arrival.ts","../../client/public/dungeon/awakening/tiny-woods.html","./red-tiny-woods.html"]){
+  const source=await readFile(new URL(path,import.meta.url),"utf8");
+  assert.ok(source.includes('sourceCommit!=="'+PMD_RED_COMMIT+'"'),path);
+ }
+});

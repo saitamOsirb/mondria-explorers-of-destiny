@@ -1522,16 +1522,16 @@
       "sha256": "3ce08b267d0a3ec1600f25a992c8d1d1561538314fcd218a2aef5fd91f0a25ba"
     },
     "tiny-woods.html": {
-      "bytes": 78247,
-      "sha256": "4f522223998202cb09371c996447526348d7c1bea791bf03915c9b576ef0721e"
+      "bytes": 78419,
+      "sha256": "f369f6e28d3c74607ebfc105a2312b688cc4226f889f37eda40b555bb49bf2d1"
     },
     "tiny-woods-presentation.mjs": {
       "bytes": 13152,
       "sha256": "f7f6663e2fd6349c2b40b031fae7466421de5a63735e589a06f1013a0334207d"
     },
     "tiny-woods-combat.mjs": {
-      "bytes": 6604,
-      "sha256": "4f3dcdce736bd592d79139035a50ee42ed6839a747efbe6b264fbe1bbd9bd363"
+      "bytes": 7114,
+      "sha256": "22532095f6632547d14a873c6df7aed506be04438ad9ff2520f22ae54f9fcae0"
     },
     "tiny-woods-world-art.mjs": {
       "bytes": 1239,

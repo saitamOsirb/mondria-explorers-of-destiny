@@ -114,7 +114,7 @@ if(steel&&campaign&&!campaignReplay){
   const data=await response.json(),group=data.variants?.summitRescue;
   const variant=[7,158].includes(selection.partner)?1:[255,152].includes(selection.partner)?3:2;
   const pages=group?.pages?.[variant];
-  if(data.version!==1||data.scene!=="mt-steel"||data.sourceCommit!=="69fd3c11cb8d90fc727984344ef5f3e90226f2c8"||group?.map!==183||group.group!==1||group.music!=="MUS_IN_THE_DEPTHS_OF_THE_PIT"||!Array.isArray(pages)||pages.map(p=>p?.speakerSlot).join(",")!=="3,1,1,2,1,1,1,1,-1,1,4,4,4"||pages.some(p=>typeof p.text!=="string"||!p.text.trim()||p.text.length>4096||!Number.isSafeInteger(p.waitFrames)||p.waitFrames<0||p.waitFrames>600))throw Error("Invalid Mt. Steel summit story");
+  if(data.version!==1||data.scene!=="mt-steel"||data.sourceCommit!=="ce5a84a02e9bc5101977908da470fa85fc59e5ff"||group?.map!==183||group.group!==1||group.music!=="MUS_IN_THE_DEPTHS_OF_THE_PIT"||!Array.isArray(pages)||pages.map(p=>p?.speakerSlot).join(",")!=="3,1,1,2,1,1,1,1,-1,1,4,4,4"||pages.some(p=>typeof p.text!=="string"||!p.text.trim()||p.text.length>4096||!Number.isSafeInteger(p.waitFrames)||p.waitFrames<0||p.waitFrames>600))throw Error("Invalid Mt. Steel summit story");
   const bg=new Image();bg.src="./story-maps/mt-steel-end.webp";await bg.decode();if(bg.naturalWidth<360||bg.naturalHeight<340)throw Error("Invalid summit map");steelSummit=bg;
   steelAssistPages=pages;
  }catch(error){steelAssistError=true;console.warn("Mt. Steel summit reference unavailable",error);}
@@ -339,6 +339,8 @@ musicButton.onclick=()=>{if(audio.enabled&&el("sound-status").textContent.includ
 function touchLabel(){const enabled=document.body.dataset.pad==="on"||document.body.dataset.pad!=="off"&&matchMedia("(pointer:coarse)").matches;el("touch-toggle").textContent=label.touch+": "+(enabled?(tr("Sí","On","Ligado")):(tr("No","Off","Desligado")));return enabled;}
 el("touch-toggle").onclick=()=>{document.body.dataset.pad=touchLabel()?"off":"on";touchLabel();};touchLabel();
 function unlockSound(){if(view.status==="active"&&audio.enabled)audio.playMusic();}
+function syncSteelMusic(){if(steel&&campaign&&!campaignReplay&&view.status==="active")audio.setMusic(view.encounter?.id==="magnemite-assist"?114:120);}
+
 document.addEventListener("pointerdown",unlockSound,{capture:true});document.addEventListener("keydown",unlockSound,{capture:true});unlockSound();
 function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...view.visibleEnemies.map(e=>({...e,entityId:e.id,id:e.speciesId,kind:"enemy"})),...(partner?[{...partner,id:selection.partner,kind:"partner"}]:[]),...(view.rescueTarget?[{...view.rescueTarget,id:view.rescueTarget.speciesId,kind:"rescue"}]:[]),...(view.rescueAssistant?[{...view.rescueAssistant,id:view.rescueAssistant.speciesId,kind:"rescue"}]:[])];}
 function direction(dx,dy){facing=[dx,dy];directions.set("hero",facing);return act({type:"walk",dx,dy});}
@@ -425,6 +427,7 @@ if(campaign)window.addEventListener("message",event=>{
  applyResult(action,{...result,events:Array.isArray(result.events)?result.events:[]});
 });
 function update(){
+ syncSteelMusic();
  el("floor").textContent="B"+view.floorNumber+"F";el("stats").textContent=words.turn+" "+view.turn+" · "+view.floorNumber+"/"+view.totalFloors;
  el("hp-value").textContent=view.hero.hp+"/"+view.hero.maxHp;el("hp-bar").style.width=(100*view.hero.hp/view.hero.maxHp)+"%";
  el("belly-value").textContent=view.belly+"%";el("belly-bar").style.width=view.belly+"%";

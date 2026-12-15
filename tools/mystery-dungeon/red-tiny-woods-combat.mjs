@@ -61,7 +61,7 @@ export function combatPlan(action,events,before,after,now){
  return {poses,effects,sounds,duration};
 }
 export function createDungeonAudio({formats,muted=false,musicVolume=.7,effectsVolume=.85,audioBase="/audio/",musicId=DUNGEON_CUES.music,musicLabel="Tiny Woods",locale="en",report=()=>{},makeAudio=()=>new Audio()}){
- let music=null,enabled=!muted,active=true,pending=false,musicIndex=0;const voices=new Set(),missing=new Set();
+ let music=null,enabled=!muted,active=true,pending=false,musicIndex=0,musicGeneration=0;const voices=new Set(),missing=new Set();
  const tr=(es,en,pt)=>locale==="es"?es:locale==="pt-BR"?pt:en;
  const cueId=cue=>cue==="music"?musicId:DUNGEON_CUES[cue];
  const list=cue=>formats[cueId(cue)]??[];
@@ -71,9 +71,11 @@ export function createDungeonAudio({formats,muted=false,musicVolume=.7,effectsVo
   if(!active||!enabled||pending||music&&!music.paused)return;
   const choices=list("music");if(!choices.length){unavailable("music");return;}
   if(!music){music=makeAudio();music.loop=true;music.volume=musicVolume;music.src=url("music",choices[musicIndex]);
-   music.onerror=()=>{if(!active)return;if(++musicIndex<choices.length){music.src=url("music",choices[musicIndex]);pending=false;playMusic();}else unavailable("music");};}
+   const voice=music,generation=musicGeneration;
+   music.onerror=()=>{if(!active||generation!==musicGeneration)return;if(++musicIndex<choices.length){voice.src=url("music",choices[musicIndex]);pending=false;playMusic();}else unavailable("music");};}
+  const voice=music,generation=musicGeneration;
   pending=true;
-  music.play().then(()=>{pending=false;if(!active||!enabled)music.pause();else report(musicLabel+" · "+choices[musicIndex].toUpperCase());}).catch(e=>{pending=false;if(active&&enabled)report(tr("Música: ","Music: ","Música: ")+e.name+tr(" · activa el sonido con una tecla o clic"," · activate sound with a key/click"," · ative o som com uma tecla ou clique"));});
+  voice.play().then(()=>{if(generation!==musicGeneration)return;pending=false;if(!active||!enabled)voice.pause();else report(musicLabel+" · "+choices[musicIndex].toUpperCase());}).catch(e=>{if(generation!==musicGeneration)return;pending=false;if(active&&enabled)report(tr("Música: ","Music: ","Música: ")+e.name+tr(" · activa el sonido con una tecla o clic"," · activate sound with a key/click"," · ative o som com uma tecla ou clique"));});
  }
  function cue(name){
   if(!active||!enabled)return;
@@ -84,5 +86,6 @@ export function createDungeonAudio({formats,muted=false,musicVolume=.7,effectsVo
   voice.onended=finish;voice.onerror=()=>{if(!active||!enabled){finish();return;}if(++i<choices.length){voice.src=url(name,choices[i]);voice.play().catch(finish);}else{unavailable(name);finish();}};
   voice.src=url(name,choices[i]);voice.play().catch(finish);
  }
- return {playMusic,cue,get enabled(){return enabled;},toggle(){enabled=!enabled;if(enabled)playMusic();else{music?.pause();for(const v of voices)v.pause();voices.clear();}return enabled;},stopMusic(){music?.pause();},stop(){active=false;music?.pause();for(const v of voices)v.pause();voices.clear();}};
+ function setMusic(id){if(!active||id===musicId)return;if(!Number.isInteger(id)||id<0)throw Error("Invalid music ID");++musicGeneration;if(music){music.onerror=null;music.pause();}music=null;pending=false;musicIndex=0;musicId=id;missing.delete("music");if(enabled)playMusic();}
+ return {playMusic,setMusic,cue,get enabled(){return enabled;},toggle(){enabled=!enabled;if(enabled)playMusic();else{music?.pause();for(const v of voices)v.pause();voices.clear();}return enabled;},stopMusic(){music?.pause();},stop(){active=false;music?.pause();for(const v of voices)v.pause();voices.clear();}};
 }
