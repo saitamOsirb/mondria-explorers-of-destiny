@@ -54,13 +54,21 @@
   <div id="command-iq" class="menu-page" hidden></div>
   <div id="command-items" class="menu-page" hidden><div id="items" class="menu-page"></div></div>
   <div id="command-stats" class="menu-page" hidden><div id="pokemon-stats" class="menu-info"></div></div>
-  <div id="command-settings" class="menu-page" hidden><button class="menu-entry" id="music"></button><button class="menu-entry" id="fullscreen"></button><button class="menu-entry" id="zoom"></button><button class="menu-entry" id="touch-toggle"></button><a class="menu-entry" href="/renderer-check" id="diagnostics">Diagnostics</a><a class="menu-entry" href="/" id="restart">Restart intro</a><small class="menu-info" id="sound-status" role="status"></small><span class="menu-info" id="backend"></span><small class="menu-info" id="debug"></small><span class="menu-info" id="error"></span></div>
+  <div id="command-settings" class="menu-page" hidden><button class="menu-entry" id="music"></button><button class="menu-entry" id="fullscreen"></button><button class="menu-entry" id="zoom"></button><button class="menu-entry" id="graphics-filter"></button><button class="menu-entry" id="graphics-adaptive"></button><button class="menu-entry" id="touch-toggle"></button><a class="menu-entry" href="/renderer-check" id="diagnostics">Diagnostics</a><a class="menu-entry" href="/" id="restart">Restart intro</a><small class="menu-info" id="sound-status" role="status"></small><span class="menu-info" id="backend"></span><small class="menu-info" id="debug"></small><span class="menu-info" id="error"></span></div>
   <button class="menu-entry" id="menu-back" hidden></button><div class="menu-help" id="menu-help"></div>
  </div></details></div>
 </footer>
 <script type="module">
 import {portraitFrame} from "./pmd-portrait.mjs";
 import {createSceneRenderer} from "./scene-renderer.mjs";
+import {normalizeFilter, filterFrame, sceneScale, GRAPHICS_FILTERS, graphicsFilterLabel} from "./sprite-remaster.mjs";
+import {frameCacheUsage,frameWorkerDiagnostics} from "./sprite-remaster.mjs";
+import {createGraphicsMonitor} from "./graphics-performance.mjs";
+import {createAdaptiveGraphics} from "./adaptive-graphics.mjs";
+const graphicsMonitor=createGraphicsMonitor();
+const adaptiveGraphics=createAdaptiveGraphics();
+let adaptiveEnabled=false;
+try{adaptiveEnabled=localStorage.getItem("mondria.graphics.adaptive")==="1";}catch{}
 import * as engine from "./tiny-woods-engine.mjs";
 const {dtefRuleIndex,dungeonWallProximity,dungeonNextWalkLeg,dungeonWalkPosition,DUNGEON_WALK_MS}=engine;
 import {rememberTerrain,fullscreenDungeonCamera,normalizeDungeonZoom,nextDungeonZoom,DEFAULT_DUNGEON_ZOOM,actorKey,stepInput,shadowAnchors,actorSpriteQuad,formatDungeonEvents,expeditionProgress,dungeonActionMessage,dungeonRequestError,nextCommandIndex,FOREST_BACKDROP_SIZE,FOREST_BACKDROP_COLOR,forestBackdropPixels,forestBackdropSource,canTalkToCaterpie,tinyWoodsPrimaryAction} from "./tiny-woods-presentation.mjs";
@@ -83,6 +91,9 @@ if(campaign){
  });
 }
 const selection=campaign?initial.selection:JSON.parse(sessionStorage.getItem("mondria:qa:tiny-woods")||"null");
+const graphicsKey="mondria.explorers.settings.v1";
+let graphicsFilter=normalizeFilter(selection?.graphicsFilter);
+try{const saved=JSON.parse(localStorage.getItem(graphicsKey)||"{}");if(saved?.graphicsFilter!==undefined)graphicsFilter=normalizeFilter(saved.graphicsFilter);}catch{}
 let moveLabels=initial?.moveLabels??{};
 const moveLabel=name=>Object.hasOwn(moveLabels,name)&&typeof moveLabels[name]==="string"?moveLabels[name]:name;
 if(!selection||!Number.isInteger(selection.hero)||!Number.isInteger(selection.partner))throw Error("Completa la introducción antes de entrar a Tiny Woods.");
@@ -119,9 +130,9 @@ function steelAssistWindow(){
 function steelAssistCaption(){
  const range=steelAssistWindow();if(!range)return null;
  const p=steelAssistPages[steelAssistIndex];
- const speaker=p.speakerSlot===1?selection.partnerName||"Partner":p.speakerSlot===2?"Diglett":p.speakerSlot===3?"Skarmory":"Magnemite";
+ const speaker=p.speakerSlot===1?selection.partnerName||"Partner":p.speakerSlot===2?"Diglett":p.speakerSlot===3?"Skarmory":p.speakerSlot===4?"Magnemite":"";
  const text=p.text.replaceAll("{NAME_0}",selection.heroName||"Hero").replaceAll("{NAME_3}","Skarmory").replaceAll("{NAME_4}","Magnemite").replace(/\\{COLOR [A-Z_]+\\}|\\{RESET\\}|\\{WAIT_PRESS\\}/g,"").trim();
- return speaker+": "+text+" ("+(steelAssistIndex+1)+"/"+steelAssistPages.length+" · EN)";
+ return (speaker?speaker+": ":"")+text+" ("+(steelAssistIndex+1)+"/"+steelAssistPages.length+" · EN)";
 }
 const ext=campaign?"webp":"png";
 let networkPending=null,requestSequence=0;
@@ -193,9 +204,10 @@ function getSprite(id,motion="Idle"){
  }
  return sprites.get(key);
 }
-const preloadIds=new Set([selection.hero,selection.partner,...(thunderwave?[19,100,125,29,32,81,261,239,311,312]:[16,10,43,69,191,265,102]),...view.visibleEnemies.map(e=>e.speciesId),...Object.keys(quiz.wakeSprites??{}).map(Number)]);
+const preloadIds=new Set([selection.hero,selection.partner,...(steel?[50,74,81,95,227,304,337,66]:thunderwave?[19,100,125,29,32,81,261,239,311,312]:[16,10,43,69,191,265,102]),...view.visibleEnemies.map(e=>e.speciesId),...Object.keys(quiz.wakeSprites??{}).map(Number)]);
 for(const id of preloadIds)for(const motion of ["Idle","Walk","Attack","Hurt","Faint"])getSprite(id,motion);
 await Promise.all([...sprites.values()].map(a=>a.loaded));
+if(steel&&campaign&&!campaignReplay&&[selection.hero,selection.partner,50,81,227].some(id=>!getSprite(id,"Idle")?.ready||!getSprite(id,"Walk")?.ready)){steelAssistError=true;console.warn("Mt. Steel summit PMD Idle/Walk unavailable");}
 function readySprite(id,motion){const asset=getSprite(id,motion);return asset?.ready?asset:motion==="Idle"?null:getSprite(id,"Idle")?.ready?getSprite(id,"Idle"):null;}
 for(const [id,label] of [["host",tr("Mazmorra","Dungeon","Masmorra")],["hud",tr("Estado del equipo","Team status","Estado da equipe")],["minimap",tr("Minimapa de exploración","Exploration minimap","Minimapa de exploração")],["pad",tr("Controles de dirección","Direction controls","Controles de direção")]])el(id).setAttribute("aria-label",label);
 el("hero-name").textContent=selection.heroName||tr("Protagonista","Hero","Protagonista");
@@ -302,6 +314,14 @@ for(const [dx,dy,text] of [[-1,-1,"↖"],[0,-1,"↑"],[1,-1,"↗"],[-1,0,"←"],
  const release=e=>held.delete("pointer:"+e.pointerId);b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;
 }
 // Rebase preferences once because the visual scale changed; subsequent choices persist.
+const graphicsButton=el("graphics-filter"),adaptiveButton=el("graphics-adaptive");
+function adaptiveLabel(){adaptiveButton.textContent=tr("Calidad adaptativa: ","Adaptive quality: ","Qualidade adaptativa: ")+(adaptiveEnabled?tr("Sí","On","Sim"):tr("No","Off","Não"));}
+function setAdaptive(value){adaptiveEnabled=value;adaptiveGraphics.reset();try{localStorage.setItem("mondria.graphics.adaptive",value?"1":"0");}catch{}adaptiveLabel();}
+adaptiveButton.onclick=()=>setAdaptive(!adaptiveEnabled);adaptiveLabel();
+function graphicsLabel(){graphicsButton.textContent=tr("Filtro gráfico: ","Graphics filter: ","Filtro gráfico: ")+(graphicsFilter==="original"?"Original":graphicsFilter==="smooth"?tr("Suave","Smooth","Suave"):graphicsFilterLabel(graphicsFilter));}
+graphicsButton.onclick=()=>{if(adaptiveEnabled)setAdaptive(false);graphicsFilter=GRAPHICS_FILTERS[(GRAPHICS_FILTERS.indexOf(graphicsFilter)+1)%GRAPHICS_FILTERS.length];try{const saved=JSON.parse(localStorage.getItem(graphicsKey)||"{}");localStorage.setItem(graphicsKey,JSON.stringify({...saved,graphicsFilter}));}catch{}graphicsLabel();};
+window.addEventListener("storage",event=>{if(event.key===graphicsKey){try{graphicsFilter=normalizeFilter(JSON.parse(event.newValue||"{}")?.graphicsFilter);graphicsLabel();}catch{}}});
+graphicsLabel();
 const zoomKey="mondria:explorers:dungeon-zoom:v2";
 let dungeonZoom=DEFAULT_DUNGEON_ZOOM;
 try{dungeonZoom=normalizeDungeonZoom(localStorage.getItem(zoomKey));}catch{}
@@ -326,9 +346,10 @@ function queueDirection(dx,dy){if(performance.now()>=nextTurnAt){direction(dx,dy
 function act(action){
  if(view.encounter){if(action.type!=="scene-next"&&action.type!=="attack"&&action.type!=="stairs")return false;
   if(view.encounter.id==="magnemite-assist"&&view.encounter.step<3){
-   if(steelAssistError){el("message").textContent=tr("Falta mt-steel.json. Instala los diálogos y vuelve a entrar.","Missing mt-steel.json. Install dialogue and reopen.","Falta mt-steel.json. Instale os diálogos e volte.");return false;}
+   if(steelAssistError){el("message").textContent=tr("Faltan diálogos, mapa o sprites de la cima. Instala los recursos y vuelve a entrar.","Summit dialogue, map or sprites missing. Install assets and reopen.","Faltam diálogos, mapa ou sprites do cume. Instale os recursos e volte.");return false;}
    const range=steelAssistWindow();
-   if(range){if(performance.now()<steelAssistReadyAt||networkPending)return false;
+    if(!range)return false;
+    if(range){if(performance.now()<steelAssistReadyAt||networkPending)return false;
     if(steelAssistIndex+1<range[1]){steelAssistIndex++;steelShotAt=performance.now();steelAssistReadyAt=steelShotAt+steelAssistPages[steelAssistIndex].waitFrames*1000/60;el("goal").textContent=steelAssistCaption();return true;}
     if(view.encounter.step===2){
      if(steelRescueAt===null){steelRescueAt=performance.now();steelAssistReadyAt=steelRescueAt+1900;el("message").textContent=tr("Rescatando a Diglett…","Rescuing Diglett…","Resgatando Diglett…");return true;}
@@ -437,7 +458,7 @@ function update(){
  else if(view.status==="active")el("goal").textContent=rescueGoal();
  if(onStairs&&view.status==="active"&&campaignReplay&&view.floorNumber===view.totalFloors)el("message").textContent=tr("Portal de salida. Pulsa Enter para regresar.","Exit portal. Press Enter to return.","Portal de saída. Pressione Enter para voltar.");
  if(onStairs&&view.status==="active"&&view.floorNumber<view.totalFloors)el("message").textContent=(steel?tr("Escaleras encontradas. Pulsa Enter para subir.","Stairs found. Press Enter to ascend.","Escadas encontradas. Pressione Enter para subir."):tr("Escaleras encontradas. Pulsa Enter para bajar.","Stairs found. Press Enter to descend.","Escadas encontradas. Pressione Enter para descer."));
- if(view.encounter){const captions=view.encounter.id==="skarmory-intro"?[tr("Skarmory bloquea el paso.","Skarmory blocks the way.","Skarmory bloqueia o caminho."),tr("Debemos rescatar a Diglett.","We must rescue Diglett.","Precisamos resgatar Diglett."),tr("¡Prepárate para combatir!","Prepare for battle!","Prepare-se para lutar!")]:[tr("Magnemite llega para ayudar.","Magnemite arrives to help.","Magnemite chega para ajudar."),tr("Diglett está a salvo.","Diglett is safe.","Diglett está a salvo."),tr("Regresemos juntos.","Let’s return together.","Vamos voltar juntos.")];el("goal").textContent=steelAssistCaption()??captions[view.encounter.step]??"";el("message").textContent=tr("Z / Enter para continuar","Z / Enter to continue","Z / Enter para continuar");stairs.textContent=tr("Continuar escena","Continue scene","Continuar cena");stairsShortcut.lastChild.textContent=stairs.textContent;}
+ if(view.encounter){clearInput();const captions=view.encounter.id==="skarmory-intro"?[tr("Skarmory bloquea el paso.","Skarmory blocks the way.","Skarmory bloqueia o caminho."),tr("Debemos rescatar a Diglett.","We must rescue Diglett.","Precisamos resgatar Diglett."),tr("¡Prepárate para combatir!","Prepare for battle!","Prepare-se para lutar!")]:[tr("Magnemite llega para ayudar.","Magnemite arrives to help.","Magnemite chega para ajudar."),tr("Diglett está a salvo.","Diglett is safe.","Diglett está a salvo."),tr("Regresemos juntos.","Let’s return together.","Vamos voltar juntos.")];el("goal").textContent=steelAssistCaption()??captions[view.encounter.step]??"";el("message").textContent=tr("Z / Enter para continuar","Z / Enter to continue","Z / Enter para continuar");stairs.textContent=tr("Continuar escena","Continue scene","Continuar cena");stairsShortcut.lastChild.textContent=stairs.textContent;}
  const focused=document.activeElement,focusedKey=focused?.dataset.commandKey;
  itemHost.replaceChildren();moveHost.replaceChildren();
  for(const item of view.bag){
@@ -519,6 +540,7 @@ document.addEventListener("keydown",e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();
  if(mission.open){if(["z","enter"," "].includes(k)){e.preventDefault();if(!e.repeat)returnFromMission();}return;}
+ if(view.encounter&&!menu.open&&["z","enter"," "].includes(k)){e.preventDefault();if(!e.repeat)act({type:"scene-next"});return;}
  if(k==="m"||k==="escape"){e.preventDefault();if(!e.repeat){if(menu.open){if(menuPage!=="root"&&k==="escape")showPage("root");else closeMenu();}else openMenu();}return;}
  if(menu.open){
   if(["arrowup","arrowdown","w","s"].includes(k)){e.preventDefault();const entries=focusableCommands();const index=nextCommandIndex(entries.indexOf(document.activeElement),entries.length,k==="arrowup"||k==="w"?-1:1);entries[index]?.focus({preventScroll:true});}
@@ -600,7 +622,7 @@ function pollPad(now){
 // GS183 g1: original ground positions and links, PMD sheets.
 // Travel interpolation is a web projection, not decoded GBA timing.
 function drawSteelSummit(now){
- if(!steelSummit||!steelAssistWindow())return false;
+ if(steelAssistError||!steelSummit||!steelAssistWindow())return false;
  const n=steelAssistIndex,elapsed=Math.max(0,now-steelShotAt),ease=Math.min(1,elapsed/650);
  const lerp=(a,b,t)=>a+(b-a)*t;
  const rescue=steelRescueAt===null?0:Math.min(1,(now-steelRescueAt)/1900);
@@ -637,7 +659,7 @@ function draw(now){
  if(stopped)return;
  pollPad(now);
  for(const sound of soundQueue.filter(s=>s.at<=now))audio.cue(sound.cue);soundQueue=soundQueue.filter(s=>s.at>now);
- if(now>=nextTurnAt&&view.status==="active"&&!networkPending&&!el("menu").open){
+ if(now>=nextTurnAt&&view.status==="active"&&!view.encounter&&!networkPending&&!el("menu").open){
   const pending=queued;queued=null;const [dx,dy]=held.size?stepInput(held):pending??[0,0];if(dx||dy)direction(dx,dy);
  }
  const primary=tinyWoodsPrimaryAction(view,facing);
@@ -657,7 +679,7 @@ function draw(now){
   const fog=cell==="?"||cell==="#"&&dungeonWallProximity(rows,x,y)===0;
   quads.push(rect(left,top,tile,tile,fog?FOREST_BACKDROP_COLOR:cell==="#"?"#213b40":"#45503c"));
   if(fog&&backdropCtx)quads.push({image:backdrop,...forestBackdropSource(x,y),x:left,y:top,w:tile,h:tile});
-  if(!fog&&ready){const rule=dtefRuleIndex(rows,x,y);quads.push({image:atlas,sx:((cell==="#"?0:12)+rule%6)*tile,sy:Math.floor(rule/6)*tile,sw:tile,sh:tile,x:left,y:top,w:tile,h:tile});}
+  if(!fog&&ready){const rule=dtefRuleIndex(rows,x,y);quads.push({image:atlas,sx:((cell==="#"?0:12)+rule%6)*tile,sy:Math.floor(rule/6)*tile,sw:tile,sh:tile,x:left,y:top,w:tile,h:tile,remasterCategory:"terrain"});}
   if(cell===">"){
    if(campaignReplay&&view.floorNumber===view.totalFloors){
     // Pixel-aligned animated portal, drawn with the existing quad batch.
@@ -665,13 +687,13 @@ function draw(now){
     quads.push(rect(left+3,top+18,18,3,"#163d48"),rect(left+5,top+5,14,14,"#186f80"),rect(left+8,top+2,8,20,"#246f9f"),
      rect(left+7,top+6,10,12,"#40d5d0"),rect(left+9,top+4,6,16,"#62e3db"),rect(left+10,top+8,4,8,shine),
      rect(left+4,top+8+pulse,2,2,shine),rect(left+18,top+14-pulse,2,2,shine));
-   }else{const q=artQuad("stairs",0,left+tile/2,top+tile/2);if(q)quads.push(q);}
+   }else{const q=artQuad("stairs",0,left+tile/2,top+tile/2);if(q)quads.push({...q,remasterCategory:"world"});}
   }
   if(!fog&&view.floor.rows[y]?.[x]==="?")quads.push({...rect(left,top,tile,tile,"#142334"),alpha:.38});
  }
  const inCamera=p=>p&&p.x>=cam.x-1&&p.x<cam.x+cam.width+1&&p.y>=cam.y-1&&p.y<cam.y+cam.height+1;
  const visible=p=>inCamera(p)&&[".",">"].includes(view.floor.rows[p.y]?.[p.x]);
- for(const item of view.visibleItems)if(visible(item)){const q=artQuad(gummiId(item.kind)?"healing-herb":item.kind,0,item.x*tile-ox+12,item.y*tile-oy+12);if(q)quads.push(q);}
+ for(const item of view.visibleItems)if(visible(item)){const q=artQuad(gummiId(item.kind)?"healing-herb":item.kind,0,item.x*tile-ox+12,item.y*tile-oy+12);if(q)quads.push({...q,remasterCategory:"world"});}
  const baseActors=allActors();
  // Keep only previously visible defeated actors until their local faint pose ends.
  for(const pose of poses)if(pose.ghost&&now<pose.end&&!baseActors.some(a=>actorKey(a)===pose.key))baseActors.push(pose.ghost);
@@ -689,19 +711,25 @@ function draw(now){
    const cycle=m.durations.reduce((a,b)=>a+b,0);let tick=pose&&asset.motion===pose.motion?Math.min(cycle-1,Math.floor(progress*cycle)):Math.floor(now*60/1000)%cycle,frame=0;
    while(frame<m.durations.length-1&&tick>=m.durations[frame])tick-=m.durations[frame++];
    const [dx,dy]=pose?.motion==="Attack"?[pose.dx,pose.dy]:directions.get(key)??[0,1],row=m.sheetHeight/m.height===8?(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8:0;
-   quads.push({image:img,...actorSpriteQuad(m,frame,row,x+12,y+18,asset.anchors),alpha});
+   quads.push({image:img,...actorSpriteQuad(m,frame,row,x+12,y+18,asset.anchors),alpha,actor:true});
   }else quads.push({...rect(Math.round(x+6),Math.round(y+6),12,12,a.kind==="enemy"?"#b94a44":a.kind==="rescue"?"#8de38b":"#dfc97a"),alpha});
  }
  for(const impact of impacts)if(now>=impact.at&&now<impact.end&&visible(impact.target)){
   const t=(now-impact.at)/(impact.end-impact.at),cx=impact.target.x*tile-ox+12,cy=impact.target.y*tile-oy+9;
-  const q=artQuad("impact",impactFrame(t),cx,cy);if(q)quads.push(q);
+  const q=artQuad("impact",impactFrame(t),cx,cy);if(q)quads.push({...q,remasterCategory:"world"});
   else for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){const distance=3+t*9;quads.push({...rect(Math.round(cx+dx*distance),Math.round(cy+dy*distance),2,2,t<.45?"#fff0aa":"#ff9a42"),alpha:1-t});}
  }
- renderer.draw(cam.pixelWidth,cam.pixelHeight,quads);
+ const effectiveFilter=adaptiveEnabled?adaptiveGraphics.tick(now,{visible:!document.hidden,paused:el("menu").open,...frameWorkerDiagnostics()}):graphicsFilter;
+ const scale=sceneScale(effectiveFilter,cam.pixelWidth,cam.pixelHeight);
+ if(renderer.canvas)renderer.canvas.style.imageRendering=effectiveFilter==="smooth"?"auto":"pixelated";
+ const output=scale===1?quads:quads.map(q=>{const category=q.actor?"actor":q.remasterCategory;
+  const art=category&&q.image?filterFrame(q,scale,document,effectiveFilter,category):q;return {...art,x:q.x*scale,y:q.y*scale,w:q.w*scale,h:q.h*scale};});
+ renderer.draw(cam.pixelWidth*scale,cam.pixelHeight*scale,output);
+ graphicsMonitor.tick(now,()=>{const memory=frameCacheUsage();return {renderer:renderer.name,filter:adaptiveEnabled?"Auto: "+effectiveFilter:effectiveFilter,scale,textureBytes:renderer.textureBytes,actorBytes:memory.actor,worldBytes:memory.world,...frameWorkerDiagnostics()};});
  if(el("menu").open)el("backend").textContent=renderer.name+" · "+renderer.frames+" frames";
  requestAnimationFrame(draw);
 }
 atlas.onload=update;atlas.onerror=update;update();showMissionResult();requestAnimationFrame(draw);
-window.addEventListener("pagehide",()=>{stopped=true;clearInput();renderer?.destroy();audio.stop();},{once:true});
+window.addEventListener("pagehide",()=>{stopped=true;clearInput();graphicsMonitor.dispose();renderer?.destroy();audio.stop();},{once:true});
 }catch(e){el("error").textContent=e.message;el("fatal").hidden=false;el("fatal").textContent=e.message;console.error(e);if(new URLSearchParams(location.search).get("campaign")==="1")parent.postMessage({kind:"mondria-tiny-woods-failed"},location.origin);}
 </script></html>

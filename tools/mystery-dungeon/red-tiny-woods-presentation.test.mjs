@@ -171,3 +171,15 @@ test("incoming damage identifies every attacker, including partner hits", async(
  assert.match(formatDungeonEvents(events,"en"),/Oddish hit you/);
  assert.match(formatDungeonEvents(events,"pt-BR"),/Oddish atingiu você/);
 });
+
+ test("Mt. Steel is present in the served renderer and remains synchronized on reimport",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const {createHash}=await import("node:crypto");
+ const base=new URL("../../client/public/dungeon/awakening/",import.meta.url);
+ const bytes=await readFile(new URL("tiny-woods.html",base));
+ assert.deepEqual(bytes,await readFile(new URL("./red-tiny-woods.html",import.meta.url)));
+ const manifest=JSON.parse(await readFile(new URL("manifest.json",base),"utf8"));
+ assert.deepEqual(manifest.files["tiny-woods.html"],{bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")});
+ const html=bytes.toString("utf8");
+ for(const marker of ['"tiny-woods","thunderwave-cave","mt-steel"','steelAtlas(view.floorNumber)','drawSteelSummit(now)','steelAssistError||!steelSummit','if(!range)return false','graphicsMonitor.tick','!view.encounter&&!networkPending'])assert.ok(html.includes(marker),marker);
+ });

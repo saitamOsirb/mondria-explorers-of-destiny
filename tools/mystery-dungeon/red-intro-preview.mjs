@@ -170,6 +170,7 @@ async function main(){
     if(path==="/pmd-portrait.css"){res.setHeader("Content-Type","text/css; charset=utf-8");res.end(portraitCss);return;}
     if(path==="/pmd-portrait.mjs"){res.setHeader("Content-Type","text/javascript; charset=utf-8");res.end(portraitModule);return;}
     if(path==="/favicon.ico"){res.writeHead(204).end();return;}
+    if(["/sprite-remaster.mjs","/vendor/xbr.mjs","/vendor/hqx.mjs","/remaster-worker.mjs","/graphics-performance.mjs","/adaptive-graphics.mjs"].includes(path)){res.setHeader("Content-Type","text/javascript; charset=utf-8");res.end(await readFile(join(clientRoot,"public/dungeon/awakening",path.slice(1))));return;}
     if(path==="/tiny-woods-world-art.mjs"){res.setHeader("Content-Type","text/javascript; charset=utf-8");res.end(worldArtModule);return;}
     const worldSprite=path.match(/^\/tiny-woods-art\/([a-z-]+)\.png$/);
     if(worldSprite){const art=worldArt.files.get(worldSprite[1]);if(art){res.setHeader("Content-Type","image/png");res.end(art.png);}else res.writeHead(404).end();return;}

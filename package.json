@@ -47,6 +47,8 @@
     "test:dungeon:portraits": "node --test tools/mystery-dungeon/install-portrait-catalog.test.mjs",
     "assets:pmd:audit": "node tools/assets/optimize-pmd-atlases.mjs",
     "assets:pmd:optimize": "node tools/assets/optimize-pmd-atlases.mjs --apply",
-    "update:git": "node tools/mystery-dungeon/update-from-git.mjs"
+    "update:git": "node tools/mystery-dungeon/update-from-git.mjs",
+    "test:gba:mt-steel": "node --test tools/mystery-dungeon/compile-mt-steel-runtime.test.mjs tools/mystery-dungeon/red-tiny-woods-presentation.test.mjs",
+    "gba:mt-steel:install-local": "node tools/mystery-dungeon/compile-mt-steel-runtime.mjs --install"
   }
 }

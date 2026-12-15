@@ -68,6 +68,8 @@ try{
  const source=join(here,"reference-client/awakening");
  for(const name of ["index.html","model.mjs","i18n.mjs","pmd-portrait.mjs","pmd-portrait.css"])await put(name,await readFile(join(source,name)));
  await put("scene-renderer.mjs",await readFile(join(client,"public/dungeon-runtime/scene-renderer.mjs")));
+ // Preserve the checked-in graphics runtime during staged import.
+ for(const name of ["sprite-remaster.mjs","vendor/xbr.mjs","vendor/xbr-LICENSE.txt","vendor/README.md","vendor/hqx.mjs","vendor/hqx-NOTICE.txt","vendor/hqx-README.md","vendor/hqx-LICENSE.txt","remaster-worker.mjs","graphics-performance.mjs","adaptive-graphics.mjs"])await put(name,await readFile(join(dest,name)));
  await put("pixi-csp.mjs",await buildPreviewPixi(client,createRequire(join(client,"package.json"))));
  for(const [destName,sourceName] of [["tiny-woods.html","red-tiny-woods.html"],["tiny-woods-presentation.mjs","red-tiny-woods-presentation.mjs"],["tiny-woods-combat.mjs","red-tiny-woods-combat.mjs"],["tiny-woods-world-art.mjs","red-tiny-woods-world-art.mjs"]])await put(destName,await readFile(join(here,sourceName)));
  // Production imports presentation helpers only; the QA reducer is never shipped here.

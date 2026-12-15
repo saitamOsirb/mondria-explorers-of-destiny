@@ -1,3 +1,8 @@
+## 2026-12-15 — Monte Acero en el cliente productivo
+
+- Fusionar renderer de expedición con soporte Monte Acero (pisos 1–9, atlas, objetivo Diglett, escenas y rescate GS183) manteniendo filtros gráficos y calidad adaptativa.
+- Precargar actores PMD, impedir avance del rescate sin recursos y preservar renderer/dependencias en reimportación. Sin cambios de guardado; paridad visual, sonora y pruebas locales pendientes.
+
 ## 2026-12-14 — Habilidades de inmunidad
 
 ## 2026-12-14 — Presentación de la cima de Monte Acero
