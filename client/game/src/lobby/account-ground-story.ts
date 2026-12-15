@@ -47,6 +47,14 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
  // GS182 g1/g2: relative approach, surprise, Dugtrio departure, then entry.
  // Coordinates and durations are representative web staging, not decoded waypoints.
  if(beat==="mt-steel-arrival"){
+  // GS162 g2 uses the same cyan map as GS162 g1. GS12 g20
+  // places hero at (30,29) and Dugtrio at (30,35), half-tile.
+  // Presentation takes are page projections, not native timing.
+  if(take>=100&&take<200)return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
+  if(take>=200&&take<300){const page=take-200;
+   return {map:"inside",cx:240,cy:276,actors:page===0?[]:[point(hero,30,29,page>=4?0:2,true),...(page>=4&&page<13?[point(51,30,35,4,true)]:[])]};
+  }
+  if(take===300)return {map:"inside",cx:240,cy:276,actors:[]};
   const actor=(id:number,x:number,y:number,row:number):Actor=>({id,x,y,row});
   const h=actor(hero,-12,18,4),p=actor(partner,12,18,4);
   const approach=take===0,shock=take===2,leave=take===4,enter=take===5;

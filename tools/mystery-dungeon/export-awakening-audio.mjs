@@ -4,7 +4,7 @@ import {audioArgs,runConversion} from "../assets/media-profiles.mjs";
 import {readFile} from "node:fs/promises";
 import {join,resolve} from "node:path";
 export const AWAKENING_AUDIO_IDS=[12,101,10,301,302,303,305,450,466,468,469,470,482];
-export const ACCOUNT_STORY_AUDIO_IDS=[103,1,302,303,305,52,14];
+export const ACCOUNT_STORY_AUDIO_IDS=[103,1,302,303,305,52,14,4,114,120,454,468,469,470,486];
 export async function exportAwakeningAudio({audio,webmFolder,stage,put,ffmpeg="ffmpeg",legacy=false,includeDungeon=false,ids}){
  const requested=new Set(ids??[...AWAKENING_AUDIO_IDS,...(includeDungeon?[...ACCOUNT_STORY_AUDIO_IDS,...Object.values(DUNGEON_CUES)]:[])]);
  const wav=audio?await indexIntroAudio(audio,{requireIntro:false,ids:requested,depth:2}):new Map();
@@ -25,7 +25,7 @@ export async function exportAwakeningAudio({audio,webmFolder,stage,put,ffmpeg="f
  const formats={},missing=[];
  for(const id of requested){
   const source=wav.get(id)??webm.get(id);if(!source){missing.push(id);continue;}
-  const kind=[1,4,11,12,101,103,10,14,120,125].includes(id)?"bgm":"sfx";
+  const kind=[1,4,11,12,101,103,10,14,114,120,125].includes(id)?"bgm":"sfx";
   for(const ext of legacy?["webm","mp3"]:["webm"]){
    const output=join(stage,".audio."+ext);
    runConversion(audioArgs(source.path,output,kind,{legacy:ext==="mp3"}),ffmpeg);

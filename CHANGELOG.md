@@ -1,3 +1,8 @@
+## 2026-12-15 — Prólogo de Monte Acero y reintento
+
+- Compilar y presentar el sueño GS162 g2, la petición de Dugtrio GS12 g20 y el aviso de derrota GS12 g21 desde el paquete local original; validar orden de eventos y bloquear entrada si faltan páginas o recursos.
+- Conservar los checkpoints Go existentes; no certificar coreografía, localización ni persistencia de subpáginas. Incluir audio original de las escenas en el exportador local y ejecutar regresiones de audio desde test:gba:mt-steel.
+
 ## 2026-12-15 — Contrato y audio de Monte Acero
 
 - Alinear los consumidores de entrada, reintento y cima con la revisión fijada que realmente emite el compilador; verificar 5/5/13 páginas y añadir regresión de contrato.

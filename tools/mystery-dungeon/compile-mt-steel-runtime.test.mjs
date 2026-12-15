@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {extractSteelPages,compileMtSteel} from "./compile-mt-steel-runtime.mjs";
+import {extractSteelPages,extractSteelPrelude,compileMtSteel} from "./compile-mt-steel-runtime.mjs";
 const sample=`    WAIT(15),
     MSG_VAR(2, PARTNER_TALK_KIND, 1),
     VARIANT(/* == */  1, _("a")),
@@ -28,4 +28,10 @@ test("Mt. Steel consumers accept the pinned story reference emitted by the compi
   const source=await readFile(new URL(path,import.meta.url),"utf8");
   assert.ok(source.includes('sourceCommit!=="'+PMD_RED_COMMIT+'"'),path);
  }
+});
+
+test("prelude preserves original message modes, waits and cue positions",()=>{
+ const pages=extractSteelPrelude('WAIT(15),\nFANFARE_PLAY2(468),\nWAIT(10),\nMSG_QUIET(0, _("a")),\nMSG_NPC(2, _("b")),\nMSG_ON_BG_AUTO(30, _("c")),');
+ assert.deepEqual(pages.map(p=>[p.speakerSlot,p.mode,p.waitFrames,p.cues]),[[0,"thought",25,[{id:468,at:15}]],[2,"dialogue",0,[]],[-1,"dark",0,[]]]);
+ assert.throws(()=>extractSteelPrelude('MSG_VAR(2, PARTNER_TALK_KIND, 1)'));
 });
