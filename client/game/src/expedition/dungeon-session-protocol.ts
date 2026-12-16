@@ -16,7 +16,7 @@ export interface DungeonView {
   readonly steelBossBattle?:true;
   readonly recruitment?:{readonly enabled:boolean;readonly reason:"story-locked"|"dungeon-disabled"|"actor-support-pending"|"ordinary-pilot";readonly entryMaxMembers:1|3|4};
   readonly moveLearning?:readonly DungeonLearningMember[];
-  readonly teamIQ?: readonly {readonly role:"hero"|"companion";readonly points:number;readonly skills:readonly {readonly id:number;readonly required:number;readonly group:number;readonly symbol:string;readonly enabled:boolean;readonly integrated:boolean}[]}[];
+  readonly teamIQ?: readonly {readonly role:string;readonly points:number;readonly skills:readonly {readonly id:number;readonly required:number;readonly group:number;readonly symbol:string;readonly enabled:boolean;readonly integrated:boolean}[]}[];
   readonly companionTactics?:{readonly selected:number;readonly available:readonly {readonly id:number;readonly level:number;readonly targetsLeader:boolean}[]};
   readonly runId: string;
   readonly dungeonId: string;
@@ -82,8 +82,8 @@ export type DungeonGameEvent =
 
 export type DungeonUiAction =
   | {readonly type:"recruit-choice";readonly accept:boolean;readonly nickname:string;readonly expectedRevision:number}
-  | {readonly type:"iq-skill";readonly role:"hero"|"companion";readonly skillId:number;readonly enabled:boolean;readonly expectedRevision:number}
-  | {readonly type:"eat-gummi";readonly role:"hero"|"companion";readonly itemId:number;readonly expectedRevision:number}
+  | {readonly type:"iq-skill";readonly role:string;readonly skillId:number;readonly enabled:boolean;readonly expectedRevision:number}
+  | {readonly type:"eat-gummi";readonly role:string;readonly itemId:number;readonly expectedRevision:number}
   | {readonly type:"companion-tactic";readonly tacticId:number;readonly expectedRevision:number}
   | {readonly type:"companion-move-enabled";readonly moveId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"learn-move";readonly role:"hero"|"companion";readonly moveId:number;readonly replaceSlot:number;readonly expectedRevision:number}
@@ -173,23 +173,26 @@ function parseView(input: unknown): DungeonView | null {
     if(!r||typeof r.enabled!=="boolean"||r.enabled!==(r.reason==="ordinary-pilot")||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled"&&r.reason!=="actor-support-pending"&&r.reason!=="ordinary-pilot")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
   }
   if(v.teamIQ!==undefined){
-    if(!Array.isArray(v.teamIQ)||v.teamIQ.length!==2||!Array.isArray(v.teamProgress)||!v.teamProgress.some(m=>obj(m)?.role==="companion"))return null;
+    if(!Array.isArray(v.teamIQ)||(v.teamIQ.length<2||v.teamIQ.length>4)||!Array.isArray(v.teamProgress)||!v.teamProgress.some(m=>obj(m)?.role==="companion"))return null;
     const requirements=[9999,105,1,1,500,100,2,40,25,200,10,125,400,990,140,800,250,160,70,600,300,1,1,1];
     const groups=[9999,4,1,2,4,4,6,7,8,9,9,9,10,10,11,11,14,14,14,16,16,9,17,6];
     const roles=new Set<string>();
     for(const raw of v.teamIQ){
       const member=obj(raw);
-      if(!member||(member.role!=="hero"&&member.role!=="companion")||roles.has(member.role)||!int(member.points,1,999)||!Array.isArray(member.skills)||member.skills.length>23)return null;
+      if(!member||typeof member.role!=="string"||roles.has(member.role)||!int(member.points,1,999)||!Array.isArray(member.skills)||member.skills.length>23)return null;
+      const reserve=member.role!=="hero"&&member.role!=="companion";
+      if(reserve&&(!Array.isArray(v.reserveActors)||!v.reserveActors.some(raw=>{const a=obj(raw);return a?.id===member.role&&typeof a.hp==="number"&&a.hp>0;})))return null;
       roles.add(member.role);
       const ids=new Set<number>(),enabledGroups=new Set<number>(),points=member.points;
       for(const rawSkill of member.skills){
         const a=obj(rawSkill);
-        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==([5,17,18].includes(a.id)||(member.role==="hero"&&a.id===16)||(member.role==="companion"&&[21,23].includes(a.id))))return null;
+        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==(reserve?[5,11,17,18,23].includes(a.id):([5,17,18].includes(a.id)||(member.role==="hero"&&a.id===16)||(member.role==="companion"&&[11,21,23].includes(a.id)))))return null;
         ids.add(a.id);
         if(a.enabled){if(enabledGroups.has(groups[a.id]))return null;enabledGroups.add(groups[a.id]);}
       }
       if(ids.size!==requirements.filter(n=>n<=points).length)return null;
     }
+    if(!roles.has("hero")||!roles.has("companion")||(Array.isArray(v.reserveActors)&&v.reserveActors.some(raw=>{const a=obj(raw);return a&&typeof a.hp==="number"&&a.hp>0&&typeof a.id==="string"&&!roles.has(a.id);})))return null;
   }
   if(v.companionTactics!==undefined){
     const t=obj(v.companionTactics),member=Array.isArray(v.teamProgress)?v.teamProgress.map(obj).find(m=>m?.role==="companion"):undefined;
