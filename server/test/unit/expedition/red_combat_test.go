@@ -267,4 +267,29 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  if call("expedition","","turn",choice)["accepted"]!=false{t.Fatal("duplicate choice accepted")}
  engine=expedition.New();call("expedition","","state",nil)
  if len(actors())!=2{t.Fatal("four-member team lost")}
+ // Per-member tactics are revision fenced and unlock by that actor's level.
+ tactic:=func(id string,value int)map[string]any{return map[string]any{"type":"reserve-tactic","role":id,"tacticId":value,"expectedRevision":revisit["revision"]}}
+ if call("expedition","","turn",tactic("story-magnemite",9))["accepted"]!=false{t.Fatal("locked resident tactic accepted")}
+ if call("expedition","","turn",tactic(uuid.NewString(),2))["accepted"]!=false{t.Fatal("foreign resident tactic accepted")}
+ turnBefore:=revisit["turn"]
+ selectTactic:=tactic("story-magnemite",2)
+ if call("expedition","","turn",selectTactic)["accepted"]!=true||revisit["turn"]!=turnBefore||member()["tactic"]!=float64(2){t.Fatal("resident tactic rejected")}
+ if call("expedition","","turn",selectTactic)["accepted"]!=false{t.Fatal("stale tactic accepted")}
+ engine=expedition.New();event=call("expedition","","state",nil)
+ plans:=event["view"].(map[string]any)["reserveTactics"].([]any)
+ if len(plans)!=2||plans[0].(map[string]any)["selected"]!=float64(2)||plans[1].(map[string]any)["selected"]!=float64(0){t.Fatal("resident tactics not independent",plans)}
+ // Raise the fixture resident to the unlock level, then use Wait There.
+ grown,err:=species.At(81,15);if err!=nil{t.Fatal(err)}
+ member()["progress"]=grown
+ if call("expedition","","turn",tactic("story-magnemite",9))["accepted"]!=true{t.Fatal("wait tactic rejected")}
+ revisit["enemies"]=[]any{}
+ hero=revisit["hero"].(map[string]any);hero["x"],hero["y"]=float64(1),float64(1)
+ revisit["storyCompanionPosition"]=map[string]any{"x":1,"y":2}
+ reserve()["x"],reserve()["y"]=float64(4),float64(3)
+ if call("expedition","","turn",map[string]any{"type":"wait","expectedRevision":revisit["revision"]})["accepted"]!=true||reserve()["x"]!=float64(4)||reserve()["y"]!=float64(3){t.Fatal("Wait There resident moved")}
+ if call("expedition","","turn",tactic("story-magnemite",10))["accepted"]!=true{t.Fatal("get away tactic rejected")}
+ revisit["enemies"]=[]map[string]any{{"id":"tactic-enemy","x":3,"y":3,"speciesId":19,"redPmdId":19,"redLevel":3,"hp":100,"maxHp":100,"attack":1,"defense":0,"redMoves":[]map[string]any{{"moveId":154,"pp":22,"maxPp":22}}}}
+ event=call("expedition","","turn",map[string]any{"type":"wait","expectedRevision":revisit["revision"]})
+ if event["accepted"]!=true{t.Fatal("get away turn rejected")}
+ for _,raw:=range event["events"].([]any){e:=raw.(map[string]any);if e["actorId"]=="story-magnemite"&&(e["type"]=="reserve-hit"||e["type"]=="reserve-move"){t.Fatal("fleeing resident attacked",e)}}
 }
