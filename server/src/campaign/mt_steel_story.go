@@ -36,6 +36,7 @@ func steelStory(ctx context.Context,tx pgx.Tx,owner int64,save,run,cmd object)(o
  balance:=int(save["teamMoney"].(float64))
  receipt,_:=save["steelReward"].(object)
  next,cash,reward:=AdvanceMtSteelStory(step,cmd["expectedStep"],balance,receipt)
+ response:=object{}
  if step>=3 && step<7 && receipt!=nil && cmd["expectedStep"]==float64(step) {
   if step==3 { next=4 } else {
    path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");if path=="" {return protocol.Failure("STORY_CATALOG_MISSING"),nil}
@@ -52,11 +53,13 @@ func steelStory(ctx context.Context,tx pgx.Tx,owner int64,save,run,cmd object)(o
    }
    advanced,changed,err:=state.AdvanceIntroduction(c,moves,h,p,step-4,name);if err!=nil{return nil,err};if !changed{return protocol.Failure("STORY_LOCKED"),nil}
    if _,err=tx.Exec(ctx,"UPDATE mondria_explorers_team_areas SET state_json=$2,updated_at=now() WHERE campaign_id=$1",save["id"],advanced);err!=nil{return nil,err}
+   response["reserves"]=advanced.Reserves
    next=step+1
   }
  }
  if next!=step {
   if _,err:=tx.Exec(ctx,"UPDATE"+persistence.CampaignTable+"SET mt_steel_step=$2,team_money=$3,mt_steel_reward=$4 WHERE id=$1",save["id"],next,cash,reward);err!=nil{return nil,err}
  }
- return object{"kind":"mt-steel-story","step":next,"reward":reward,"teamMoney":cash},tx.Commit(ctx)
+ response["kind"]="mt-steel-story";response["step"]=next;response["reward"]=reward;response["teamMoney"]=cash
+ return response,tx.Commit(ctx)
 }

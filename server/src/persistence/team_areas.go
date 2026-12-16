@@ -52,7 +52,7 @@ func areaShopState(c *progression.Catalog,state recruitment.TeamState,h,p,money 
 
 // TeamAreaShop handles both read (areaID==0) and purchase under the campaign
 // transaction lock. Only a completed original introduction can authorize a
-// sale; the current runtime does not issue that receipt yet.
+// sale; the Mt. Steel follow-up now issues that receipt transactionally.
 func TeamAreaShop(ctx context.Context,tx pgx.Tx,owner int64,id string,c *progression.Catalog,areaID int)(AreaShop,error){
 	state,h,p,err:=EnsureTeamAreas(ctx,tx,owner,id,c)
 	if err!=nil{return AreaShop{},err}

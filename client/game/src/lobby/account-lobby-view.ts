@@ -179,6 +179,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    summary.append(items);team.append(summary);
   }
   if(o.selected.steelReward){const reward=o.selected.steelReward,summary=make("div","account-reward"),items=make("div","account-reward-items");summary.append(make("strong","account-reward-title",t("Recompensa de Diglett","Diglett reward","Recompensa de Diglett")));items.append(make("span","",reward.cashCredited+" Poké"));for(const item of reward.items){const name=item.nativeId===20?t("Pañuelo Pecha","Pecha Scarf","Lenço Pecha"):item.nativeId===73?"Ginseng":item.kind;items.append(make("span","",name+" ×"+item.quantity+" · "+t("pendiente de implementación","pending item support","suporte pendente")));}summary.append(items);team.append(summary);}
+  if(o.selected.reserves?.length){const reserve=make("div","account-reward"),items=make("div","account-reward-items");reserve.append(make("strong","account-reward-title",t("Integrantes en áreas de amigos","Friend Area residents","Membros em áreas de amizade")));for(const row of o.selected.reserves){const m=row.member;items.append(make("span","",m.name+" · "+t("Nv. ","Lv. ","Nv. ")+m.progress.level+" · "+t("Reserva","Reserve","Reserva")));}reserve.append(items);team.append(reserve);}
   roster.append(team);
  }
  const rosterActions=make("div","account-roster-actions");

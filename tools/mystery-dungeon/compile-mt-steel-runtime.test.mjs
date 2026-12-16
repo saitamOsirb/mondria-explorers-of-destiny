@@ -47,3 +47,8 @@ test("boss dialogue compiler rejects a missing native cutscene",async()=>{
  const {compileSteelBossDialogue}=await import("./compile-mt-steel-runtime.mjs");
  assert.throws(()=>compileSteelBossDialogue("",""),/Missing boss cutscene/);
 });
+
+test("follow-up compiler requires the native morning and Wigglytuff station",async()=>{
+ const {compileSteelFollowup}=await import("./compile-mt-steel-runtime.mjs");
+ assert.throws(()=>compileSteelFollowup("","",""),/Missing s_gs9_g29/);
+});

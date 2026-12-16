@@ -74,8 +74,8 @@ func (s TeamState) Preview(c *progression.Catalog,hero,partner int)(friendarea.P
 }
 
 // AdvanceIntroduction applies only the server-owned original scene checkpoints.
-// No websocket action invokes this yet: the source scene must be integrated
-// before it can issue a checkpoint. Repeated receipts cannot duplicate gifts.
+// The campaign transaction invokes this only at its matching persisted scene
+// checkpoint. Repeated receipts cannot duplicate gifts.
 func (s TeamState) AdvanceIntroduction(c *progression.Catalog,moves *combatdata.Catalog,hero,partner,expected int,nickname string)(TeamState,bool,error){
 	if err:=s.Validate(c,hero,partner);err!=nil{return s,false,err}
 	if expected!=s.Introduction||expected<0||expected>=3{return s,false,nil}

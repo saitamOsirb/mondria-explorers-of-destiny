@@ -124,7 +124,8 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 		if path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");path!=""{
 			catalog,err:=progression.Shared(path)
 			if err!=nil{return nil,err}
-			if _,_,_,err=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);err!=nil{return nil,err}
+			state,_,_,err:=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);if err!=nil{return nil,err}
+			save["reserves"]=state.Reserves
 		}
 		if err = tx.Commit(ctx); err != nil {
 			return nil, err

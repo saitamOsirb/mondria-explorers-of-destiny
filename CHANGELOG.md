@@ -1,3 +1,7 @@
+## 2026-12-16 — Residentes permanentes y regresión de campaña
+
+- Mostrar residentes permanentes en el tablón y añadir prueba transaccional de introducción, reanudación, idempotencia y compra posterior (requiere PostgreSQL desechable).
+
 ## 2026-12-16 — Club de Wigglytuff
 
 - Integrar conversación del tercer amanecer, elección del protagonista, introducción del club y apodo de Magnemite.
