@@ -1,3 +1,7 @@
+## 2026-12-16 — Levitación
+
+- Integrar Levitación como inmunidad real a daño de tipo Tierra en cálculo ordinario y rama Magnitude del reductor productivo, con IDs PMD originales de monster_data.json y regla CalcDamage de dungeon_damage.c. Mantiene PP, tiradas existentes y no aplica inmunidad absoluta por tipo Volador. No incluye supresión, mensajes propios ni cambios en IA o movilidad; Magnitude requiere cotejo específico del cartucho. Sintaxis JS comprobada y prueba Go añadida; ejecución y paridad ROM pendientes.
+
 ## 2026-12-16 — Fuente local de Wigglytuff
 
 - Agregar instalación explícita y verificada de PMD 0040 desde la revisión fijada de SpriteCollab, sin descargar el catálogo completo ni modificar partidas.

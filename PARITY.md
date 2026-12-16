@@ -466,3 +466,8 @@ Integrar Polvo Escudo y Dicha en las tiradas secundarias de movimientos dañinos
 ## Monte Acero — fuente PMD de Wigglytuff
 
 En 7a0d052f el propietario confirmó 36/36 Node, incluida la exportación real de Pokémon Square; el siguiente bloqueo es la ausencia de Sprite/0040 en su biblioteca PMDO. Se comprobaron en SpriteCollab@1ba5fbb1 los siete blobs (XML, Idle/Walk y sombras, créditos y licencia). Se agrega instalador explícito local con verificación de hashes, caché aislada y reutilización del reparador de escena. No se modifican las partidas ni se emplea GBA para actores. Descarga, conversión WebP y prueba nueva pendientes en Windows; no se declara arranque ni escena verificada.
+
+
+## Mecánicas Go — Levitación
+
+Integrar Levitación como inmunidad real a daño de tipo Tierra en cálculo ordinario y rama Magnitude del reductor productivo, con IDs PMD originales de monster_data.json y regla CalcDamage de dungeon_damage.c. Mantiene PP, tiradas existentes y no aplica inmunidad absoluta por tipo Volador. No incluye supresión, mensajes propios ni cambios en IA o movilidad; Magnitude requiere cotejo específico del cartucho. Sintaxis JS comprobada y prueba Go añadida; ejecución y paridad ROM pendientes.

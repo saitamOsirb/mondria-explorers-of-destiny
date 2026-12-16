@@ -1280,8 +1280,9 @@ var rules = (() => {
       varianceRoll, Boolean(attacker.teamMember), stab, Boolean(input.waterSport && moveType === "TYPE_FIRE"), Boolean(critical));
     if (result.overflow)
       throw new RangeError("red-fixed-overflow");
-    const { damage, baseQ16 } = result;
-    return { damage, critical: critical && damage !== 0, stab, physical, effectiveness: type.effectiveness, baseQ16, attack: atk, defense: def };
+    const immune = nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, moveType);
+    const damage = immune ? 0 : result.damage, baseQ16 = result.baseQ16;
+    return { damage, critical: critical && damage !== 0, stab, physical, effectiveness: immune ? 0 : type.effectiveness, baseQ16, attack: atk, defense: def };
   }
   function redAccuracyCheck(input) {
     const baseAccuracy = integer2(input.accuracy, 0, 125, "accuracy");
@@ -1309,6 +1310,7 @@ var rules = (() => {
     return nativeMagnitudeSample(index);
   }
   function redMagnitudeDamage(baseDamage, actor, target2, multiplierQ8, exposed = false) {
+    if (nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, "TYPE_GROUND")) return {damage:0,effectiveness:0,critical:false};
     const type = redTypeEffect("TYPE_GROUND", target2.types, exposed);
     const stab = actor.types.includes("TYPE_GROUND") ? Math.floor(type.multiplierQ16 * 3 / 2) : type.multiplierQ16;
     return { damage: Math.floor(baseDamage * multiplierQ8 / 256 * stab / 65536), effectiveness: type.effectiveness, critical: false };
