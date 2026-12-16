@@ -102,6 +102,9 @@ func TestOrdinaryAdmissionAndSettlement(t *testing.T){
  saved,err:=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});if err!=nil||saved.Reserves[1].Member.IQ!=8||saved.Reserves[1].Member.IQFlags==nil||*saved.Reserves[1].Member.IQFlags!=flags{t.Fatal(saved,err)}
  trained.IQ=1; if _,err=saved.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("IQ decrease accepted")}
  trained.IQ=8;bad:=uint32(1<<4);trained.IQFlags=&bad;if _,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("locked IQ skill persisted")}
+ trained.IQFlags=&flags;trained.Tactic=2
+ saved,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});if err!=nil||saved.Reserves[1].Member.Tactic!=2{t.Fatal("tactic not persisted",err)}
+ trained.Tactic=9;if _,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("locked tactic persisted")}
  member.Progress.HP=0
  fainted,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}})
  if err!=nil||len(fainted.Reserves)!=1{t.Fatal("fainted temporary recruit persisted",err)}
