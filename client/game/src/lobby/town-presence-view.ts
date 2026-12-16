@@ -22,7 +22,7 @@ import { parseTownGroundInteraction, townGroundDialogue,
 const KEYS = { ArrowUp: "n", KeyW: "n", ArrowDown: "s", KeyS: "s",
   ArrowLeft: "w", KeyA: "w", ArrowRight: "e", KeyD: "e" } as const;
 type Direction = (typeof KEYS)[keyof typeof KEYS];
-export type TownPresenceCommand = {action:"leader-link-shop"} | {action:"leader-link-edit";mask:number;expectedRevision:number} | {action:"friend-area-shop"} | {action:"friend-area-buy";areaId:number} | { action: "join" | "leave" | "ping" | "interact" | "enter-ground" } |
+export type TownPresenceCommand = {action:"leader-link-shop";role?:"hero"|"companion"} | {action:"leader-link-edit";role?:"hero"|"companion";mask:number;expectedRevision:number} | {action:"friend-area-shop"} | {action:"friend-area-buy";areaId:number} | { action: "join" | "leave" | "ping" | "interact" | "enter-ground" } |
   { action: "move"; direction: Direction } | { action: "chat"; message: string };
 interface Avatar { id: number; name: string; species: number; level?: number; x: number; y: number; facing: Direction; npc?: true }
 interface SceneActor { node: HTMLElement; sprite: HTMLCanvasElement; fallback: HTMLElement; avatar: Avatar; movedAt: number; walkStartedAt: number }
@@ -641,6 +641,7 @@ export class DungeonTownPresenceView {
   private showLeaderLinkShop(raw:unknown):void{
     if(!this.accountCampaign||this.dialogue.hidden||!this.linkShopActive||!raw||typeof raw!=="object")return;
     const v=raw as Record<string,unknown>,money=v.money,revision=v.revision,mask=v.mask,price=v.price;
+    const role=v.role??"hero";if(role!=="hero"&&role!=="companion")return;
     if(typeof money!=="number"||!Number.isInteger(money)||money<0||money>99999||typeof revision!=="number"||!Number.isInteger(revision)||revision<0||revision>=1999999998||typeof mask!=="number"||!Number.isInteger(mask)||mask<0||mask>14||(mask&1)!==0||price!==150||!Array.isArray(v.moves)||v.moves.length>4||!Array.isArray(v.allowedMasks)||v.allowedMasks.length>8)return;
     const moves=v.moves as {id:number;name:string}[];
     if(moves.some(m=>!m||!Number.isInteger(m.id)||m.id<1||m.id>412||typeof m.name!=="string"||m.name.length>80)||new Set(moves.map(m=>m.id)).size!==moves.length)return;
@@ -648,10 +649,16 @@ export class DungeonTownPresenceView {
     if(allowed.some(m=>!Number.isInteger(m)||m<0||m>14||(m&1)!==0||(m>>moves.length)!==0)||new Set(allowed).size!==allowed.length)return;
     const t=(a:string,b:string,c:string)=>this.friendText(a,b,c);
     this.friendShopList.replaceChildren();this.friendShopList.hidden=false;this.dialogueAction.hidden=true;
+    for(const member of ["hero","companion"] as const){
+      const select=this.doc.createElement("button");select.type="button";select.textContent=(member===role?"★ ":"")+(member==="hero"?t("Protagonista","Leader","Líder"):t("Compañero","Partner","Parceiro"));
+      select.disabled=member===role;
+      select.addEventListener("click",()=>{if(this.send({action:"leader-link-shop",role:member})!==false)for(const row of this.friendShopList.querySelectorAll("button"))row.disabled=true;});
+      this.friendShopList.append(select);
+    }
     if(v.outcome==="locked"){this.dialogueBody.textContent=t("Servicio disponible después de la introducción de Monte Acero.","Service available after the Mt. Steel introduction.","Serviço disponível após a introdução do Monte Aço.");return;}
     if(!allowed.includes(mask))return;
     const status=v.outcome==="updated"?t("Movimientos actualizados.","Moves updated.","Golpes atualizados."):v.outcome==="stale"?t("Los datos cambiaron. Selecciona de nuevo.","Data changed. Select again.","Os dados mudaram. Escolha novamente."):v.outcome==="insufficient"?t("Poké insuficientes.","Not enough Poké.","Poké insuficientes."):"";
-    this.dialogueBody.textContent=[status,money+" Poké",t("Protagonista · selecciona una combinación. Añadir enlaces cuesta 150 Poké; quitar enlaces es gratis.","Leader · choose a combination. Adding links costs 150 Poké; removing links is free.","Líder · escolha uma combinação. Adicionar ligações custa 150 Poké; removê-las é grátis.")].filter(Boolean).join("\n");
+    this.dialogueBody.textContent=[status,money+" Poké",t("Selecciona una combinación. Añadir enlaces cuesta 150 Poké; quitar enlaces es gratis.","Choose a combination. Adding links costs 150 Poké; removing links is free.","Escolha uma combinação. Adicionar ligações custa 150 Poké; removê-las é grátis.")].filter(Boolean).join("\n");
     this.dialogueBody.style.whiteSpace="pre-line";
     for(const next of allowed){
       const b=this.doc.createElement("button");b.type="button";b.style.cssText="display:block;width:100%;margin:4px 0";
@@ -659,7 +666,7 @@ export class DungeonTownPresenceView {
       const cost=(next&~mask)!==0?150:0;
       b.textContent=(next===mask?"★ ":"")+description+" · "+cost+" Poké";
       b.disabled=next===mask||cost>money;
-      b.addEventListener("click",()=>{if(this.send({action:"leader-link-edit",mask:next,expectedRevision:revision})!==false){for(const row of this.friendShopList.querySelectorAll("button"))row.disabled=true;}});
+      b.addEventListener("click",()=>{if(this.send({action:"leader-link-edit",role,mask:next,expectedRevision:revision})!==false){for(const row of this.friendShopList.querySelectorAll("button"))row.disabled=true;}});
       this.friendShopList.append(b);
     }
     this.friendShopList.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({preventScroll:true});
