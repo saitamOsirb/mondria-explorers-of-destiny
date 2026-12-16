@@ -457,3 +457,8 @@ Se añade regresión de Session.Handle contra PostgreSQL desechable para secuenc
 ## Monte Acero — reparación del mapa de Wigglytuff
 
 El propietario confirmó 32/32 Node y compilación y suites Go en 950a0df; el instalador de Wigglytuff falló con Missing BPA slot 1 (16 tiles). Causa comprobada: exportAccountDestinationMaps entregaba [] al renderer, a diferencia de exportAccountStoryMaps. En pret/pmd-red@ce5a84a0 T01P01c.bpc declara 16 tiles en slot 1; T01P011.bpa contiene 16 tiles y 6 frames, y T01P01m.bma declara 120x90 tiles. Los dos exportadores comparten ahora el lector de BPA con validación de slots, errores con ruta y sin eliminar capas ni fabricar tiles. La escena recibe una imagen de 960x720 usando el frame inicial de las animaciones originales; no se declara animación ambiental en runtime. Se añade regresión al comando test:gba:mt-steel, incluida la exportación real cuando la referencia local existe. No se modifican guardados, SQL ni runtime Go. Pendiente ejecutar reparación, suite y escena en Windows; el log aún no confirma final del build Vite ni ejecución de PostgreSQL desechable.
+
+
+## Mecánicas Go — Polvo Escudo y Dicha
+
+Integrar Polvo Escudo y Dicha en las tiradas secundarias de movimientos dañinos ya soportadas (estados, velocidad, etapas, multiplicadores, carga y doble aguijón). Fuente pret/pmd-red@69fd3c11 dungeon_move_util.c y tabla original de especies. Identidad PMD derivada para los tres roles; se conserva el consumo de RNG actual y los ataques de estado directos. No implementa supresión de habilidades, todas las variantes de RollSecondaryEffect ni mensaje específico de habilidad. Sintaxis JS comprobada; pruebas Go añadidas, ejecución y comparación ROM pendientes.

@@ -1,3 +1,7 @@
+## 2026-12-16 — Habilidades de efectos secundarios
+
+- Integrar Polvo Escudo y Dicha en las tiradas secundarias de movimientos dañinos ya soportadas (estados, velocidad, etapas, multiplicadores, carga y doble aguijón). Fuente pret/pmd-red@69fd3c11 dungeon_move_util.c y tabla original de especies. Identidad PMD derivada para los tres roles; se conserva el consumo de RNG actual y los ataques de estado directos. No implementa supresión de habilidades, todas las variantes de RollSecondaryEffect ni mensaje específico de habilidad. Sintaxis JS comprobada; pruebas Go añadidas, ejecución y comparación ROM pendientes.
+
 ## 2026-12-16 — Corrección de instalación de Wigglytuff
 
 - Cargar BPA de los mapas de destino por slot original (T01P011 para Pokémon Square); validar dimensiones y detectar archivos faltantes sin sustituir arte.

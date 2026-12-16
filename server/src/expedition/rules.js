@@ -1904,6 +1904,7 @@ var rules = (() => {
   function executeRedMove(input) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const { actor, targets, roll } = input;
+    const secondary = (target, chance, n) => nativeSecondaryEffect(actor.abilityPmdId ?? 0, target.abilityPmdId ?? 0, chance, n);
     if (new Set(targets.map((t) => t.id)).size !== targets.length)
       return { accepted: false, reason: "invalid" };
     const plan = planRedMove({ ...input, enemies: targets });
@@ -2115,7 +2116,7 @@ var rules = (() => {
           const n = roll("secondary", rollId, 100);
           if (!Number.isInteger(n) || n < 0 || n >= 100)
             throw Error("invalid-red-secondary-roll");
-          if (n < 20)
+          if (secondary(t,20,n))
             applyExtra(t, "poison");
         };
         if (!magnitude && !hit(target2, 2, rollId)) {
@@ -2141,7 +2142,7 @@ var rules = (() => {
           const n = chance === 100 ? 0 : roll("secondary", rollId, 100);
           if (!Number.isInteger(n) || n < 0 || n >= 100)
             throw Error("invalid-red-secondary-roll");
-          if (n < chance) {
+          if (secondary(damaged,chance,n)) {
             const change = applySpeed(damaged, "target", id, "down");
             if (change.changed)
               next.set(id, { ...damaged, redSpeed: change.speed });
@@ -2151,21 +2152,21 @@ var rules = (() => {
           const n = roll("secondary", rollId, 100);
           if (!Number.isInteger(n) || n < 0 || n >= 100)
             throw Error("invalid-red-secondary-roll");
-          if (n < multiplier.chance)
+          if (secondary(damaged,multiplier.chance,n))
             applyMultiplier(damaged);
         }
         if ((stages == null ? void 0 : stages.mode) === "secondary" && damage > 0 && damaged.hp > 0) {
           const n = roll("secondary", rollId, 100);
           if (!Number.isInteger(n) || n < 0 || n >= 100)
             throw Error("invalid-red-secondary-roll");
-          if (n < stages.chance)
+          if (secondary(damaged,stages.chance,n))
             applyStages(damaged);
         }
         if ((charge == null ? void 0 : charge.secondary) && damage > 0 && damaged.hp > 0) {
           const n = roll("secondary", rollId, 100);
           if (!Number.isInteger(n) || n < 0 || n >= 100)
             throw Error("invalid-red-secondary-roll");
-          if (n < charge.secondary.chance) {
+          if (secondary(damaged,charge.secondary.chance,n)) {
             if (charge.secondary.status === "paralysis")
               applyParalysis(damaged);
             else
@@ -2179,7 +2180,7 @@ var rules = (() => {
           const n = roll("secondary", rollId, 100);
           if (!Number.isInteger(n) || n < 0 || n >= 100)
             throw Error("invalid-red-secondary-roll");
-          if (n < chance)
+          if (secondary(damaged,chance,n))
             applyExtra(damaged, plan.effect === "damage-flinch" ? "flinch" : "constriction");
         }
         if (plan.effect === "damage-paralysis" && damage > 0 && damaged.hp > 0) {
@@ -2187,9 +2188,9 @@ var rules = (() => {
           if (move.symbol === "MOVE_THUNDER") {
             if (!Number.isInteger(n) || n < 0 || n >= 100)
               throw Error("invalid-red-secondary-roll");
-            if (n < 20)
+            if (secondary(damaged,20,n))
               applyParalysis(damaged);
-          } else if (redSecondaryParalysis(n))
+          } else if ((redSecondaryParalysis(n), secondary(damaged,10,n)))
             applyParalysis(damaged);
         }
         if ((plan.effect === "damage-burn" || plan.effect === "damage-poison" || plan.effect === "damage-bad-poison" || plan.effect === "damage-freeze" || plan.effect === "damage-confusion") && damage > 0 && damaged.hp > 0) {
@@ -2197,7 +2198,7 @@ var rules = (() => {
           const n = roll("secondary", rollId, 100);
           if (!Number.isInteger(n) || n < 0 || n >= 100)
             throw Error("invalid-red-secondary-roll");
-          if (n < chance)
+          if (secondary(damaged,chance,n))
             applyExtra(damaged, plan.effect === "damage-burn" ? "burn" : plan.effect === "damage-freeze" ? "freeze" : plan.effect === "damage-confusion" ? "confusion" : plan.effect === "damage-bad-poison" ? "bad-poison" : "poison");
         }
       }
@@ -2488,7 +2489,7 @@ var rules = (() => {
     if (enemy.boss || enemy.redPmdId === void 0 || enemy.redLevel === void 0 || !((_a = enemy.redMoves) == null ? void 0 : _a.length))
       return void 0;
     const stats = redProgressAt(red.byPmd(enemy.redPmdId), enemy.redLevel);
-    const actor = { ...stats, ...enemy, level: enemy.redLevel, teamMember: false, types: context.types.byPmd(enemy.redPmdId) };
+    const actor = { ...stats, ...enemy, level: enemy.redLevel, teamMember: false, types: context.types.byPmd(enemy.redPmdId), abilityPmdId: enemy.redPmdId };
     const allies = enemies.filter((e) => e.id !== enemy.id && e.hp > 0);
     const possibleAllies = allies.filter((e) => {
       var _a2, _b2;
@@ -2717,7 +2718,7 @@ var rules = (() => {
       actorId: hero.individualId,
       hasSpeed: !!context.speedClockEnabled,
       speedAllies: run.storyCompanionPosition && run.storyCompanionVitals ? [{ ...run.storyCompanionPosition, ...run.redCompanionConditions, id: "story-companion", hp: run.storyCompanionVitals.hp }] : [],
-      actor: { ...hero, ...run.redHeroOffense, ...run.redHeroConditions, level: hero.dungeonLevel, teamMember: true, specialAttack: hero.specialAttack, specialDefense: hero.specialDefense, types: context.types.byPmd(profile2.pmdId) },
+      actor: { ...hero, ...run.redHeroOffense, ...run.redHeroConditions, level: hero.dungeonLevel, teamMember: true, specialAttack: hero.specialAttack, specialDefense: hero.specialDefense, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId },
       targets: [...enemies.map((e) => targetFrom(e, red, context)), ...roomPartner ? [roomPartner] : []],
       ...roomMove ? { roomCombat: { actorId: hero.individualId, protectedIds: roomProtectedIds, ...environment ? { originalTilesetId: environment.tilesetId } : {} } } : {},
       ...run.storyCompanionPosition && run.storyCompanionVitals ? { companion: { ...run.storyCompanionPosition, hp: run.storyCompanionVitals.hp, ...run.redCompanionOffense } } : {},
@@ -2819,7 +2820,7 @@ var rules = (() => {
       throw Error("red-companion-learning-species-mismatch");
     validateRedLearning(context.moves, learning, !!pilot.weightDigest && !!context.weights, !!context.speedClockEnabled);
     const profile2 = red.byDex(partner.speciesId), stats = redProgressAt(profile2, partner.dungeonLevel);
-    const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId) };
+    const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId };
     const targets = enemies.map((e) => targetFrom(e, red, context));
     const input = { actorId: "story-companion", catalog: context.moves, slots: learning.slots, floor: run.floor, actor, targets, wallAttacker: !!context.wallActorsEnabled && redWallCombatAllowed(run.floor, (_a = context.terrainMovement) == null ? void 0 : _a.byPmd(profile2.pmdId)), allies: [hero, ...allies], protectedIds, ...forcedDirection ? { forcedDirection } : {}, companion: { ...hero, ...run.redHeroOffense, id: hero.individualId }, hasSpeed: !!context.speedClockEnabled, speedAllies: [{ ...hero, ...run.redHeroConditions, id: hero.individualId }], waterSport };
     const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), ...(companionIQ ? { elementalPreference: iqEnabled(companionIQ,11), statusChecker: iqEnabled(companionIQ,8) } : {}), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });

@@ -76,6 +76,7 @@ func New() *Engine {
 	vm.Set("nativeStageMultiplier", mechanics.StageMultiplier)
 	vm.Set("nativeCanApplyStatus", mechanics.CanApplyStatus)
 	vm.Set("nativeAbilityBlocksStatus", mechanics.AbilityBlocksStatus)
+	vm.Set("nativeSecondaryEffect", mechanics.SecondaryEffect)
 	vm.Set("nativeStatusDuration", func(status string, roll int) int {
 		duration, ok := mechanics.StatusDuration(status, roll)
 		if !ok { panic(vm.NewTypeError("invalid-red-status-duration")) }
