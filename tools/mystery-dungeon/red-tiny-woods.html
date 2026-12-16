@@ -421,7 +421,7 @@ function applyResult(action,result){
  const plan=combatPlan(action,result.events,before,allActors(),now);
  poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
  nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
- const narrative=action.type==="iq-skill"?tr("Habilidad IQ actualizada.","IQ skill updated.","Habilidade IQ atualizada."):action.type==="eat-gummi"?tr("Gomita consumida. ","Gummi eaten. ","Goma consumida. ")+formatDungeonEvents(result.events,locale,supplyName):action.type==="companion-tactic"?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const narrative=action.type==="iq-skill"?tr("Habilidad IQ actualizada.","IQ skill updated.","Habilidade IQ atualizada."):action.type==="eat-gummi"?tr("Gomita consumida. ","Gummi eaten. ","Goma consumida. ")+formatDungeonEvents(result.events,locale,supplyName):(action.type==="companion-tactic"||action.type==="reserve-tactic")?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
  const gained=view.hero.dungeonExperience-prev.dungeonExperience;
  if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
  if(view.hero.dungeonLevel>prev.dungeonLevel){
@@ -567,14 +567,16 @@ function update(){
   }
  }
  const tactics=campaign?view.companionTactics:undefined;
- tacticButton.hidden=!tactics;tacticButton.disabled=!tactics||!active||!!view.encounter;
+ const allTactics=tactics?[{...tactics,role:"companion"},...(view.reserveTactics??[])]:[];
+ tacticButton.hidden=!allTactics.length;tacticButton.disabled=!allTactics.length||!active||!!view.encounter;
  const tacticHost=el("command-tactics");tacticHost.replaceChildren();
- if(tactics){
-  const info=document.createElement("div");info.className="menu-empty";info.textContent=tr("Compañero · táctica activa","Partner · active tactic","Parceiro · tática ativa");tacticHost.append(info);
-  for(const option of tactics.available){
-   const selected=option.id===tactics.selected;
-   const b=button((selected?"★ ":"○ ")+tacticNames[option.id],()=>menuAct({type:"companion-tactic",tacticId:option.id}),tacticHost);
-   b.dataset.commandKey="tactic:"+option.id;b.disabled=selected||!active||!!view.encounter;b.setAttribute("aria-pressed",String(selected));
+ for(const member of allTactics){
+  const who=member.role==="companion"?(selection.partnerName||tr("Compañero","Partner","Parceiro")):(view.reserveActors?.find(a=>a.id===member.role)?.name??member.role);
+  const info=document.createElement("div");info.className="menu-empty";info.textContent=who+" · "+tr("Táctica activa","Active tactic","Tática ativa");tacticHost.append(info);
+  for(const option of member.available){
+   const selected=option.id===member.selected;
+   const b=button((selected?"★ ":"○ ")+tacticNames[option.id],()=>menuAct(member.role==="companion"?{type:"companion-tactic",tacticId:option.id}:{type:"reserve-tactic",role:member.role,tacticId:option.id}),tacticHost);
+   b.dataset.commandKey="tactic:"+member.role+":"+option.id;b.disabled=selected||!active||!!view.encounter;b.setAttribute("aria-pressed",String(selected));
   }
  }
  const teamIQ=campaign?view.teamIQ:undefined;
