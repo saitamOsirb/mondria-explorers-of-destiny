@@ -9,6 +9,7 @@ import (
 
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combatdata"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/friendarea"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/iq"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 )
 
@@ -22,6 +23,7 @@ type Member struct {
 	Progress progression.Progress `json:"progress"`
 	Moves []combatdata.Slot `json:"moves"`
 	IQ int `json:"iq"`
+	IQFlags *uint32 `json:"iqFlags,omitempty"` // optional for existing residents
 	Role string `json:"role"`
 }
 
@@ -63,6 +65,7 @@ func validateMember(c *progression.Catalog,m Member)(progression.Species,error){
 		(m.Role!="hero"&&m.Role!="companion"&&m.Role!="recruit"){
 		return progression.Species{},fmt.Errorf("invalid-recruit-member")
 	}
+	if m.IQFlags!=nil { if err:=(iq.State{Points:m.IQ,Flags:*m.IQFlags}).Validate();err!=nil{return progression.Species{},err} }
 	p,err:=c.Metadata(m.PMDID,false);if err!=nil{return p,err}
 	if _,ok:=friendarea.Lookup(p.FriendArea);!ok{return p,fmt.Errorf("unknown-recruit-friend-area")}
 	v:=m.Progress
@@ -97,7 +100,7 @@ func (r Roster) Validate(c *progression.Catalog) error {
 	return nil
 }
 
-func cloneMember(m Member) Member {m.Moves=append([]combatdata.Slot{},m.Moves...);return m}
+func cloneMember(m Member) Member {m.Moves=append([]combatdata.Slot{},m.Moves...);if m.IQFlags!=nil{flags:=*m.IQFlags;m.IQFlags=&flags};return m}
 
 func cloneRoster(r Roster) Roster {
 	next:=Roster{Owned:append(friendarea.Ownership{},r.Owned...),Residents:[]Resident{}}
