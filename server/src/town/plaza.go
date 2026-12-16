@@ -158,7 +158,16 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 	}
 	action := protocol.Str(cmd, "action")
 	ack := object{"kind": "town-ack"}
-	if action=="friend-area-shop"||action=="friend-area-buy"{
+	if action=="leader-link-shop"||action=="leader-link-edit"{
+        mask,revision:=-1,-1
+        if action=="leader-link-edit"{
+            m,mok:=cmd["mask"].(float64);r,rok:=cmd["expectedRevision"].(float64)
+            if len(cmd)!=5||!mok||!rok||m<0||m>14||m!=float64(int(m))||int(m)&1!=0||r<0||r>=1999999998||r!=float64(int(r)){return protocol.Failure("INVALID_COMMAND"),nil}
+            mask,revision=int(m),int(r)
+        }else if len(cmd)!=3{return protocol.Failure("INVALID_COMMAND"),nil}
+        return p.leaderLinkShop(ctx,person,mask,revision)
+    }
+    if action=="friend-area-shop"||action=="friend-area-buy"{
 		areaID:=0
 		if action=="friend-area-buy"{
 			n,ok:=cmd["areaId"].(float64)
