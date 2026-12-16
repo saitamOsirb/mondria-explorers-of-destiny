@@ -1,3 +1,7 @@
+## 2026-12-16 — Aprendizaje y movimientos de reclutas
+
+- Aprendizaje por nivel/IQ, colas de reemplazo o rechazo y de técnicas pendientes de soporte, PP y selección de IA individual, persistencia de salida y menú por integrante. Conservar guardados y técnicas existentes. Pruebas Go de aprendizaje, revisión, reconexión y consolidación añadidas; pendientes de ejecución.
+
 ## 2026-12-16 — Tácticas individuales de reclutas
 
 - Integrar selección por identidad y nivel, políticas de ataque/movimiento, Dedicated Traveler, menús y persistencia de tácticas para residentes vivos durante revisitas. Mantener Together en guardados antiguos. Regresiones Go añadidas; validación local pendiente.
