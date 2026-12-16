@@ -1,6 +1,7 @@
 // Original PMD song IDs. Night is deliberately quiet; the dawn resumes the base cue.
 export const ACCOUNT_STORY_AUDIO={rescue:103,base:1,confirm:302,back:303,text:305,reward:52} as const;
 export function accountStoryMusic(step:number):number|null{
+ if(step===29)return 10; // GS9 g30/g31 MUS_THERES_TROUBLE
  if(step===23)return 120; // GS182 MUS_MT_STEEL
  if(step===24)return 4; // GS162 g2 MUS_DREAM
  if(step===25)return null; // GS12 g20 initial silence
