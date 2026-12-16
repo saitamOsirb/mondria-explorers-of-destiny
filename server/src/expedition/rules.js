@@ -3164,7 +3164,7 @@ var rules = (() => {
     });
     return { groundItems, traps };
   }
-  var BAG_CAPACITY = 8;
+  var BAG_CAPACITY = nativeRedInventorySize();
   var dungeonBagCount = (bag) => bag.reduce((total, entry) => total + entry.quantity, 0);
   function isDungeonSupply(value) {
     return ["ration", "healing-herb", "pp-tonic", "oran-berry", "pecha-berry", "rawst-berry", "reviver-seed", "plain-seed"].includes(value);
@@ -3177,10 +3177,12 @@ var rules = (() => {
     let nextGroundItems = groundItems;
     const item = groundItems.find((entry) => samePosition(point, entry));
     if (item && dungeonBagCount(nextBag) < BAG_CAPACITY) {
-      const entry = nextBag.findIndex((stack) => stack.kind === item.kind);
-      nextBag = entry >= 0 ? nextBag.map((stack, index) => index === entry ? { ...stack, quantity: stack.quantity + 1 } : stack) : [...nextBag, { kind: item.kind, quantity: 1 }];
-      nextGroundItems = groundItems.filter((entry2) => entry2.id !== item.id);
-      events.push({ type: "item-picked", entityId: item.id, kind: item.kind });
+      const transfer=JSON.parse(nativeRedGroundExchange(JSON.stringify(nextBag),item.kind,"pickup-item","",BAG_CAPACITY));
+      if(transfer.accepted){
+        nextBag=transfer.bag;
+        nextGroundItems=groundItems.filter(entry=>entry.id!==item.id);
+        events.push({type:"item-picked",entityId:item.id,kind:item.kind});
+      }
     }
     const trap = traps.find((entry) => samePosition(point, entry));
     if (trap) {
@@ -3762,7 +3764,7 @@ var rules = (() => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L;
     if (action.expectedRevision !== run.revision)
       return fail(run, "stale");
-    if (!["walk", "attack", "move", "wait", "stairs", "use-item", "eat-gummi", "reserve-held-seed", "scene-next"].includes(action.type))
+    if (!["walk", "attack", "move", "wait", "stairs", "use-item", "eat-gummi", "reserve-held-seed", "pickup-item", "drop-item", "swap-item", "scene-next"].includes(action.type))
       return fail(run, "invalid");
     if (run.status !== "active")
       return fail(run, "finished");
@@ -3834,7 +3836,7 @@ var rules = (() => {
     let bag = [...run.bag];
     let groundItems = [...run.groundItems];
     let traps = ["tiny-woods", "thunderwave-cave", "mt-steel"].includes(run.dungeonId) ? [] : [...run.traps];
-    if (heroActs && heroCharge && (action.type === "stairs" || action.type === "use-item" || action.type === "eat-gummi" || action.type === "reserve-held-seed"))
+    if (heroActs && heroCharge && (action.type === "stairs" || action.type === "use-item" || action.type === "eat-gummi" || action.type === "reserve-held-seed" || ["pickup-item","drop-item","swap-item"].includes(action.type)))
       return fail(run, "blocked");
     if (action.type === "stairs") {
       const speakingToCaterpie = options.rescueTeamRules === true && canSpeakToCaterpie(run);
@@ -4012,6 +4014,21 @@ var rules = (() => {
       groundItems = [...entered.groundItems];
       traps = [...entered.traps];
       events.push(...entered.events);
+    } else if (["pickup-item","drop-item","swap-item"].includes(action.type)) {
+      if(!heroActs||!rescueRules)return fail(run,"blocked");
+      const existing=groundItems.find(item=>samePoint(item,hero));
+      if(action.type!=="pickup-item"&&(floorCell(run.floor,hero)!=="."||samePoint(hero,run.floor.stairs)||traps.some(t=>samePoint(t,hero))))return fail(run,"blocked");
+      if(action.type==="drop-item"&&(groundItems.length>=128||dungeonRescueTarget(run)&&samePoint(dungeonRescueTarget(run),hero)))return fail(run,"blocked");
+      const result=JSON.parse(nativeRedGroundExchange(JSON.stringify(bag),existing?.kind??"",action.type,action.kind??"",BAG_CAPACITY));
+      if(!result.accepted)return fail(run,"blocked");
+      bag=result.bag;
+      if(existing){
+        groundItems=groundItems.filter(item=>item.id!==existing.id);
+        events.push({type:"item-picked",entityId:existing.id,kind:existing.kind});
+      }
+      if(result.ground){
+        groundItems.push({id:"placed-"+run.floorNumber+"-"+run.revision,x:hero.x,y:hero.y,kind:result.ground});
+      }
     } else if (action.type === "reserve-held-seed") {
       if(!movePilot||!heroActs||!starterSeeds)return fail(run,"blocked");
       const reserve=reserveActors.find(a=>a.member.id===action.role&&a.member.progress.hp>0);
@@ -4538,6 +4555,7 @@ var rules = (() => {
       turn: run.turn,
       revision: run.revision,
       belly: run.belly,
+      bagCapacity:BAG_CAPACITY,
       hero: { ...run.hero, moves: run.hero.moves.map((move) => ({ ...move })) },
       ...run.companionProgress ? { teamProgress: [{ role: "companion", ...run.companionProgress, ...run.storyCompanionVitals ? { hp: run.storyCompanionVitals.hp, maxHp: run.storyCompanionVitals.maxHp } : {} }] } : {},
       ...run.storyCompanionPosition !== void 0 ? { companionPosition: run.storyCompanionPosition && actorVisible(run.storyCompanionPosition) ? { ...run.storyCompanionPosition } : null } : {},
