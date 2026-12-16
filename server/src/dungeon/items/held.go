@@ -39,7 +39,7 @@ func remove(bag []Stack,kind string)([]Stack,bool){
 // returns it to the bag (take). The caller supplies the existing pilot capacity.
 func Exchange(bag []Stack,held,kind string,capacity int) HeldResult {
  rejected:=HeldResult{copyBag(bag),held,false}
- if !ValidHeldSeed(held)||!ValidHeldSeed(kind)||kind==held||capacity<1{return rejected}
+ if _,ok:=Count(bag,capacity);!ok||!ValidHeldSeed(held)||!ValidHeldSeed(kind)||kind==held{return rejected}
  next:=copyBag(bag)
  if kind!=""{
   var ok bool
@@ -57,7 +57,7 @@ func Exchange(bag []Stack,held,kind string,capacity int) HeldResult {
 // replace it in place, never move the consumed seed into the bag.
 func Revive(bag []Stack,held string,itemMaster bool) HeldResult {
  rejected:=HeldResult{copyBag(bag),held,false}
- if !itemMaster||!ValidHeldSeed(held){return rejected}
+ if _,ok:=Count(bag,InventorySize);!ok||!itemMaster||!ValidHeldSeed(held){return rejected}
  if held==ReviverSeed{return HeldResult{copyBag(bag),PlainSeed,true}}
  next,ok:=remove(copyBag(bag),ReviverSeed)
  if !ok{return rejected}
