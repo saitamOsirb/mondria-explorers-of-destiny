@@ -19,6 +19,7 @@ import (
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/recruitment"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/tactics"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/iq"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/items"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 )
 
@@ -273,7 +274,14 @@ func New() *Engine {
 		if err:=state.Validate();err!=nil{panic(vm.NewGoError(err))}
 		return state
 	}
-	vm.Set("nativeRedIQDefault",func()string{return encodeJSON(iq.Default())})
+	readSeedBag:=func(raw string)[]items.Stack{
+        var bag []items.Stack
+        if err:=json.Unmarshal([]byte(raw),&bag);err!=nil{panic(vm.NewGoError(err))}
+        return bag
+    }
+    vm.Set("nativeRedHeldSeedExchange",func(raw,held,kind string,capacity int)string{return encodeJSON(items.Exchange(readSeedBag(raw),held,kind,capacity))})
+    vm.Set("nativeRedHeldSeedRevive",func(raw,held string,itemMaster bool)string{return encodeJSON(items.Revive(readSeedBag(raw),held,itemMaster))})
+    vm.Set("nativeRedIQDefault",func()string{return encodeJSON(iq.Default())})
 	vm.Set("nativeRedIQChoices",func(raw string)string{
 		rows,err:=readIQ(raw).Choices();if err!=nil{panic(vm.NewGoError(err))}
 		return encodeJSON(rows)
