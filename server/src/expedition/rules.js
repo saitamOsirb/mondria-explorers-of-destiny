@@ -762,7 +762,7 @@ var rules = (() => {
     const d=dungeonEncounterDefinition(run);
     return !!d&&isNarrativeGuardian(run,enemy)&&run.encounter?.id===d.id&&run.encounter.step>=3;
   }
-  function tacticCompanionStep(run,from,hero,obstacles,stepAllowed,mode) {
+  function tacticCompanionStep(run,from,hero,obstacles,stepAllowed,mode,actorId="story-companion") {
     if(mode==="stay")return from;
     if(mode==="follow")return followStoryLeader(run.floor,from,hero,obstacles,stepAllowed);
     const floor=run.floor, dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
@@ -791,7 +791,7 @@ var rules = (() => {
       if(!legal.length)return from;
       const best=Math.max(...legal.map(p=>dist(p,hero)));
       const choices=legal.filter(p=>dist(p,hero)===best);
-      return choices[redPilotRoll(run,"tactic-wander","story-companion",choices.length)];
+      return choices[redPilotRoll(run,"tactic-wander",actorId,choices.length)];
     }
     return followStoryLeader(floor,from,hero,obstacles,stepAllowed);
   }
@@ -3465,10 +3465,13 @@ var rules = (() => {
     const {hp,...conditions}=paralysis.enemy; actor={...actor,member,conditions};
     const allies=[hero,...companion?[companion]:[],...otherReserves], obstacles=[...allies,...enemies.filter(e=>e.hp>0)];
     const targets=enemies.map(e=>targetFrom(e,red,context));
-    if(!boundary.asleep&&!boundary.frozen&&!boundary.confused&&!boundary.flinched&&!paralysis.blocksAttack){
+    const iq=reserveIQ(member),policy=JSON.parse(nativeRedTacticPolicy(member.tactic??0,member.progress.level,member.progress.hp,member.progress.maxHp));
+    const canMove=!boundary.asleep&&!boundary.frozen&&!boundary.confused&&!boundary.immobilized&&!boundary.constricted&&!paralysis.blocksMovement;
+    const step=()=>tacticCompanionStep({...run,enemies},actor,hero,obstacles.filter(p=>p!==hero),canWalk,policy.movement,id);
+    if(canMove&&iqEnabled(iq,21)){const p=step();if(!samePoint(p,actor))return {...actor,x:p.x,y:p.y};}
+    if(policy.attack&&!boundary.asleep&&!boundary.frozen&&!boundary.confused&&!boundary.flinched&&!paralysis.blocksAttack){
       const input={actorId:id,catalog:context.moves,slots:member.moves,floor:run.floor,actor:reserveCombatActor(actor,context),targets,allies,protectedIds:enemies.filter(e=>e.boss).map(e=>e.id),hasSpeed:false,waterSport:!!run.redWaterSportTurns};
-      const iq=reserveIQ(member);
-       const choice=chooseRedCompanionMove({...input,elementalPreference:iqEnabled(iq,11),statusChecker:iqEnabled(iq,8),roll:upper=>redPilotRoll(run,"reserve-ai",id,upper)});
+      const choice=chooseRedCompanionMove({...input,elementalPreference:iqEnabled(iq,11),statusChecker:iqEnabled(iq,8),roll:upper=>redPilotRoll(run,"reserve-ai",id,upper)});
       if(choice){
         const execution=executeRedMove({...input,slot:choice.slot,dx:choice.dx,dy:choice.dy,roll:(kind,target,upper)=>redPilotRoll(run,kind,JSON.stringify([id,target]),upper)});
         if(!execution.accepted)throw Error("reserve-move-rejected");
@@ -3486,9 +3489,9 @@ var rules = (() => {
         events.push({type:"reserve-hit",actorId:id,entityId:target.id,amount:damage});return actor;
       }
     }
-    if(!boundary.asleep&&!boundary.frozen&&!boundary.confused&&!boundary.immobilized&&!boundary.constricted&&!paralysis.blocksMovement){
-      const step=followStoryLeader(run.floor,actor,hero,obstacles.filter(p=>p!==hero));
-      actor={...actor,x:step.x,y:step.y};
+    if(canMove){
+      const p=step();
+      actor={...actor,x:p.x,y:p.y};
     }
     return actor;
   }
@@ -4637,6 +4640,13 @@ var rules = (() => {
       return fail(run,"invalid");
     return {accepted:true,run:{...run,redCompanionTactic:action.tacticId,revision:run.revision+1},events:[]};
   }
+  function setReserveTactic(run,action){
+    if(action.expectedRevision!==run.revision)return fail(run,"stale");
+    if(run.status!=="active"||pendingDungeonEncounter(run)||!run.redMovePilot)return fail(run,"blocked");
+    const reserve=(run.reserveActors??[]).find(a=>a.member.id===action.role&&a.member.progress.hp>0);
+    if(!reserve||!Number.isInteger(action.tacticId)||!nativeRedTacticAllowed(action.tacticId,reserve.member.progress.level)||(reserve.member.tactic??0)===action.tacticId)return fail(run,"invalid");
+    return {accepted:true,run:{...run,revision:run.revision+1,reserveActors:run.reserveActors.map(a=>a===reserve?{...a,member:{...a.member,tactic:action.tacticId}}:a)},events:[]};
+  }
   function setCampaignIQ(run,action) {
     if(action.expectedRevision!==run.revision)return fail(run,"stale");
     if(run.status!=="active"||pendingDungeonEncounter(run)||!run.redProgression||!run.companionProgress)return fail(run,"blocked");
@@ -4656,7 +4666,7 @@ var rules = (() => {
       return {role,points:state.points,skills:choices};
     });
     return [...base,...(run.reserveActors??[]).filter(a=>a.member.progress.hp>0).map(a=>{
-      const state=reserveIQ(a.member),choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:[5,11,17,18,23].includes(c.id)}));
+      const state=reserveIQ(a.member),choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:[5,11,17,18,21,23].includes(c.id)}));
       return {role:a.member.id,points:state.points,skills:choices};
     })];
   }
@@ -4666,7 +4676,8 @@ var rules = (() => {
     const tactics=run.redProgression&&run.companionProgress&&run.storyCompanionVitals?
       {selected:campaignTactic(run),available:JSON.parse(nativeRedTactics(run.companionProgress.dungeonLevel))}:void 0;
     const iq=campaignIQView(run);
-    return {...view,...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...iq?{teamIQ:iq}:{}};
+    const reserveTactics=(run.reserveActors??[]).filter(a=>a.member.progress.hp>0).map(a=>({role:a.member.id,selected:a.member.tactic??0,available:JSON.parse(nativeRedTactics(a.member.progress.level))}));
+    return {...view,...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...reserveTactics.length?{reserveTactics}:{},...iq?{teamIQ:iq}:{}};
   }
   function ordinaryDefeatOffer(run,enemy,hero,actors,red){
     if(!red||enemy.boss||!run.ordinaryAdmission.species.includes(enemy.redPmdId)||enemy.redLevel===undefined||!Array.isArray(enemy.redMoves))return null;
@@ -4719,7 +4730,7 @@ var rules = (() => {
       const next = { ...run, status: "abandoned", revision: run.revision + 1 };
       return { run: next, event: { version: 1, kind: "abandon", requestId, status: "abandoned", revision: next.revision } };
     }
-    const result = command.turn.type==="recruit-choice" ? decideOrdinaryRecruit(run,command.turn) : run.recruitOffer ? fail(run,"blocked") : command.turn.type==="iq-skill" ? setCampaignIQ(run,command.turn) : command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
+    const result = command.turn.type==="recruit-choice" ? decideOrdinaryRecruit(run,command.turn) : run.recruitOffer ? fail(run,"blocked") : command.turn.type==="iq-skill" ? setCampaignIQ(run,command.turn) : command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="reserve-tactic" ? setReserveTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
     return { run: result.run, event: {
       version: 1,
       kind: "turn",
