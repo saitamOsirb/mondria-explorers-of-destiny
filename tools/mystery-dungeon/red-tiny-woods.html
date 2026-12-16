@@ -536,7 +536,9 @@ function update(){
   const name=document.createElement("span");name.textContent=supplyName(item.kind);const count=document.createElement("span");count.className="value";count.textContent="×"+item.quantity;b.append(name,count);
  }
  if(campaign&&view.originalMovesEnabled){
-   for(const a of view.reserveActors??[]){
+   const starterHeld=view.starterHeldSeeds;
+   const holders=[...(starterHeld?[{id:"hero",name:selection.heroName||tr("Protagonista","Hero","Protagonista"),hp:view.hero.hp,heldSeed:starterHeld.hero},{id:"companion",name:selection.partnerName||tr("Compañero","Partner","Parceiro"),hp:view.teamProgress?.find(m=>m.role==="companion")?.hp??0,heldSeed:starterHeld.companion}]:[]),...(view.reserveActors??[])];
+   for(const a of holders){
     if(a.hp<=0)continue;
     const title=document.createElement("div");title.className="menu-empty";title.textContent=a.name+" · "+tr("Objeto equipado","Held item","Item equipado")+": "+(a.heldSeed?supplyName(a.heldSeed):tr("Ninguno","None","Nenhum"));itemHost.append(title);
     for(const item of view.bag.filter(i=>i.quantity>0&&["reviver-seed","plain-seed"].includes(i.kind)&&i.kind!==a.heldSeed)){
