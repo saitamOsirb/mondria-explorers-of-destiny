@@ -53,6 +53,9 @@
     "gba:magnemite:install-local": "node tools/mystery-dungeon/install-magnemite-local.mjs",
     "gba:wigglytuff:install-local": "node tools/mystery-dungeon/install-wigglytuff-local.mjs",
     "test:gba:mt-steel": "node --test tools/mystery-dungeon/install-wigglytuff-local.test.mjs tools/mystery-dungeon/install-recruitment-expansion-local.test.mjs tools/mystery-dungeon/compile-mt-steel-runtime.test.mjs tools/mystery-dungeon/red-account-story-maps.test.mjs tools/mystery-dungeon/red-tiny-woods-presentation.test.mjs tools/mystery-dungeon/red-tiny-woods-combat.test.mjs",
-    "gba:mt-steel:install-local": "node tools/mystery-dungeon/compile-mt-steel-runtime.mjs --install"
+    "gba:mt-steel:install-local": "node tools/mystery-dungeon/compile-mt-steel-runtime.mjs --install",
+    "gba:sinister:actors": "node tools/mystery-dungeon/install-sinister-actors-local.mjs",
+    "gba:sinister:install-local": "node tools/mystery-dungeon/compile-sinister-prelude.mjs && npm run gba:sinister:actors",
+    "test:gba:sinister": "node --test tools/mystery-dungeon/compile-sinister-prelude.test.mjs"
   }
 }
