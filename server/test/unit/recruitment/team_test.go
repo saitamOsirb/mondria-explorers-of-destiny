@@ -135,6 +135,10 @@ func TestReleaseResident(t *testing.T){
  next,changed,err:=s.ReleaseResident(c,1,4,"story-magnemite")
  if err!=nil||!changed||len(next.Reserves)!=0||next.DepartureReserveID!=""||!next.Owned.Has(41)||len(next.Starters)!=2{t.Fatal(next,err)}
  if len(s.Reserves)!=1||s.DepartureReserveID!="story-magnemite"{t.Fatal("mutated original roster")}
+ held:=s.Reserves[0].Member;held.HeldSeed="reviver-seed"
+ equipped,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:held}});if err!=nil||equipped.Reserves[0].Member.HeldSeed!="reviver-seed"{t.Fatal("held seed lost",err)}
+ if _,_,err=equipped.ReleaseResident(c,1,4,"story-magnemite");err==nil{t.Fatal("dismissal lost held seed")}
+ held.HeldSeed="invalid";if _,err=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:held}});err==nil{t.Fatal("invalid held item persisted")}
  if _,changed,err=next.ReleaseResident(c,1,4,"story-magnemite");err!=nil||changed{t.Fatal("duplicate release",err)}
  if _,changed,err=next.ReleaseResident(c,1,4,"foreign-id");err!=nil||changed{t.Fatal("foreign resident",err)}
  if err=next.Validate(c,1,4);err!=nil{t.Fatal(err)}
