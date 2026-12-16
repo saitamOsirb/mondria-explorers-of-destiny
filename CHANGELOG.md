@@ -1,3 +1,7 @@
+## 2026-12-16 — Equipamiento de los protagonistas
+
+- Extender la entrega, recuperación, intercambio y reanimación por semilla equipada a líder y compañero. Conservar el objeto de cada uno al cambiar de piso, misión y revisita exitosa, sin migración SQL. Menú de bolsa para todo el equipo, revisión autoritativa y pruebas de reconexión y consolidación. Validación local pendiente.
+
 ## 2026-12-16 — Semillas equipadas e Item Master
 
 - Equipar, intercambiar y recuperar semillas de residentes; reanimación autoritativa con prioridad de semilla equipada, Item Master y conversión a Plain Seed. Persistencia de residentes y menú de bolsa, protección contra despedida con objeto. Pruebas Go añadidas, validación local pendiente.
