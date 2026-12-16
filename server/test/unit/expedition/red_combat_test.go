@@ -350,4 +350,36 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  if len(bag)!=1||bag[0].(map[string]any)["kind"]!="reviver-seed"||bag[0].(map[string]any)["quantity"]!=float64(1){t.Fatal("bag used before held seed",bag)}
  take:=map[string]any{"type":"reserve-held-seed","role":"story-magnemite","kind":"","expectedRevision":revisit["revision"]}
  if call("expedition","","turn",take)["accepted"]!=true||member()["heldSeed"]!=""{t.Fatal("take seed rejected")}
+ // The original team members now use the same native held-seed policy.
+ revisit["bag"]=[]map[string]any{{"kind":"reviver-seed","quantity":3}}
+ equip:=func(role,kind string)map[string]any{return map[string]any{"type":"reserve-held-seed","role":role,"kind":kind,"expectedRevision":revisit["revision"]}}
+ heroGive:=equip("hero","reviver-seed")
+ if call("expedition","","turn",heroGive)["accepted"]!=true||call("expedition","","turn",heroGive)["accepted"]!=false{t.Fatal("leader seed exchange or revision failed")}
+ if call("expedition","","turn",equip("companion","reviver-seed"))["accepted"]!=true{t.Fatal("partner seed exchange failed")}
+ engine=expedition.New();event=call("expedition","","state",nil)
+ held:=event["view"].(map[string]any)["starterHeldSeeds"].(map[string]any)
+ if held["hero"]!="reviver-seed"||held["companion"]!="reviver-seed"{t.Fatal("starter held seed reconnect",held)}
+ // Lethal residual damage revives both starters with their own seeds.
+ revisit["hero"].(map[string]any)["hp"]=float64(1)
+ revisit["storyCompanionVitals"].(map[string]any)["hp"]=float64(1)
+ revisit["redHeroConditions"]=map[string]any{"residualStatus":"burn","residualCountdown":1}
+ revisit["redCompanionConditions"]=map[string]any{"residualStatus":"burn","residualCountdown":1}
+ event=call("expedition","","turn",map[string]any{"type":"wait","expectedRevision":revisit["revision"]})
+ if event["accepted"]!=true||revisit["status"]!="active"{t.Fatal("starter revival failed",event)}
+ held=revisit["redHeldSeeds"].(map[string]any)
+ if held["hero"]!="plain-seed"||held["companion"]!="plain-seed"{t.Fatal("starter held seeds not consumed",held)}
+ bag=revisit["bag"].([]any)
+ if len(bag)!=1||bag[0].(map[string]any)["kind"]!="reviver-seed"||bag[0].(map[string]any)["quantity"]!=float64(1){t.Fatal("starter revival consumed shared seed",bag)}
+ if call("expedition","","turn",equip("hero",""))["accepted"]!=true{t.Fatal("leader held seed take failed")}
+ if call("expedition","","turn",equip("hero","reviver-seed"))["accepted"]!=true{t.Fatal("leader re-equip failed")}
+ // Set the fixture at its exit, then exercise actual successful settlement.
+ revisit["floorNumber"]=revisit["totalFloors"]
+ revisit["floor"].(map[string]any)["number"]=revisit["totalFloors"]
+ stairs:=revisit["floor"].(map[string]any)["stairs"].(map[string]any)
+ hero=revisit["hero"].(map[string]any);hero["x"],hero["y"]=stairs["x"],stairs["y"]
+ event=call("expedition","","turn",map[string]any{"type":"stairs","expectedRevision":revisit["revision"]})
+ if event["accepted"]!=true||main["redHeldSeeds"].(map[string]any)["hero"]!="reviver-seed"||main["redHeldSeeds"].(map[string]any)["companion"]!="plain-seed"{t.Fatal("starter held state not settled",event)}
+ event=call("revisit-expedition","thunderwave-cave","state",nil)
+ held=event["view"].(map[string]any)["starterHeldSeeds"].(map[string]any)
+ if held["hero"]!="reviver-seed"||held["companion"]!="plain-seed"{t.Fatal("starter held state not carried",held)}
 }
