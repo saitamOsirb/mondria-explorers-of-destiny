@@ -50,7 +50,59 @@ export function compileSteelPrelude(dream,inside,events){
  for(const [key,slots] of [["dream",Array(12).fill(0).join(",")],["briefing","-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0"],["defeat","-1"]])if(groups[key].pages.map(p=>p.speakerSlot).join(",")!==slots)throw Error("Unexpected prelude pages "+key);
  return groups;
 }
-export function compileMtSteel(entry,end,dream,inside,events){
+// GS9 g28 has actual choice branches. Keep each label as a separate
+// segment rather than concatenating mutually exclusive native dialogue.
+export function readSteelReturnSegment(code,variant){
+ const pages=[];let group=null,wait=0,cues=[],choices=[];
+ const push=(speakerSlot,text)=>{pages.push({speakerSlot,text:JSON.parse(text),mode:"dialogue",waitFrames:wait,cues});wait=0;cues=[];};
+ const flush=()=>{if(!group)return;const rows=group[variant]??group.default;if(!rows?.length)throw Error("Missing return branch");for(const row of rows)push(1,row);group=null;};
+ for(const line of code.split("\n")){
+  const alt=line.match(/\bVARIANT\(\/\* == \*\/\s*(\d+),\s*_\((".*")\)\)/),def=line.match(/\bVARIANT_DEFAULT\(_\((".*")\)\)/);
+  if(alt||def){if(!group)throw Error("Orphan return variant");(group[alt?alt[1]:"default"]??=[]).push(alt?alt[2]:def[1]);continue;}
+  flush();
+  if(/\b(?:MSG_VAR\(2, PARTNER_TALK_KIND, 1\)|ASK3_VAR\(.*PARTNER_TALK_KIND\))/.test(line)){group={};continue;}
+  const choice=line.match(/\bCHOICE\(\/\* label \*\/\s*(\d+),\s*_\((".*")\)\)/);
+  if(choice){choices.push({target:Number(choice[1]),text:JSON.parse(choice[2])});continue;}
+  const w=line.match(/\bWAIT\((\d+)\)/);if(w){wait+=Number(w[1]);continue;}
+  const cue=line.match(/\bFANFARE_PLAY2\((\d+)\)/);if(cue){cues.push({id:Number(cue[1]),at:wait});continue;}
+  const m=line.match(/\bMSG_NPC\((-?\d+),\s*_\((".*")\)\)/);
+  if(m){push(Number(m[1]),m[2]);continue;}
+  if(/\b(?:MSG_|ASK3_|CHOICE\()/.test(line))throw Error("Unsupported return opcode");
+ }
+ flush();
+ if(!pages.length||choices.length!==0&&choices.length!==2)throw Error("Invalid return segment");
+ return {pages,choices};
+}
+export function compileSteelReturn(outside,dream,inside,events){
+ const code=block(outside,"s_gs9_g28_s0_lives0_dlg0"),station=block(outside,"s_gs9_g28_s0_station_sref_script");
+ if(!station.includes("BGM_SWITCH(MUS_A_SUCCESSFUL_RESCUE)"))throw Error("Unexpected return music");
+ const reward="SPECIAL_TEXT(SPECIAL_TEXT_ITEM_REWARD, 6, 1)",split=code.indexOf(reward),tail=code.indexOf("SPECIAL_TEXT(SPECIAL_TEXT_UNK_2C, 73, 1)");
+ if(split<0||tail<=split||!code.slice(split,tail).includes("SPECIAL_TEXT(SPECIAL_TEXT_UNK_2C, 20, 1)"))throw Error("Unexpected reward order");
+ const before=code.slice(0,split),after=code.slice(tail).split("\n").slice(1).join("\n");
+ const parts=after.split(/^\s*LABEL\((\d+)\),[^\n]*$/m),segments={start:parts[0]};
+ for(let i=1;i<parts.length;i+=2)segments[parts[i]]=parts[i+1];
+ if(Object.keys(segments).sort().join(",")!=="27,28,29,30,32,33,start")throw Error("Unexpected return labels");
+ const variants={};
+ const targets={start:[27,28],28:[29,30],29:[27],30:[32,32],32:[33,33],33:[27],27:[]};
+ for(const v of [1,2,3]){
+  const graph={};
+  for(const [label,source] of Object.entries(segments)){
+   const segment=readSteelReturnSegment(source,v),expected=targets[label];
+   const jump=source.match(/JUMP_LABEL\((\d+)\)/);
+   const next=segment.choices.length?null:jump?Number(jump[1]):label==="33"?27:null;
+   if((segment.choices.length?segment.choices.map(c=>c.target):next===null?[]:[next]).join(",")!==expected.join(","))throw Error("Unexpected branch "+label);
+   graph[label]={...segment,next};
+  }
+  variants[v]={before:readSteelReturnSegment(before,v).pages,graph};
+ }
+ const event=block(events,"s_script_EVENT_M01E03A_L001");
+ if(!event.includes("EXECUTE_SUBSTATION(162, 3, 0)")||!event.includes("EXECUTE_SUBSTATION(MAP_TEAM_BASE_INSIDE, 22, 0)"))throw Error("Unexpected next morning event");
+ const nextDream=extractSteelPrelude(block(dream,"s_gs162_g3_s0_lives0_dlg0"));
+ const dawn=extractSteelPrelude(block(inside,"s_gs12_g22_s0_station_sref_script"));
+ if(nextDream.length!==10||dawn.length!==1)throw Error("Unexpected next morning pages");
+ return {map:9,group:28,rewards:{table:6,poke:500,items:[20,73]},variants,nextDream,dawn};
+}
+export function compileMtSteel(entry,end,dream,inside,events,outside){
  const variants={};
  for(const [key,source,group,map,music,count,slots] of [
   ["entry",entry,1,182,"MUS_MT_STEEL",5,"1,1,-1,2,1"],
@@ -68,16 +120,16 @@ export function compileMtSteel(entry,end,dream,inside,events){
   }
   variants[key]={map,group,music,pages};
  }
- return {version:1,scene:"mt-steel",sourceCommit:REF,timingVerified:false,variants,prelude:compileSteelPrelude(dream,inside,events)};
+ return {version:1,scene:"mt-steel",sourceCommit:REF,timingVerified:false,variants,prelude:compileSteelPrelude(dream,inside,events),returnStory:compileSteelReturn(outside,dream,inside,events)};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2),install=args.includes("--install"),positional=args.filter(x=>x!=="--install");
  const checkout=resolve(positional[0]??storyReferencePath());assertStoryReference(checkout);
  const root=resolve(checkout,"src/data/ground");
- const data=compileMtSteel(...await Promise.all(["ground_data_d03p01_station.h","ground_data_d03p02_station.h","ground_data_a01p01_station.h","ground_data_b01p02a_station.h","ground_event_data.h"].map(n=>readFile(resolve(root,n),"utf8"))));
+ const data=compileMtSteel(...await Promise.all(["ground_data_d03p01_station.h","ground_data_d03p02_station.h","ground_data_a01p01_station.h","ground_data_b01p02a_station.h","ground_event_data.h","ground_data_b01p01a_station.h"].map(n=>readFile(resolve(root,n),"utf8"))));
  // Keep generated dialogue in the local tooling area, not public assets.
  const out=resolve(positional[1]??fileURLToPath(new URL(install?"../../client/public/dungeon/story-local/mt-steel.json":"./local-rom-assets/mt-steel-story.json",import.meta.url)));
  await mkdir(dirname(out),{recursive:true});
  try{await writeFile(out+".tmp",JSON.stringify(data));await rename(out+".tmp",out);}finally{await rm(out+".tmp",{force:true});}
- console.log(JSON.stringify({scene:data.scene,groups:Object.keys(data.variants),prelude:Object.fromEntries(Object.entries(data.prelude).map(([key,g])=>[key,g.pages.length])),timingVerified:false,out}));
+ console.log(JSON.stringify({scene:data.scene,groups:Object.keys(data.variants),prelude:Object.fromEntries(Object.entries(data.prelude).map(([key,g])=>[key,g.pages.length])),returnStory:true,timingVerified:false,out}));
 }

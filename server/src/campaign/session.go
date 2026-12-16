@@ -28,7 +28,7 @@ type Session struct {
 	engine *expedition.Engine
 }
 
-const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'reunionReward',reunion_reward,'story',post_rescue_step,'cave',thunderwave_step,'teamMoney',team_money,'thunderwaveCashSettled',thunderwave_cash_settled)`
+const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'reunionReward',reunion_reward,'story',post_rescue_step,'cave',thunderwave_step,'teamMoney',team_money,'thunderwaveCashSettled',thunderwave_cash_settled,'steelStep',mt_steel_step,'steelReward',mt_steel_reward)`
 
 var namePattern = regexp.MustCompile(`^[\pL\pN][\pL\pN .'-]*$`)
 
@@ -142,6 +142,10 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
+	if kind == "mt-steel-story" {
+		if revisit["status"] == "active" { return protocol.Failure("STORY_LOCKED"), nil }
+		return steelStory(ctx, tx, save, main, cmd)
+	}
 	if kind == "rescue-story" || kind == "thunderwave-story" || kind == "name-team" {
 		return story(ctx, tx, save, main, cmd)
 	}
@@ -154,6 +158,7 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 		}
 	}
 	if kind == "claim-reunion-storage" {
+		if main["dungeonId"] == "mt-steel" && save["steelStep"] != float64(3) { return protocol.Failure("STORAGE_LOCKED"), nil }
 		if main["status"] != "cleared" || revisit["status"] == "active" || protocol.Str(save,"teamName") == "" || save["story"] != float64(11) || main["dungeonId"] == "thunderwave-cave" && save["cave"] != float64(5) {
 			return protocol.Failure("STORAGE_LOCKED"), nil
 		}

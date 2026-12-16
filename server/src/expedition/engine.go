@@ -342,7 +342,7 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 				allowed = true
 			}
 		}
-		if !allowed {
+		if !allowed || main["dungeonId"] == "mt-steel" && main["status"] == "cleared" && save["steelStep"] != float64(3) {
 			return invalid("REVISIT_LOCKED")
 		}
 		run, err = runtime.call("beginCampaignRevisit", save, main, cmd["stage"])

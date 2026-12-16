@@ -35,3 +35,10 @@ test("prelude preserves original message modes, waits and cue positions",()=>{
  assert.deepEqual(pages.map(p=>[p.speakerSlot,p.mode,p.waitFrames,p.cues]),[[0,"thought",25,[{id:468,at:15}]],[2,"dialogue",0,[]],[-1,"dark",0,[]]]);
  assert.throws(()=>extractSteelPrelude('MSG_VAR(2, PARTNER_TALK_KIND, 1)'));
 });
+
+test("return choice variants retain native case 3 and independent choice labels",async()=>{
+ const {readSteelReturnSegment}=await import("./compile-mt-steel-runtime.mjs");
+ const code='MSG_VAR(2, PARTNER_TALK_KIND, 1),\nVARIANT(/* == */ 1, _("a")),\nVARIANT(/* == */ 3, _("c")),\nVARIANT_DEFAULT(_("b")),\nCHOICE(/* label */ 27, _("yes")),\nCHOICE(/* label */ 28, _("no")),';
+ assert.equal(readSteelReturnSegment(code,3).pages[0].text,"c");
+ assert.deepEqual(readSteelReturnSegment(code,2).choices.map(c=>c.target),[27,28]);
+});

@@ -59,3 +59,7 @@ CREATE TABLE IF NOT EXISTS mondria_explorers_team_areas (
  state_json JSONB NOT NULL CHECK(jsonb_typeof(state_json)='object'),
  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Mt. Steel return, reward receipt and next dawn are separate from older story indices.
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS mt_steel_step INTEGER NOT NULL DEFAULT 0 CHECK(mt_steel_step BETWEEN 0 AND 3);
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS mt_steel_reward JSONB;

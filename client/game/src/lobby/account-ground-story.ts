@@ -50,6 +50,7 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   // GS162 g2 uses the same cyan map as GS162 g1. GS12 g20
   // places hero at (30,29) and Dugtrio at (30,35), half-tile.
   // Presentation takes are page projections, not native timing.
+  if(take>=400){return {map:"outside",cx:276,cy:340,actors:[point(hero,32,44,4,true),point(partner,36,44,4,true),...(take===400?[point(50,32,40,0,true),point(81,36,40,0,true),point(81,34,38,0,true),point(51,34,42,0,true)]:[point(81,36,40,0,true),point(81,34,38,0,true)])]};}
   if(take>=100&&take<200)return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
   if(take>=200&&take<300){const page=take-200;
    return {map:"inside",cx:240,cy:276,actors:page===0?[]:[point(hero,30,29,page>=4?0:2,true),...(page>=4&&page<13?[point(51,30,35,4,true)]:[])]};

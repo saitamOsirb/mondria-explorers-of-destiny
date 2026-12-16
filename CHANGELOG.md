@@ -1,3 +1,9 @@
+## 2026-12-15 — Retorno de Monte Acero
+
+- Integrar diálogos locales del retorno GS9 g28 y elecciones nativas, tercer sueño y aviso del día siguiente.
+- Persistir tres checkpoints y recibo Go; entregar 500 Poké una sola vez y registrar Pañuelo Pecha/Ginseng pendientes de soporte. Migración aditiva, sin reinicio de partidas.
+- No habilitar reclutamiento todavía; pruebas Go y navegador pendientes.
+
 ## 2026-12-15 — Prólogo de Monte Acero y reintento
 
 - Compilar y presentar el sueño GS162 g2, la petición de Dugtrio GS12 g20 y el aviso de derrota GS12 g21 desde el paquete local original; validar orden de eventos y bloquear entrada si faltan páginas o recursos.

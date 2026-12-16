@@ -4,7 +4,7 @@ import {activeGamepad} from "../../../src/shared/browser/gamepad/gamepad-device.
 import {createAccountStoryAudio} from "./account-story-audio.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 type Page={speakerSlot:number;text:string;waitFrames:number;mode?:"dark"|"thought"|"dialogue";cues?:{id:number;at:number}[]};
-type ShotPage=Page&{take:number;musicStep:number;entry:boolean};
+type ShotPage=Page&{take:number;musicStep:number;entry:boolean;choices?:{target:number;text:string}[];next?:number|null};
 export function steelArrivalPages(raw:unknown,retry:boolean,partner:number):Page[]{
  const p=raw as {version:number;scene:string;sourceCommit:string;variants:Record<string,{map:number;group:number;music:string;pages:Record<string,Page[]>}>};
  const g=p?.variants?.[retry?"retry":"entry"];
@@ -30,8 +30,31 @@ export function steelChapterPages(raw:unknown,retry:boolean,partner:number):Shot
  ];
  return [...prelude,...entry.map((p,i)=>({...p,take:i,musicStep:23,entry:true}))];
 }
+type ReturnSegment={pages:Page[];choices:{target:number;text:string}[];next:number|null};
+function steelReturnPages(raw:unknown,step:number,partner:number){
+ const data=raw as {version:number;scene:string;sourceCommit:string;returnStory?:{map:number;group:number;rewards:{table:number;poke:number;items:number[]};variants:Record<string,{before:Page[];graph:Record<string,ReturnSegment>}>;nextDream:Page[];dawn:Page[]}};
+ const r=data.returnStory,variant=r?.variants?.[nativePartnerTalkKind(partner)];
+ if(data.version!==1||data.scene!=="mt-steel"||data.sourceCommit!=="ce5a84a02e9bc5101977908da470fa85fc59e5ff"||r?.map!==9||r.group!==28||r.rewards?.table!==6||r.rewards.poke!==500||r.rewards.items?.join(",")!=="20,73"||!variant)throw Error("Invalid Mt. Steel return");
+ const validate=(pages:Page[],count:number,take:number,musicStep:number):ShotPage[]=>{
+  if(!Array.isArray(pages)||pages.length!==count||pages.some(p=>!p||typeof p.text!=="string"||!p.text.trim()||p.text.length>4096||!Number.isInteger(p.speakerSlot)||p.speakerSlot< -1||p.speakerSlot>5||!Number.isSafeInteger(p.waitFrames)||p.waitFrames<0||p.waitFrames>600||!Array.isArray(p.cues)||p.cues.some(c=>!Number.isInteger(c.id)||c.id<0||c.id>999||!Number.isInteger(c.at)||c.at<0||c.at>p.waitFrames)))throw Error("Invalid return pages");
+  return pages.map(p=>({...p,take,musicStep,entry:false}));
+ };
+ const targets:Record<string,number[]>={start:[27,28],28:[29,30],29:[27],30:[32,32],32:[33,33],33:[27],27:[]};
+ const expected:Record<string,number>={"27":17,"28":1,"29":1,"30":4,"32":1,"33":1,"start":8};
+ const graph:Record<string,ShotPage[]>={};
+ for(const [key,list] of Object.entries(targets)){
+  const g=variant.graph?.[key];
+  if(!g||!Array.isArray(g.choices)||g.choices.some(c=>!c||typeof c.text!=="string"||!c.text.trim()||c.text.length>120)|| (g.choices.length?g.choices.map(c=>c.target):g.next===null?[]:[g.next]).join(",")!==list.join(","))throw Error("Invalid return branch");
+  const pages=validate(g.pages,expected[key]!,401,27);
+  pages[pages.length-1]={...pages.at(-1)!,choices:g.choices,next:g.next};graph[key]=pages;
+ }
+ if(step===0)return {pages:validate(variant.before,26,400,27),graph};
+ if(step===1)return {pages:graph.start!,graph};
+ if(step===2)return {pages:[...validate(r.nextDream,10,100,24),...validate(r.dawn,1,300,26)],graph};
+ throw Error("Invalid return step");
+}
 /** Source-backed dialogue projection on original maps; actor choreography is not yet certified. */
-export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,language:string,retry:boolean,volume:number,effects:number,onFinish:()=>boolean,onBack:()=>void):{dispose():void}{
+export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,language:string,retry:boolean,volume:number,effects:number,onFinish:()=>boolean,onBack:()=>void,returnStep?:number):{dispose():void}{
  const doc=host.ownerDocument,win=doc.defaultView!,t=(es:string,en:string,pt:string)=>language==="es"?es:language==="pt-BR"?pt:en;
  const section=doc.createElement("section");section.style.cssText="position:absolute;inset:0;background:#071d2d;display:grid;place-items:center;overflow:hidden";
  const surface=doc.createElement("div");surface.style.cssText="position:absolute;inset:0;overflow:hidden";const art=doc.createElement("canvas");art.style.cssText="position:absolute;image-rendering:pixelated";surface.append(art);
@@ -39,16 +62,17 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
  const speaker=doc.createElement("strong"),line=doc.createElement("p"),status=doc.createElement("small");line.style.whiteSpace="pre-line";status.setAttribute("role","status");
  const next=doc.createElement("button"),back=doc.createElement("button"),reload=doc.createElement("button");for(const b of [next,back,reload]){b.type="button";b.className="rpg-choice";}
  next.textContent=t("Continuar","Continue","Continuar");back.textContent=t("Volver","Back","Voltar");reload.textContent=t("Reintentar carga","Retry loading","Tentar carregar");
- panel.append(speaker,line,status,doc.createElement("br"),back,reload,next);section.append(surface,panel);host.replaceChildren(section);
+ const choices=doc.createElement("div");choices.className="rpg-choices";panel.append(speaker,line,status,choices,doc.createElement("br"),back,reload,next);section.append(surface,panel);host.replaceChildren(section);
  let active=true,pages:ShotPage[]=[],index=0,raf=0,timer=0,pressed=!!activeGamepad(win)?.buttons[0]?.pressed,generation=0;
- let controller:AccountGroundController|null=null,groundReady=false,waitReady=false,departing=false;
+ let graph:Record<string,ShotPage[]>={},choiceIndex=0;let controller:AccountGroundController|null=null,groundReady=false,waitReady=false,departing=false;
  const audio=createAccountStoryAudio(volume,effects,()=>{});const cueTimers:number[]=[];
  function clearCues(){for(const id of cueTimers)win.clearTimeout(id);cueTimers.length=0;}
- function refresh(){next.disabled=!groundReady||!waitReady||departing;if(!next.disabled)next.focus({preventScroll:true});}
+ function refresh(){const ready=groundReady&&waitReady&&!departing;next.disabled=!ready;const buttons=[...choices.querySelectorAll<HTMLButtonElement>("button")];for(const b of buttons)b.disabled=!ready;next.hidden=buttons.length>0;if(ready)(buttons[choiceIndex]??next).focus({preventScroll:true});}
  function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,"mt-steel-arrival",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else {waitReady=true;controller?.setShot(pages[index]!.take);refresh();}}});}
  function paint(){
-  const p=pages[index]!;clearCues();audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
-  line.textContent=p.text.replaceAll("{NAME_0}",save.heroName).replaceAll("{NAME_2}","Dugtrio").replaceAll("{NAME_3}","Diglett").replaceAll("{NAME_4}","Skarmory").replaceAll("{VALUE_0}","9").replaceAll("{WAIT_PRESS}","\n\n").replace(/\{COLOR [A-Z_]+\}|\{RESET\}|\{CENTER_ALIGN\}/g,"").trim();
+  const p=pages[index]!;clearCues();choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)jump(c.target);};choices.append(b);}audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
+  const names=p.take>=400?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Diglett",NAME_3:"Magnemite",NAME_4:"Dugtrio"}:{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Dugtrio",NAME_3:"Diglett",NAME_4:"Skarmory"};
+  line.textContent=p.text.replace(/\{(NAME_[0-4])\}/g,(_,key:string)=>names[key as keyof typeof names]).replaceAll("{VALUE_0}","9").replaceAll("{WAIT_PRESS}","\n\n").replace(/\{COLOR [A-Z_]+\}|\{RESET\}|\{CENTER_ALIGN\}/g,"").trim();
   status.textContent=(index+1)+"/"+pages.length+" · "+t("Diálogo de referencia EN","Reference dialogue EN","Diálogo de referência EN");next.disabled=true;
   groundReady=false;waitReady=false;controller?.setShot(p.take);if(p.entry&&p.take===2)audio.sceneCue(470);
   for(const c of p.cues??[])cueTimers.push(win.setTimeout(()=>{if(active)audio.cue(c.id);},c.at*1000/60));
@@ -60,14 +84,16 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
    const response=await fetch("/dungeon/story-local/mt-steel.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});
    if(!response.ok)throw Error("Missing assets");
    const raw:unknown=await response.json();if(!active||g!==generation)return;
-   pages=steelChapterPages(raw,retry,save.partner);index=0;startGround();paint();
+   if(returnStep===undefined)pages=steelChapterPages(raw,retry,save.partner);else {const result=steelReturnPages(raw,returnStep,save.partner);pages=result.pages;graph=result.graph;}index=0;startGround();paint();
   }catch(error){if(!active||g!==generation)return;line.textContent=t("Faltan recursos locales de Monte Acero. Ejecuta el compilador con --install. Tu partida sigue guardada.","Mt. Steel local assets missing. Run compiler with --install. Your save is preserved.","Recursos locais ausentes. Execute o compilador com --install. Seu progresso está salvo.");status.textContent="";reload.hidden=false;}
  }
- function advance(){if(!active||next.disabled||!pages.length)return;audio.resume();if(index+1<pages.length){index++;paint();}else{departing=true;groundReady=false;refresh();controller?.setShot(5);}}
+ function jump(target:number){const branch=graph[String(target)];if(!branch)return;pages=branch;index=0;paint();}
+ function advance(){if(!active||next.disabled||!pages.length)return;audio.resume();const p=pages[index]!;if(p.choices?.length){jump(p.choices[choiceIndex]!.target);return;}if(index+1<pages.length){index++;paint();}else if(p.next!==null&&p.next!==undefined){jump(p.next);}else if(returnStep!==undefined){if(onFinish()){waitReady=false;refresh();}}else{departing=true;groundReady=false;refresh();controller?.setShot(5);}}
  next.onclick=advance;back.onclick=onBack;reload.onclick=()=>void load();
- const key=(e:KeyboardEvent)=>{if(!e.repeat&&e.target!==back&&e.target!==reload&&["Enter","z","Z"," "].includes(e.key)){e.preventDefault();advance();}};
+ const key=(e:KeyboardEvent)=>{if(!e.repeat&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)&&choices.children.length){e.preventDefault();choiceIndex=(choiceIndex+(e.key==="ArrowUp"||e.key==="ArrowLeft"?-1:1)+choices.children.length)%choices.children.length;refresh();return;}if(!e.repeat&&e.target!==back&&e.target!==reload&&["Enter","z","Z"," "].includes(e.key)){e.preventDefault();advance();}};
  win.addEventListener("keydown",key);
- function poll(){if(!active)return;const down=doc.hasFocus()&&!!activeGamepad(win)?.buttons[0]?.pressed;if(down&&!pressed)advance();pressed=down;raf=win.requestAnimationFrame(poll);}
+ let directionHeld=false;
+ function poll(){if(!active)return;const pad=doc.hasFocus()?activeGamepad(win):null;const direction=pad?.buttons[12]?.pressed?-1:pad?.buttons[13]?.pressed?1:0;if(direction&&!directionHeld&&choices.children.length){choiceIndex=(choiceIndex+direction+choices.children.length)%choices.children.length;refresh();}directionHeld=!!direction;const down=!!pad?.buttons[0]?.pressed;if(down&&!pressed)advance();pressed=down;raf=win.requestAnimationFrame(poll);}
  raf=win.requestAnimationFrame(poll);void load();
  return {dispose(){active=false;++generation;win.clearTimeout(timer);clearCues();win.cancelAnimationFrame(raf);win.removeEventListener("keydown",key);controller?.dispose();audio.dispose();section.remove();}};
 }

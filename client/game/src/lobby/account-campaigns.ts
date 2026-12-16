@@ -228,7 +228,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    const runId=lastView.runId;
    defeatView=mountAccountDefeat(root,selected,language,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>{if(!send("retry-expedition",{runId}))return false;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));return true;},()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));});return;
   }
-  // Mt. Steel currently has no persistent return-scene checkpoint. Do not request the Tiny Woods story for this run.
+  if(lastView.status==="cleared"&&lastView.dungeonId==="mt-steel"&&(selected.steelStep??0)<3){setMenuMusic(false);root.append(note(tr("Regresando del rescate…","Returning from the rescue…","Voltando do resgate…")));if(!send("mt-steel-story"))fail("Mt. Steel story unavailable");return;}
   if(lastView.status==="cleared"&&lastView.dungeonId==="mt-steel")storyComplete=true;
   if(lastView.status==="cleared"&&!storyComplete){
    setMenuMusic(false);
@@ -408,6 +408,10 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    else if(d.kind==="team-named"&&requested==="name-team"&&selected&&typeof d.teamName==="string"){selected.teamName=d.teamName;showStory(d.step);}
    else if(d.kind==="rescue-story"&&requested==="rescue-story"){if(selected)selected.reunionReward=d.reunionReward;showStory(d.step);}
    else if(d.kind==="reunion-storage"&&requested==="claim-reunion-storage"&&selected){selected.reunionReward=d.reunionReward;selected.thunderwaveReward=d.thunderwaveReward;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;showExpeditionResult(true);const status=root.querySelector<HTMLElement>(".refuge-hint");if(status)status.textContent=d.claimed>0?tr("Objetos recuperados: ","Items retrieved: ","Itens recuperados: ")+d.claimed:tr("No hay espacio o recompensas pendientes.","No space or pending rewards.","Sem espaço ou recompensas pendentes.");}
+   else if(d.kind==="mt-steel-story"&&requested==="mt-steel-story"&&selected&&lastView?.dungeonId==="mt-steel"&&lastView.status==="cleared"){
+    if(!Number.isInteger(d.step)||d.step<0||d.step>3){fail("Invalid Mt. Steel story");return;}selected.steelStep=d.step;selected.steelReward=d.reward;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;
+    if(d.step===3){showExpeditionResult(true);return;}const current=selected,step=d.step,runId=lastView.runId;clear();root.style.padding="0";setMenuMusic(false);steelArrival=mountMtSteelArrival(root,current,language,false,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>lastView?.runId===runId&&send("mt-steel-story",{expectedStep:step}),()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},step);
+   }
    else if(d.kind==="thunderwave-story"&&requested==="thunderwave-story"&&selected){selected.thunderwaveReward=d.reward;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;showStory(d.step,true);}
    else if(d.kind==="expedition"&&(requested==="expedition"||requested==="retry-expedition"||requested==="next-expedition"||requested==="revisit-expedition")){
     const event=parseDungeonGameEvent(d.event);
