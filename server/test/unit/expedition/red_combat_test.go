@@ -333,4 +333,21 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  if call("expedition","","turn",learn)["accepted"]!=false{t.Fatal("duplicate replacement")}
  engine=expedition.New();event=call("expedition","","state",nil)
  if slots()[0].(map[string]any)["moveId"]!=float64(217)||len(member()["disabledMoveIds"].([]any))!=1{t.Fatal("replacement state not restored")}
+ // Actual held seed exchange, reconnection and lethal residual damage.
+ revisit["enemies"]=[]any{}
+ revisit["bag"]=[]map[string]any{{"kind":"reviver-seed","quantity":2}}
+ give:=map[string]any{"type":"reserve-held-seed","role":"story-magnemite","kind":"reviver-seed","expectedRevision":revisit["revision"]}
+ if call("expedition","","turn",give)["accepted"]!=true||member()["heldSeed"]!="reviver-seed"{t.Fatal("give seed rejected")}
+ if call("expedition","","turn",give)["accepted"]!=false{t.Fatal("duplicate seed transfer")}
+ engine=expedition.New();call("expedition","","state",nil)
+ if member()["heldSeed"]!="reviver-seed"{t.Fatal("held seed not restored")}
+ member()["progress"].(map[string]any)["hp"]=float64(1)
+ reserve()["conditions"]=map[string]any{"residualStatus":"burn","residualCountdown":1}
+ event=call("expedition","","turn",map[string]any{"type":"wait","expectedRevision":revisit["revision"]})
+ progress:=member()["progress"].(map[string]any)
+ if event["accepted"]!=true||progress["hp"]!=progress["maxHp"]||member()["heldSeed"]!="plain-seed"{t.Fatal("held revival failed",event)}
+ bag:=revisit["bag"].([]any)
+ if len(bag)!=1||bag[0].(map[string]any)["kind"]!="reviver-seed"||bag[0].(map[string]any)["quantity"]!=float64(1){t.Fatal("bag used before held seed",bag)}
+ take:=map[string]any{"type":"reserve-held-seed","role":"story-magnemite","kind":"","expectedRevision":revisit["revision"]}
+ if call("expedition","","turn",take)["accepted"]!=true||member()["heldSeed"]!=""{t.Fatal("take seed rejected")}
 }
