@@ -1,3 +1,7 @@
+## 2026-12-16 — Habilidades defensivas
+
+- Integrar Cuerpo Puro y Humo Blanco contra reducciones de etapas y multiplicadores de movimientos de objetivo ya soportados, y Sebo con factor 0.5 de Fuego/Hielo antes de STAB. Fuente pret/pmd-red@69fd3c11 dungeon_logic.c IsProtectedFromStatDrops y dungeon_damage.c; tabla original de especies. No altera reducciones propias, velocidad ni efectos externos; sin mensajes específicos ni supresión de habilidad. Sintaxis JS comprobada; pruebas Go añadidas, ejecución y cotejo ROM pendientes.
+
 ## 2026-12-16 — Preparación de equipo desde áreas de amigos
 
 - Seleccionar y conservar el tercer integrante previsto, con límites originales de admisión y tamaño corporal comprobados por Go. El tablón diferencia formación preparada de combatientes efectivos.

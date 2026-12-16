@@ -1276,7 +1276,7 @@ var rules = (() => {
     const stab = moveType !== "TYPE_NONE" && attacker.types.includes(moveType);
     const critical = attacker.teamMember && critRoll < critChance;
     const modifier = integer2((_e = input.moveModifierQ8) != null ? _e : 256, 0, 65535, "move-modifier");
-    const result = nativeDungeonDamage(rawAtk, atk, def, attacker.level, type.multiplierQ16, modifier,
+    const result = nativeDungeonDamage(rawAtk, atk, def, attacker.level, nativeDefensiveTypeMultiplier(target2.abilityPmdId ?? 0, moveType, type.multiplierQ16), modifier,
       varianceRoll, Boolean(attacker.teamMember), stab, Boolean(input.waterSport && moveType === "TYPE_FIRE"), Boolean(critical),
       nativeLowHPTypeBoost(attacker.abilityPmdId ?? 0, moveType, attacker.hp ?? 0, attacker.maxHp ?? 0));
     if (result.overflow)
@@ -2048,6 +2048,7 @@ var rules = (() => {
         const applyStages = (t) => {
           let updated = t;
           for (const [stat, delta] of stages.deltas) {
+            if (delta < 0 && nativeProtectsStats(updated.abilityPmdId ?? 0)) continue;
             const change = redStageChange(updated, stat, delta);
             updated = { ...updated, ...change.patch };
             outcomes.push({ kind: "stat-change", targetId: id, stat, previous: change.previous, next: change.next });
@@ -2055,6 +2056,7 @@ var rules = (() => {
           next.set(id, updated);
         };
         const applyMultiplier = (t) => {
+          if (multiplier.factorQ8 < 256 && nativeProtectsStats(t.abilityPmdId ?? 0)) return;
           const change = redMultiplierChange(t, multiplier.stat, multiplier.factorQ8);
           next.set(id, { ...t, ...change.patch });
           outcomes.push({ kind: "multiplier-change", targetId: id, stat: change.stat, previousQ8: change.previous, nextQ8: change.next });
@@ -2094,6 +2096,7 @@ var rules = (() => {
           continue;
         }
         if (plan.effect === "lower-attack" || plan.effect === "lower-defense") {
+          if (nativeProtectsStats(target2.abilityPmdId ?? 0)) continue;
           const stat = plan.effect === "lower-attack" ? "attack" : "defense";
           const previous = (_f = stat === "attack" ? target2.attackStage : target2.defenseStage) != null ? _f : 10;
           const stage = redLowerStage(previous);

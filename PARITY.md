@@ -484,3 +484,8 @@ Integrar Espesura, Mar Llamas, Torrente y Enjambre según dungeon_damage.c de pr
 ## Equipo — preparación de tercer integrante
 
 El propietario confirmó 37/37 Node y build/paquetes Go en 281508fe3. Se incorpora preparación persistente del tercer integrante desde el tablón, con identidad de residente derivada de TeamState y validación Go del límite de tres al entrar y seis unidades de tamaño corporal (pokemon.c sub_808D750, friend_area_action_menu.c sub_8027D9C y dungeon_data.json de pret/pmd-red@69fd3c11). Se mantienen líder y compañero obligatorios, sin aceptar datos de combate del cliente. WebSocket team-plan verifica titularidad, checkpoint 7 y ausencia de revisita activa; persiste solo la identidad en JSONB existente. La formación se recupera al seleccionar partida y se puede dejar el integrante en reserva. Es una preparación explícita: las expediciones mantienen la pareja original hasta integrar entidades adicionales, sin fingir que Magnemite combate. Pruebas Go unitarias y de sesión PostgreSQL añadidas, no ejecutadas en este entorno; no se modifica el motor de combate ni se habilita reclutamiento salvaje.
+
+
+## Mecánicas Go — habilidades defensivas
+
+Integrar Cuerpo Puro y Humo Blanco contra reducciones de etapas y multiplicadores de movimientos de objetivo ya soportados, y Sebo con factor 0.5 de Fuego/Hielo antes de STAB. Fuente pret/pmd-red@69fd3c11 dungeon_logic.c IsProtectedFromStatDrops y dungeon_damage.c; tabla original de especies. No altera reducciones propias, velocidad ni efectos externos; sin mensajes específicos ni supresión de habilidad. Sintaxis JS comprobada; pruebas Go añadidas, ejecución y cotejo ROM pendientes.
