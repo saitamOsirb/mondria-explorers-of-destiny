@@ -126,6 +126,10 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 			if err!=nil{return nil,err}
 			state,_,_,err:=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);if err!=nil{return nil,err}
 			save["reserves"]=state.Reserves
+			if state.Introduction==3 {
+				plan,err:=state.Departure(catalog,int(save["hero"].(float64)),int(save["partner"].(float64)),2);if err!=nil{return nil,err}
+				save["departure"]=plan
+			}
 		}
 		if err = tx.Commit(ctx); err != nil {
 			return nil, err
@@ -142,6 +146,21 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 	err = tx.QueryRow(ctx, `SELECT run_json,first_rescue_json,revisit_json FROM mondria_explorers_campaign_expeditions WHERE campaign_id=$1`, id).Scan(&main, &first, &revisit)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
+	}
+	if kind == "team-plan" {
+		if main["status"]!="cleared"||main["dungeonId"]!="mt-steel"||save["steelStep"]!=float64(7)||revisit["status"]=="active"{return protocol.Failure("TEAM_PLAN_LOCKED"),nil}
+		reserve,ok:=cmd["reserveId"].(string)
+		if !ok||len(reserve)>128{return protocol.Failure("INVALID_COMMAND"),nil}
+		for k:=range cmd{if k!="kind"&&k!="requestId"&&k!="reserveId"{return protocol.Failure("INVALID_COMMAND"),nil}}
+		path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");if path==""{return protocol.Failure("STORY_CATALOG_MISSING"),nil}
+		catalog,err:=progression.Shared(path);if err!=nil{return nil,err}
+		state,h,p,err:=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);if err!=nil{return nil,err}
+		next,plan,err:=state.PlanDeparture(catalog,h,p,2,reserve)
+		if err!=nil{return protocol.Failure("TEAM_PLAN_REJECTED"),nil}
+		if next.DepartureReserveID!=state.DepartureReserveID{
+			if _,err=tx.Exec(ctx,"UPDATE mondria_explorers_team_areas SET state_json=$2,updated_at=now() WHERE campaign_id=$1",id,next);err!=nil{return nil,err}
+		}
+		return object{"kind":"team-plan","departure":plan},tx.Commit(ctx)
 	}
 	if kind == "mt-steel-story" {
 		if revisit["status"] == "active" { return protocol.Failure("STORY_LOCKED"), nil }

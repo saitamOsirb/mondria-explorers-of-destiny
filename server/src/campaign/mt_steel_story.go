@@ -54,6 +54,7 @@ func steelStory(ctx context.Context,tx pgx.Tx,owner int64,save,run,cmd object)(o
    advanced,changed,err:=state.AdvanceIntroduction(c,moves,h,p,step-4,name);if err!=nil{return nil,err};if !changed{return protocol.Failure("STORY_LOCKED"),nil}
    if _,err=tx.Exec(ctx,"UPDATE mondria_explorers_team_areas SET state_json=$2,updated_at=now() WHERE campaign_id=$1",save["id"],advanced);err!=nil{return nil,err}
    response["reserves"]=advanced.Reserves
+   if advanced.Introduction==3 {plan,err:=advanced.Departure(c,h,p,2);if err!=nil{return nil,err};response["departure"]=plan}
    next=step+1
   }
  }

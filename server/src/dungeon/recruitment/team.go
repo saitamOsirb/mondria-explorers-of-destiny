@@ -20,6 +20,7 @@ type TeamState struct {
 	Owned friendarea.Ownership `json:"owned"`
 	Starters []friendarea.MemberRef `json:"starters"`
 	Reserves []Resident `json:"reserves"`
+	DepartureReserveID string `json:"departureReserveId,omitempty"` // prepared third member; not yet a combat actor
 	Introduction int `json:"introduction"` // 0: not started, 1: two gifts, 2: Magnemite, 3: scene ended
 }
 
@@ -43,6 +44,10 @@ func (s TeamState) Validate(c *progression.Catalog,hero,partner int)error{
 	for _,v:=range s.Reserves{
 		if v.Member.Role!="recruit"||used[v.Slot]{return fmt.Errorf("invalid-team-reserve-slot")}
 		used[v.Slot]=true
+	}
+	if s.DepartureReserveID!="" {
+		if s.Introduction!=3{return fmt.Errorf("departure-plan-locked")}
+		if _,err:=s.departure(c,s.DepartureReserveID,2);err!=nil{return err}
 	}
 	if s.Introduction==0&&(!reflect.DeepEqual(s.Owned,base.Owned)||len(s.Reserves)!=0){return fmt.Errorf("unexpected-pre-introduction-grant")}
 	if s.Introduction>=1&&(!s.Owned.Has(12)||!s.Owned.Has(18)){return fmt.Errorf("missing-story-gift-areas")}

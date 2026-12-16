@@ -1,3 +1,7 @@
+## 2026-12-16 — Preparación de equipo desde áreas de amigos
+
+- Seleccionar y conservar el tercer integrante previsto, con límites originales de admisión y tamaño corporal comprobados por Go. El tablón diferencia formación preparada de combatientes efectivos.
+
 ## 2026-12-16 — Habilidades de PS bajos
 
 - Integrar Espesura, Mar Llamas, Torrente y Enjambre según dungeon_damage.c de pret/pmd-red@69fd3c11: HP vivo <= floor(maxHP/4), tipo correspondiente, multiplicador Q16 0x20000 antes de STAB. Identidad PMD de tabla original y PS actuales de los tres roles. API CalculateDamage existente preservada; nuevo camino con habilidad en motor productivo. Sin cambios de guardado, RNG ni catálogos locales. No implementa indicadores visuales, supresión de habilidades ni otros modificadores. Sintaxis JS comprobada, pruebas Go añadidas sin ejecución confirmada; cotejo ROM pendiente.

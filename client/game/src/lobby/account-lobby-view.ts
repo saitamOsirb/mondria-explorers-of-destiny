@@ -10,7 +10,7 @@ export function campaignLobbyAction(status:DungeonView["status"]):"resume"|"retr
 }
 interface Options {
  language:string;selected:AccountCampaignSave;view:DungeonView;
- onExit:()=>void;onBack:()=>void;onPlay:()=>void;onRefuge?:()=>void;onSettings?:()=>void;
+ onExit:()=>void;onBack:()=>void;onPlay:()=>void;onPlanReserve?:(id:string)=>void;onRefuge?:()=>void;onSettings?:()=>void;
  campaignReplay?:boolean;revisitStages?:readonly ("tiny-woods"|"thunderwave-cave"|"mt-steel")[];onRevisit?:(stage:"tiny-woods"|"thunderwave-cave"|"mt-steel")=>void;onLeaveRevisit?:()=>void;
 }
 // Original skin expects these base flex primitives from DungeonHub's stylesheet.
@@ -181,7 +181,26 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    summary.append(items);team.append(summary);
   }
   if(o.selected.steelReward){const reward=o.selected.steelReward,summary=make("div","account-reward"),items=make("div","account-reward-items");summary.append(make("strong","account-reward-title",t("Recompensa de Diglett","Diglett reward","Recompensa de Diglett")));items.append(make("span","",reward.cashCredited+" Poké"));for(const item of reward.items){const name=item.nativeId===20?t("Pañuelo Pecha","Pecha Scarf","Lenço Pecha"):item.nativeId===73?"Ginseng":item.kind;items.append(make("span","",name+" ×"+item.quantity+" · "+t("pendiente de implementación","pending item support","suporte pendente")));}summary.append(items);team.append(summary);}
-  if(o.selected.reserves?.length){const reserve=make("div","account-reward"),items=make("div","account-reward-items");reserve.append(make("strong","account-reward-title",t("Integrantes en áreas de amigos","Friend Area residents","Membros em áreas de amizade")));for(const row of o.selected.reserves){const m=row.member;items.append(make("span","",m.name+" · "+t("Nv. ","Lv. ","Nv. ")+m.progress.level+" · "+t("Reserva","Reserve","Reserva")));}reserve.append(items);team.append(reserve);}
+  if(o.selected.reserves?.length){
+   const reserve=make("div","account-reward"),items=make("div","account-reward-items"),plan=o.selected.departure;
+   reserve.append(make("strong","account-reward-title",t("Integrantes en áreas de amigos","Friend Area residents","Membros em áreas de amizade")));
+   for(const row of o.selected.reserves){
+    const m=row.member,candidate=plan?.candidates.find(c=>c.id===m.id),chosen=plan?.selectedId===m.id;
+    const item=make("div","");item.append(make("span","",m.name+" · "+t("Nv. ","Lv. ","Nv. ")+m.progress.level+" · "+(chosen?t("Preparado","Prepared","Preparado"):t("Reserva","Reserve","Reserva"))));
+    if(candidate&&plan&&!o.campaignReplay&&v.status==="cleared"&&o.onPlanReserve){
+     const control=button(chosen?t("Dejar en reserva","Stand by","Deixar em reserva"):t("Preparar salida","Prepare departure","Preparar saída"),"mondria-dungeon__rescue-secondary",()=>o.onPlanReserve?.(chosen?"":m.id));
+     control.disabled=!chosen&&!candidate.eligible;control.setAttribute("aria-pressed",String(chosen));item.append(control);
+    }
+    items.append(item);
+   }
+   reserve.append(items);
+   if(plan){
+    reserve.append(make("small","",t("Formación prevista: ","Planned formation: ","Formação prevista: ")+plan.members+"/"+plan.maxMembers+" · "+t("Tamaño corporal: ","Body size: ","Tamanho corporal: ")+plan.bodySize+"/"+plan.maxBodySize));
+    const status=make("p","account-team-plan-status",plan.combatReady?t("La pareja original puede salir.","The original pair can depart.","A dupla original pode sair."):t("Selección guardada. El tercer integrante todavía no combate; las expediciones actuales mantienen la pareja original.","Selection saved. The third member cannot fight yet; current expeditions retain the original pair.","Seleção salva. O terceiro membro ainda não combate; as expedições atuais mantêm a dupla original."));
+    status.setAttribute("role","status");reserve.append(status);
+   }
+   team.append(reserve);
+  }
   roster.append(team);
  }
  const rosterActions=make("div","account-roster-actions");

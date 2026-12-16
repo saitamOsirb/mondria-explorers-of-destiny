@@ -60,9 +60,12 @@ func TestMtSteelIntroductionSession(t *testing.T) {
  s=connect();advance(nil,nil,5);advance(float64(4),nil,5)
  advance(float64(5),"Mag",6);advance(float64(5),"Duplicate",6)
  s=connect();advance(float64(6),nil,7);advance(float64(6),nil,7)
+ event,err:=s.Handle(ctx,protocol.Object{"kind":"team-plan","reserveId":"foreign-id"});if err!=nil||event["kind"]!="error"{t.Fatal(event,err)}
+ event,err=s.Handle(ctx,protocol.Object{"kind":"team-plan","reserveId":"story-magnemite"});if err!=nil||event["kind"]!="team-plan"{t.Fatal(event,err)}
+ s=connect()
  tx,err:=db.Begin(ctx);if err!=nil{t.Fatal(err)};defer tx.Rollback(ctx)
  state,h,p,err:=persistence.EnsureTeamAreas(ctx,tx,owner,id,catalog)
- if err!=nil||h!=1||p!=4||state.Introduction!=3||len(state.Reserves)!=1||state.Reserves[0].Member.Name!="Mag"||!state.Owned.Has(12)||!state.Owned.Has(18)||!state.Owned.Has(41){t.Fatal(state,err)}
+ if err!=nil||h!=1||p!=4||state.Introduction!=3||state.DepartureReserveID!="story-magnemite"||len(state.Reserves)!=1||state.Reserves[0].Member.Name!="Mag"||!state.Owned.Has(12)||!state.Owned.Has(18)||!state.Owned.Has(41){t.Fatal(state,err)}
  shop,err:=persistence.TeamAreaShop(ctx,tx,owner,id,catalog,8)
  if err!=nil||shop.Outcome!="purchased"||shop.Money!=370{t.Fatal(shop,err)}
  if err=tx.Commit(ctx);err!=nil{t.Fatal(err)}
