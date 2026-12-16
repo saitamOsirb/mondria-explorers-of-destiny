@@ -1,3 +1,7 @@
+## 2026-12-16 — Mochila y objetos del suelo
+
+- Capacidad original de 20 unidades, recogida manual, depósito e intercambio con objetos en suelo, incluso intercambio con mochila llena. Reutilizar reglas Go para recogida al caminar, equipamiento y recompensas narrativas; mostrar contador en menú y conservar partidas. Pruebas nuevas de conservación, revisión, reconexión y capacidad; validación local pendiente.
+
 ## 2026-12-16 — Equipamiento de los protagonistas
 
 - Extender la entrega, recuperación, intercambio y reanimación por semilla equipada a líder y compañero. Conservar el objeto de cada uno al cambiar de piso, misión y revisita exitosa, sin migración SQL. Menú de bolsa para todo el equipo, revisión autoritativa y pruebas de reconexión y consolidación. Validación local pendiente.
