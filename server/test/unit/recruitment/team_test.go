@@ -97,6 +97,11 @@ func TestOrdinaryAdmissionAndSettlement(t *testing.T){
  next,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}})
  if err!=nil||len(next.Reserves)!=2||next.Reserves[1].Member.Name!="Ratta"||next.Reserves[1].Member.Moves[0].PP!=22{t.Fatal(next,err)}
  if _,err=next.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}});err==nil{t.Fatal("duplicate persisted")}
+ selected,_,err:=next.PlanDeparture(c,1,4,2,member.ID);if err!=nil{t.Fatal(err)}
+ trained:=next.Reserves[1].Member;trained.IQ=8;flags:=uint32(1<<23);trained.IQFlags=&flags
+ saved,err:=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});if err!=nil||saved.Reserves[1].Member.IQ!=8||saved.Reserves[1].Member.IQFlags==nil||*saved.Reserves[1].Member.IQFlags!=flags{t.Fatal(saved,err)}
+ trained.IQ=1; if _,err=saved.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("IQ decrease accepted")}
+ trained.IQ=8;bad:=uint32(1<<4);trained.IQFlags=&bad;if _,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("locked IQ skill persisted")}
  member.Progress.HP=0
  fainted,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}})
  if err!=nil||len(fainted.Reserves)!=1{t.Fatal("fainted temporary recruit persisted",err)}
