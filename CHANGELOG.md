@@ -1,3 +1,7 @@
+## 2026-12-16 — Tácticas individuales de reclutas
+
+- Integrar selección por identidad y nivel, políticas de ataque/movimiento, Dedicated Traveler, menús y persistencia de tácticas para residentes vivos durante revisitas. Mantener Together en guardados antiguos. Regresiones Go añadidas; validación local pendiente.
+
 ## 2026-12-16 — IQ y gomitas de reclutas
 
 - Integrar IQ individual por identidad, alimentación adyacente, habilidades exclusivas, cinco efectos del piloto, HUD y persistencia al completar revisitas. Conservar guardados sin flags y sincronizar renderer/manifest. Pruebas Go de comando, revisión, reconexión y consolidación añadidas; pendientes de ejecución local.
