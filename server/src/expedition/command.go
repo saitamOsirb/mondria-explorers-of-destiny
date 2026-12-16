@@ -60,10 +60,10 @@ func validExpeditionTurn(turn object) bool {
 	case "iq-skill":
 		role:=protocol.Str(turn,"role")
 		_,ok:=turn["enabled"].(bool)
-		return len(turn)==5 && ok && (role=="hero"||role=="companion") && integerInRange(turn["skillId"],1,23)
+		return len(turn)==5 && ok && validIQRole(role) && integerInRange(turn["skillId"],1,23)
 	case "eat-gummi":
 		role:=protocol.Str(turn,"role")
-		return len(turn)==4 && (role=="hero"||role=="companion") && integerInRange(turn["itemId"],86,102)
+		return len(turn)==4 && validIQRole(role) && integerInRange(turn["itemId"],86,102)
 	case "companion-tactic":
 		return len(turn)==3 && integerInRange(turn["tacticId"],0,10) &&
 			turn["tacticId"]!=float64(4) && turn["tacticId"]!=float64(5)
@@ -90,3 +90,6 @@ func integerInRange(value any, lower, upper float64) bool {
 	number, ok := value.(float64)
 	return ok && number >= lower && number <= upper && math.Trunc(number) == number
 }
+
+// Identity must still resolve to a living actor in the authoritative run.
+func validIQRole(role string) bool {return role=="hero"||role=="companion"||role=="story-magnemite"||protocol.ValidID(role)}
