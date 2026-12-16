@@ -1,3 +1,7 @@
+## 2026-12-16 — IQ y gomitas de reclutas
+
+- Integrar IQ individual por identidad, alimentación adyacente, habilidades exclusivas, cinco efectos del piloto, HUD y persistencia al completar revisitas. Conservar guardados sin flags y sincronizar renderer/manifest. Pruebas Go de comando, revisión, reconexión y consolidación añadidas; pendientes de ejecución local.
+
 ## 2026-12-16 — Despedida de residentes
 
 - Liberación voluntaria confirmada desde el tablón, con protección de iniciales, persistencia autoritativa, limpieza de selección y conservación de áreas. Segunda confirmación para Magnemite. Adaptación de interfaz, pendiente menú nativo, objetos equipados y overflow. Regresiones Go añadidas; ejecución local pendiente.
