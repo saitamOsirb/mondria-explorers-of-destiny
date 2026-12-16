@@ -148,6 +148,22 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
+	if kind == "team-release" {
+		if main["status"]!="cleared"||main["dungeonId"]!="mt-steel"||save["steelStep"]!=float64(7)||revisit["status"]=="active"{return protocol.Failure("TEAM_PLAN_LOCKED"),nil}
+		reserve,ok:=cmd["reserveId"].(string)
+		confirmed,valid:=cmd["confirmed"].(bool)
+		if !ok||reserve==""||len(reserve)>128||!valid||!confirmed{return protocol.Failure("INVALID_COMMAND"),nil}
+		for k:=range cmd{if k!="kind"&&k!="requestId"&&k!="reserveId"&&k!="confirmed"{return protocol.Failure("INVALID_COMMAND"),nil}}
+		path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");if path==""{return protocol.Failure("STORY_CATALOG_MISSING"),nil}
+		catalog,err:=progression.Shared(path);if err!=nil{return nil,err}
+		state,h,p,err:=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);if err!=nil{return nil,err}
+		next,changed,err:=state.ReleaseResident(catalog,h,p,reserve);if err!=nil{return protocol.Failure("TEAM_PLAN_REJECTED"),nil}
+		plan,err:=next.Departure(catalog,h,p,2);if err!=nil{return nil,err}
+		if changed{
+			if _,err=tx.Exec(ctx,"UPDATE mondria_explorers_team_areas SET state_json=$2,updated_at=now() WHERE campaign_id=$1",id,next);err!=nil{return nil,err}
+		}
+		return object{"kind":"team-release","released":changed,"reserves":next.Reserves,"departure":plan},tx.Commit(ctx)
+	}
 	if kind == "team-plan" {
 		if main["status"]!="cleared"||main["dungeonId"]!="mt-steel"||save["steelStep"]!=float64(7)||revisit["status"]=="active"{return protocol.Failure("TEAM_PLAN_LOCKED"),nil}
 		reserve,ok:=cmd["reserveId"].(string)
