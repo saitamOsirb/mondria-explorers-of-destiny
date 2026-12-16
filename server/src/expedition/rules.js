@@ -3754,7 +3754,7 @@ var rules = (() => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L;
     if (action.expectedRevision !== run.revision)
       return fail(run, "stale");
-    if (!["walk", "attack", "move", "wait", "stairs", "use-item", "eat-gummi", "scene-next"].includes(action.type))
+    if (!["walk", "attack", "move", "wait", "stairs", "use-item", "eat-gummi", "reserve-held-seed", "scene-next"].includes(action.type))
       return fail(run, "invalid");
     if (run.status !== "active")
       return fail(run, "finished");
@@ -3825,7 +3825,7 @@ var rules = (() => {
     let bag = [...run.bag];
     let groundItems = [...run.groundItems];
     let traps = ["tiny-woods", "thunderwave-cave", "mt-steel"].includes(run.dungeonId) ? [] : [...run.traps];
-    if (heroActs && heroCharge && (action.type === "stairs" || action.type === "use-item" || action.type === "eat-gummi"))
+    if (heroActs && heroCharge && (action.type === "stairs" || action.type === "use-item" || action.type === "eat-gummi" || action.type === "reserve-held-seed"))
       return fail(run, "blocked");
     if (action.type === "stairs") {
       const speakingToCaterpie = options.rescueTeamRules === true && canSpeakToCaterpie(run);
@@ -4003,6 +4003,14 @@ var rules = (() => {
       groundItems = [...entered.groundItems];
       traps = [...entered.traps];
       events.push(...entered.events);
+    } else if (action.type === "reserve-held-seed") {
+      if(!movePilot||!heroActs)return fail(run,"blocked");
+      const reserve=reserveActors.find(a=>a.member.id===action.role&&a.member.progress.hp>0);
+      if(!reserve)return fail(run,"invalid");
+      const exchanged=JSON.parse(nativeRedHeldSeedExchange(JSON.stringify(bag),reserve.member.heldSeed??"",action.kind,BAG_CAPACITY));
+      if(!exchanged.accepted)return fail(run,"blocked");
+      bag=exchanged.bag;
+      reserve.member={...reserve.member,heldSeed:exchanged.held};
     } else if (action.type === "eat-gummi") {
       if(!iqState||!red||!movePilot||!options.redMoveCombat||!Number.isInteger(action.itemId)||action.itemId<86||action.itemId>102)return fail(run,"invalid");
       const reserve=reserveActors.find(a=>a.member.id===action.role&&a.member.progress.hp>0);
@@ -4385,7 +4393,7 @@ var rules = (() => {
     }
     if (partnerActs && companionVitals && rescueRules && hero.hp > 0 && !redIsPoisoned(companionConditions))
       companionVitals = healCompanionTurn(companionVitals);
-    if (rescueRules && hero.hp === 0) {
+    if (rescueRules && hero.hp === 0 && (!iqState||iqEnabled(iqState.hero,22))) {
       const revivedBag = spendReviverSeed(bag);
       if (revivedBag) {
         bag = revivedBag;
@@ -4399,7 +4407,7 @@ var rules = (() => {
         events.push({ type: "item-used", entityId: hero.individualId, kind: "reviver-seed", amount: hero.maxHp });
       }
     }
-    if (rescueRules && companionVitals && companionVitals.hp === 0) {
+    if (rescueRules && companionVitals && companionVitals.hp === 0 && (!iqState||iqEnabled(iqState.companion,22))) {
       const revivedBag = spendReviverSeed(bag);
       if (revivedBag) {
         bag = revivedBag;
@@ -4410,10 +4418,26 @@ var rules = (() => {
       }
     }
     reserveActors=reserveActors.map(a=>{
-      if(a.member.progress.hp<=0)return a;
-      const p=a.member.progress,tick=redResidualTick({...a.conditions,hp:p.hp}),bound=redConstrictionTick(tick.target);
-      const {hp,...conditions}=bound.target;
-      return {...a,conditions,member:{...a.member,progress:{...p,hp}}};
+      const p=a.member.progress;
+      let hp=p.hp,conditions=a.conditions,member=a.member;
+      if(hp>0){
+        const tick=redResidualTick({...conditions,hp}),bound=redConstrictionTick(tick.target);
+        ({hp,...conditions}=bound.target);
+      }
+      if(hp===0&&rescueRules&&run.reserveActors?.some(old=>old.member.id===member.id&&old.member.progress.hp>0)){
+        const revived=JSON.parse(nativeRedHeldSeedRevive(JSON.stringify(bag),member.heldSeed??"",iqEnabled(reserveIQ(member),22)));
+        if(revived.accepted){
+          bag=revived.bag;hp=p.maxHp;conditions={};member={...member,heldSeed:revived.held};
+          events.push({type:"item-used",entityId:member.id,kind:"reviver-seed",amount:hp});
+        }else if(member.heldSeed){
+          // Native nonleader drops its held item on defeat. Use the existing
+          // floor occupancy model; adjacent free tile fallback is a projection.
+          const point=[{x:a.x,y:a.y},...directions.map(d=>({x:a.x+d.x,y:a.y+d.y}))].find(q=>run.floor.rows[q.y]?.[q.x]==="."&&!groundItems.some(item=>samePoint(item,q)));
+          if(point)groundItems.push({...point,id:"held-"+member.id+"-"+run.turn,kind:member.heldSeed});
+          member={...member,heldSeed:""};
+        }
+      }
+      return {...a,conditions,member:{...member,progress:{...p,hp}}};
     });
     const status = hero.hp === 0 || (companionVitals == null ? void 0 : companionVitals.hp) === 0 ? "fainted" : "active";
     if (status === "fainted")
@@ -4496,7 +4520,7 @@ var rules = (() => {
       ...run.companionProgress ? { teamProgress: [{ role: "companion", ...run.companionProgress, ...run.storyCompanionVitals ? { hp: run.storyCompanionVitals.hp, maxHp: run.storyCompanionVitals.maxHp } : {} }] } : {},
       ...run.storyCompanionPosition !== void 0 ? { companionPosition: run.storyCompanionPosition && actorVisible(run.storyCompanionPosition) ? { ...run.storyCompanionPosition } : null } : {},
       floor: { width: run.floor.width, height: run.floor.height, rows },
-      ...run.reserveActors?{reserveActors:run.reserveActors.map(a=>({id:a.member.id,name:a.member.name,speciesId:a.dexId??81,dungeonLevel:a.member.progress.level,dungeonExperience:a.member.progress.experience,hp:a.member.progress.hp,maxHp:a.member.progress.maxHp,position:a.member.progress.hp>0&&actorVisible(a)?{x:a.x,y:a.y}:null,moves:a.member.moves.map(s=>({moveId:s.moveId,pp:s.pp,maxPp:s.maxPp}))}))}:{},
+      ...run.reserveActors?{reserveActors:run.reserveActors.map(a=>({id:a.member.id,name:a.member.name,speciesId:a.dexId??81,dungeonLevel:a.member.progress.level,dungeonExperience:a.member.progress.experience,hp:a.member.progress.hp,maxHp:a.member.progress.maxHp,...a.member.heldSeed?{heldSeed:a.member.heldSeed}:{},position:a.member.progress.hp>0&&actorVisible(a)?{x:a.x,y:a.y}:null,moves:a.member.moves.map(s=>({moveId:s.moveId,pp:s.pp,maxPp:s.maxPp}))}))}:{},
       ...run.recruitOffer?{recruitOffer:{id:run.recruitOffer.offer.member.id,name:run.recruitOffer.offer.member.name,speciesId:run.recruitOffer.dexId}}:{},
       visibleEnemies: run.enemies.filter((enemy) => actorVisible(enemy)).map((enemy) => ({
         id: enemy.id,
@@ -4719,7 +4743,7 @@ var rules = (() => {
       return {role,points:state.points,skills:choices};
     });
     return [...base,...(run.reserveActors??[]).filter(a=>a.member.progress.hp>0).map(a=>{
-      const state=reserveIQ(a.member),choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:[5,11,17,18,21,23].includes(c.id)}));
+      const state=reserveIQ(a.member),choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:[5,11,17,18,21,22,23].includes(c.id)}));
       return {role:a.member.id,points:state.points,skills:choices};
     })];
   }
