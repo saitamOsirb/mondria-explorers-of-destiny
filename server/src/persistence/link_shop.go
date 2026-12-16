@@ -60,7 +60,7 @@ func TeamLinkShop(ctx context.Context,tx pgx.Tx,owner int64,id string,c *progres
  if saved.Pilot==nil{return view,nil}
  ids:=saved.Pilot.IDs
  mask:=saved.Pilot.Mask
- jsonPath:="{redMovePilot,heroLinkMask}"
+ jsonPath:=[]string{"redMovePilot","heroLinkMask"}
  if role=="hero"{
   if len(ids)!=len(saved.Hero.Moves){return view,fmt.Errorf("invalid-link-shop-snapshot")}
   for i,move:=range saved.Hero.Moves{view.Moves=append(view.Moves,LinkMove{ids[i],move.Name})}
@@ -71,7 +71,7 @@ func TeamLinkShop(ctx context.Context,tx pgx.Tx,owner int64,id string,c *progres
   catalog,err:=combatdata.Shared(paths[0],paths[1],paths[2],c);if err!=nil{return view,err}
   ids=[]int{}
   mask=saved.Pilot.Companion.Mask
-  jsonPath="{redMovePilot,companionLearning,linkMask}"
+  jsonPath=[]string{"redMovePilot","companionLearning","linkMask"}
   for _,slot:=range saved.Pilot.Companion.Slots{
    raw,err:=catalog.Move(slot.MoveID);if err!=nil{return view,err}
    var move struct{Symbol string `json:"symbol"`}
