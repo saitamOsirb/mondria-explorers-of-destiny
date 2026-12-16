@@ -243,6 +243,10 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   setMenuMusic(true);
   const view=lastView;
   renderAccountLobby(root,{language,selected,view,campaignReplay,revisitStages,onExit,...(onSettings?{onSettings}:{}),
+  onReleaseReserve:reserveId=>{
+   if(pending||campaignReplay||view.status!=="cleared"||selected?.steelStep!==7)return;
+   send("team-release",{reserveId,confirmed:true});
+  },
   onPlanReserve:reserveId=>{
    if(pending||campaignReplay||view.status!=="cleared")return;
    send("team-plan",{reserveId});
@@ -431,6 +435,8 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
     if(d.step===7){revisitStages=["tiny-woods","thunderwave-cave","mt-steel"];showExpeditionResult(true);return;}const current=selected,step=d.step,runId=lastView.runId;clear();root.style.padding="0";setMenuMusic(false);steelArrival=mountMtSteelArrival(root,current,language,false,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,nickname=>lastView?.runId===runId&&send("mt-steel-story",{expectedStep:step,...(nickname===undefined?{}:{nickname})}),()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},step);
    }
    else if(d.kind==="team-plan"&&requested==="team-plan"&&selected){selected.departure=d.departure;showExpeditionResult(true,true);}
+   else if(d.kind==="team-release"&&requested==="team-release"&&selected&&Array.isArray(d.reserves)&&d.departure){selected.reserves=d.reserves;selected.departure=d.departure;showExpeditionResult(true,true);}
+   else if(d.kind==="error"&&requested==="team-release"){showExpeditionResult(true,true);const status=root.querySelector<HTMLElement>(".account-team-plan-status");if(status)status.textContent=tr("No se pudo despedir al integrante.","Could not release the member.","Não foi possível despedir o membro.");}
    else if(d.kind==="error"&&requested==="team-plan"){showExpeditionResult(true,true);const status=root.querySelector<HTMLElement>(".account-team-plan-status");if(status)status.textContent=tr("No se pudo guardar la formación.","Could not save the formation.","Não foi possível salvar a formação.");}
    else if(d.kind==="thunderwave-story"&&requested==="thunderwave-story"&&selected){selected.thunderwaveReward=d.reward;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;showStory(d.step,true);}
    else if(d.kind==="expedition"&&(requested==="expedition"||requested==="retry-expedition"||requested==="next-expedition"||requested==="revisit-expedition")){
