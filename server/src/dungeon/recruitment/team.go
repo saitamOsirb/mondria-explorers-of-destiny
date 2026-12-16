@@ -119,8 +119,8 @@ func (s TeamState) AdvanceIntroduction(c *progression.Catalog,moves *combatdata.
 }
 
 // ReleaseResident removes only a permanent reserve after the introduction.
-// The native farewell action protects leader and partner; held items are not
-// modeled by this roster yet (friend_area_action_menu.c sub_8027DCC).
+// The native farewell protects leader and partner. Until ground item return
+// is implemented, require retrieval of held seeds before dismissal.
 func (s TeamState) ReleaseResident(c *progression.Catalog, hero, partner int, id string) (TeamState, bool, error) {
  if err:=s.Validate(c,hero,partner);err!=nil{return s,false,err}
  if s.Introduction!=3||id==""||len(id)>128{return s,false,fmt.Errorf("resident-release-locked")}
@@ -128,7 +128,7 @@ func (s TeamState) ReleaseResident(c *progression.Catalog, hero, partner int, id
  next.Reserves=make([]Resident,0,len(s.Reserves))
  found:=false
  for _,row:=range s.Reserves{
-  if row.Member.ID==id{found=true;continue}
+  if row.Member.ID==id{if row.Member.HeldSeed!=""{return s,false,fmt.Errorf("resident-held-item-return-required")};found=true;continue}
   next.Reserves=append(next.Reserves,row)
  }
  if !found{return s,false,nil}
