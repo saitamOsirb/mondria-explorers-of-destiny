@@ -292,4 +292,45 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  event=call("expedition","","turn",map[string]any{"type":"wait","expectedRevision":revisit["revision"]})
  if event["accepted"]!=true{t.Fatal("get away turn rejected")}
  for _,raw:=range event["events"].([]any){e:=raw.(map[string]any);if e["actorId"]=="story-magnemite"&&(e["type"]=="reserve-hit"||e["type"]=="reserve-move"){t.Fatal("fleeing resident attacked",e)}}
+ // Cross a fixture learnset threshold through an actual leader KO.
+ if call("expedition","","turn",tactic("story-magnemite",0))["accepted"]!=true{t.Fatal("default reserve tactic rejected")}
+ grown,err=species.At(81,6);if err!=nil{t.Fatal(err)}
+ grown.Experience=599
+ member()["progress"]=grown
+ member()["moves"]=[]map[string]any{{"moveId":154,"pp":21,"maxPp":22}}
+ delete(member(),"pendingMoves");delete(member(),"deferredMoves");delete(member(),"disabledMoveIds")
+ delete(revisit,"ordinaryAdmission")
+ hero=revisit["hero"].(map[string]any);hero["x"],hero["y"],hero["attack"]=float64(1),float64(1),float64(70)
+ revisit["storyCompanionPosition"]=map[string]any{"x":1,"y":2}
+ reserve()["x"],reserve()["y"]=float64(3),float64(3)
+ actors()[1].(map[string]any)["x"],actors()[1].(map[string]any)["y"]=float64(4),float64(3)
+ revisit["enemies"]=[]map[string]any{{"id":"learn-enemy","x":2,"y":1,"speciesId":19,"redPmdId":19,"redLevel":3,"hp":1,"maxHp":20,"attack":1,"defense":0,"redMoves":[]map[string]any{}}}
+ event=call("expedition","","turn",map[string]any{"type":"attack","dx":1,"dy":0,"expectedRevision":revisit["revision"]})
+ if event["accepted"]!=true||member()["progress"].(map[string]any)["level"]!=float64(7){t.Fatal("reserve level-up failed",event)}
+ slots:=func()[]any{return member()["moves"].([]any)}
+ if len(slots())!=2||slots()[1].(map[string]any)["moveId"]!=float64(182)||slots()[1].(map[string]any)["pp"]!=float64(17)||pp()!=float64(21){t.Fatal("reserve learning or PP incorrect",slots())}
+ moveToggle:=func(role string,id int,enabled bool)map[string]any{return map[string]any{"type":"reserve-move-enabled","role":role,"moveId":id,"enabled":enabled,"expectedRevision":revisit["revision"]}}
+ turnBefore=revisit["turn"]
+ disable:=moveToggle("story-magnemite",154,false)
+ if call("expedition","","turn",disable)["accepted"]!=true||revisit["turn"]!=turnBefore{t.Fatal("reserve disable rejected")}
+ if call("expedition","","turn",disable)["accepted"]!=false||call("expedition","","turn",moveToggle(uuid.NewString(),154,false))["accepted"]!=false{t.Fatal("stale or foreign move control")}
+ if call("expedition","","turn",moveToggle("story-magnemite",182,false))["accepted"]!=true{t.Fatal("second move disable rejected")}
+ engine=expedition.New();event=call("expedition","","state",nil)
+ learning:=event["view"].(map[string]any)["moveLearning"].([]any)
+ if len(learning)!=4||learning[2].(map[string]any)["role"]!="story-magnemite"{t.Fatal("missing resident learning view",learning)}
+ for _,raw:=range learning[2].(map[string]any)["slots"].([]any){if raw.(map[string]any)["enabled"]!=false{t.Fatal("resident move settings lost")}}
+ revisit["enemies"]=[]map[string]any{{"id":"disabled-enemy","x":3,"y":2,"speciesId":19,"redPmdId":19,"redLevel":3,"hp":100,"maxHp":100,"attack":1,"defense":0,"redMoves":[]map[string]any{{"moveId":154,"pp":22,"maxPp":22}}}}
+ reserve()["x"],reserve()["y"]=float64(3),float64(3)
+ event=call("expedition","","turn",map[string]any{"type":"wait","expectedRevision":revisit["revision"]})
+ if event["accepted"]!=true{t.Fatal("disabled reserve wait rejected")}
+ for _,raw:=range event["events"].([]any){e:=raw.(map[string]any);if e["actorId"]=="story-magnemite"&&(e["type"]=="reserve-move"||e["type"]=="reserve-hit"){t.Fatal("disabled reserve used a move or basic attack",e)}}
+ // Seed an eligible FIFO offer independently from the level-up fixture.
+ member()["pendingMoves"]=[]int{217}
+ learn:=map[string]any{"type":"learn-move","role":"story-magnemite","moveId":217,"replaceSlot":0,"expectedRevision":revisit["revision"]}
+ turnBefore=revisit["turn"]
+ if call("expedition","","turn",learn)["accepted"]!=true||revisit["turn"]!=turnBefore{t.Fatal("reserve replacement rejected")}
+ if slots()[0].(map[string]any)["moveId"]!=float64(217)||slots()[0].(map[string]any)["pp"]!=float64(20){t.Fatal("wrong replacement",slots())}
+ if call("expedition","","turn",learn)["accepted"]!=false{t.Fatal("duplicate replacement")}
+ engine=expedition.New();event=call("expedition","","state",nil)
+ if slots()[0].(map[string]any)["moveId"]!=float64(217)||len(member()["disabledMoveIds"].([]any))!=1{t.Fatal("replacement state not restored")}
 }
