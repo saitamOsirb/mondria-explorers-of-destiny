@@ -82,3 +82,7 @@ Pruebas: `npm run test:dungeon:portraits`. Ejecutar `npm start` sin SkipBuild pa
 `node tools/mystery-dungeon/repair-explorers-story-assets.mjs --mt-steel --rom D:/pmd.gba` utiliza la ROM únicamente para atlas de terreno; reinstala los actores desde PMD. Si la biblioteca local está incompleta, indicar `--assets <carpeta SpriteCollab>` con los recursos requeridos. No se extraen sprites de personajes de la ROM en esta ruta. Los grupos de sueño nativos históricos son una ruta separada pendiente de migración.
 
 El cargador PMD resuelve cadenas `CopyOf` explícitas y rechaza ciclos o destinos inválidos. La reparación general enumera las especies faltantes en un único diagnóstico. En SpriteCollab@1ba5fbb1, los XML de Diglett, Dugtrio, Magnemite y Skarmory no declaran Faint; no se inventa un alias a Sleep ni se usa arte GBA.
+
+### Wigglytuff (0040) ausente de PMDO local
+
+`npm run gba:wigglytuff:install-local` descarga explícitamente solo XML, Idle/Walk, sombras, créditos y licencia de SpriteCollab@1ba5fbb1, verifica los siete hashes Git y las dimensiones antes de invocar el reparador de GS1 g9. La caché separada bajo local-rom-assets no sobrescribe la biblioteca existente; no se publica arte ni se usa la ROM como fallback. Si la caché fue alterada, revisar y mover manualmente la carpeta indicada en el error. Se conserva la alternativa offline `node tools/mystery-dungeon/repair-explorers-story-assets.mjs --wigglytuff-intro --assets <biblioteca>`.

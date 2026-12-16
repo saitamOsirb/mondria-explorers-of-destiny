@@ -462,3 +462,7 @@ El propietario confirmó 32/32 Node y compilación y suites Go en 950a0df; el in
 ## Mecánicas Go — Polvo Escudo y Dicha
 
 Integrar Polvo Escudo y Dicha en las tiradas secundarias de movimientos dañinos ya soportadas (estados, velocidad, etapas, multiplicadores, carga y doble aguijón). Fuente pret/pmd-red@69fd3c11 dungeon_move_util.c y tabla original de especies. Identidad PMD derivada para los tres roles; se conserva el consumo de RNG actual y los ataques de estado directos. No implementa supresión de habilidades, todas las variantes de RollSecondaryEffect ni mensaje específico de habilidad. Sintaxis JS comprobada; pruebas Go añadidas, ejecución y comparación ROM pendientes.
+
+## Monte Acero — fuente PMD de Wigglytuff
+
+En 7a0d052f el propietario confirmó 36/36 Node, incluida la exportación real de Pokémon Square; el siguiente bloqueo es la ausencia de Sprite/0040 en su biblioteca PMDO. Se comprobaron en SpriteCollab@1ba5fbb1 los siete blobs (XML, Idle/Walk y sombras, créditos y licencia). Se agrega instalador explícito local con verificación de hashes, caché aislada y reutilización del reparador de escena. No se modifican las partidas ni se emplea GBA para actores. Descarga, conversión WebP y prueba nueva pendientes en Windows; no se declara arranque ni escena verificada.
