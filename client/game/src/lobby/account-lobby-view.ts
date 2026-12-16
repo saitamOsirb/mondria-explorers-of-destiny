@@ -10,7 +10,7 @@ export function campaignLobbyAction(status:DungeonView["status"]):"resume"|"retr
 }
 interface Options {
  language:string;selected:AccountCampaignSave;view:DungeonView;
- onExit:()=>void;onBack:()=>void;onPlay:()=>void;onPlanReserve?:(id:string)=>void;onRefuge?:()=>void;onSettings?:()=>void;
+ onExit:()=>void;onBack:()=>void;onPlay:()=>void;onPlanReserve?:(id:string)=>void;onReleaseReserve?:(id:string)=>void;onRefuge?:()=>void;onSettings?:()=>void;
  campaignReplay?:boolean;revisitStages?:readonly ("tiny-woods"|"thunderwave-cave"|"mt-steel")[];onRevisit?:(stage:"tiny-woods"|"thunderwave-cave"|"mt-steel")=>void;onLeaveRevisit?:()=>void;
 }
 // Original skin expects these base flex primitives from DungeonHub's stylesheet.
@@ -190,6 +190,23 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
     if(candidate&&plan&&!o.campaignReplay&&v.status==="cleared"&&o.onPlanReserve){
      const control=button(chosen?t("Dejar en reserva","Stand by","Deixar em reserva"):t("Preparar salida","Prepare departure","Preparar saída"),"mondria-dungeon__rescue-secondary",()=>o.onPlanReserve?.(chosen?"":m.id));
      control.disabled=!chosen&&!candidate.eligible;control.setAttribute("aria-pressed",String(chosen));item.append(control);
+    }
+    if(plan&&!o.campaignReplay&&v.status==="cleared"&&o.onReleaseReserve){
+     const farewell=button(t("Despedir","Say farewell","Despedir"),"mondria-dungeon__rescue-secondary",()=>{
+      if(item.querySelector("[data-farewell-confirm]"))return;
+      farewell.disabled=true;
+      const prompt=make("div","");prompt.dataset.farewellConfirm="true";
+      const message=make("span","",t("¿Despedir definitivamente a ","Permanently say farewell to ","Despedir definitivamente de ")+m.name+"?");
+      prompt.append(message);
+      const cancel=button(t("No","No","Não"),"mondria-dungeon__rescue-secondary",()=>{prompt.remove();farewell.disabled=false;farewell.focus();});
+      let second=m.id==="story-magnemite";
+      const yes=button(t("Sí","Yes","Sim"),"mondria-dungeon__rescue-secondary",()=>{
+       if(second){second=false;message.textContent=t("¿Seguro? No podrás recuperar a este integrante.","Are you sure? You cannot recover this member.","Tem certeza? Não poderá recuperar este membro.");cancel.focus();return;}
+       o.onReleaseReserve?.(m.id);
+      });
+      prompt.append(cancel,yes);item.append(prompt);cancel.focus();
+     });
+     item.append(farewell);
     }
     items.append(item);
    }
