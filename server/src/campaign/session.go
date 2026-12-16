@@ -29,7 +29,7 @@ type Session struct {
 	engine *expedition.Engine
 }
 
-const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'reunionReward',reunion_reward,'story',post_rescue_step,'cave',thunderwave_step,'teamMoney',team_money,'thunderwaveCashSettled',thunderwave_cash_settled,'steelStep',mt_steel_step,'steelReward',mt_steel_reward)`
+const fields = `jsonb_build_object('id',id,'hero',hero_species,'partner',partner_species,'heroName',hero_name,'partnerName',partner_name,'checkpoint',checkpoint,'createdAt',created_at,'teamName',team_name,'thunderwaveReward',thunderwave_reward,'reunionReward',reunion_reward,'story',post_rescue_step,'cave',thunderwave_step,'teamMoney',team_money,'thunderwaveCashSettled',thunderwave_cash_settled,'steelStep',mt_steel_step,'steelReward',mt_steel_reward,'sinisterStep',sinister_step,'sinisterClears',sinister_clears)`
 
 var namePattern = regexp.MustCompile(`^[\pL\pN][\pL\pN .'-]*$`)
 
@@ -179,7 +179,9 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 		}
 		return object{"kind":"team-plan","departure":plan},tx.Commit(ctx)
 	}
-	if kind == "mt-steel-story" {
+	if kind=="sinister-prelude"{return sinisterPrelude(ctx,tx,save,main,revisit,cmd)}
+    if kind=="revisit-expedition"&&save["steelStep"]==float64(7)&&save["sinisterStep"]!=float64(1)&&save["sinisterStep"]!=float64(6){return protocol.Failure("STORY_LOCKED"),nil}
+    if kind == "mt-steel-story" {
 		if revisit["status"] == "active" { return protocol.Failure("STORY_LOCKED"), nil }
 		return steelStory(ctx, tx, person.Owner, save, main, cmd)
 	}
@@ -243,6 +245,7 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 	if person.engine == nil {
 		person.engine = expedition.New()
 	}
+	wasRevisit:=revisit["status"]=="active"
 	event, main, first, revisit, err := person.engine.Expedition(save, cmd, main, first, revisit)
 	if err != nil || main == nil {
 		return event, err
@@ -250,7 +253,16 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 	if detail,ok:=event["event"].(object);ok&&detail["reserveResult"]!=nil{
 		if err=settleDepartureReserve(ctx,tx,person.Owner,id,detail);err!=nil{return nil,err}
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO mondria_explorers_campaign_expeditions(campaign_id,run_json,first_rescue_json,revisit_json) VALUES($1,$2,$3,$4) ON CONFLICT(campaign_id) DO UPDATE SET run_json=excluded.run_json,first_rescue_json=excluded.first_rescue_json,revisit_json=excluded.revisit_json,updated_at=now()`, id, main, first, revisit)
+	if detail,ok:=event["event"].(object);ok&&wasRevisit&&revisit==nil&&detail["accepted"]==true&&save["steelStep"]==float64(7){
+      if view,ok:=detail["view"].(object);ok&&view["status"]=="cleared"{
+        next,count:=SettleSinisterOuting(int(save["sinisterStep"].(float64)),int(save["sinisterClears"].(float64)))
+        if next!=int(save["sinisterStep"].(float64)){
+          if _,err=tx.Exec(ctx,"UPDATE"+persistence.CampaignTable+"SET sinister_step=$2,sinister_clears=$3 WHERE id=$1",id,next,count);err!=nil{return nil,err}
+          detail["sinisterStep"]=next;detail["sinisterClears"]=count
+        }
+      }
+    }
+    _, err = tx.Exec(ctx, `INSERT INTO mondria_explorers_campaign_expeditions(campaign_id,run_json,first_rescue_json,revisit_json) VALUES($1,$2,$3,$4) ON CONFLICT(campaign_id) DO UPDATE SET run_json=excluded.run_json,first_rescue_json=excluded.first_rescue_json,revisit_json=excluded.revisit_json,updated_at=now()`, id, main, first, revisit)
 	if err != nil {
 		return nil, err
 	}
