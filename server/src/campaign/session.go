@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/expedition"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/recruitment"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/persistence"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/town"
