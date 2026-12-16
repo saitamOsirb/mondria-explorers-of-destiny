@@ -7,7 +7,7 @@ import (
 )
 
 func TestReservedReunionItems(t *testing.T) {
- run := map[string]any{"bag":[]any{map[string]any{"kind":"ration","quantity":float64(8)}}}
+ run := map[string]any{"bag":[]any{map[string]any{"kind":"ration","quantity":float64(20)}}}
  _, receipt, _ := campaign.GrantReunionReward(run,nil)
  // Emulate the JSONB round trip performed by PostgreSQL.
  raw,_ := json.Marshal(receipt)
