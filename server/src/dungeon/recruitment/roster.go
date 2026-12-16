@@ -10,6 +10,7 @@ import (
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/combatdata"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/friendarea"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/iq"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/items"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/tactics"
 )
@@ -27,6 +28,7 @@ type Member struct {
 	DeferredMoves []int `json:"deferredMoves,omitempty"`
 	DisabledMoveIDs []int `json:"disabledMoveIds,omitempty"`
 	IQ int `json:"iq"`
+	HeldSeed string `json:"heldSeed,omitempty"`
 	Tactic tactics.ID `json:"tactic,omitempty"` // zero is Together for historical residents
 	IQFlags *uint32 `json:"iqFlags,omitempty"` // optional for existing residents
 	Role string `json:"role"`
@@ -70,6 +72,7 @@ func validateMember(c *progression.Catalog,m Member)(progression.Species,error){
 		(m.Role!="hero"&&m.Role!="companion"&&m.Role!="recruit"){
 		return progression.Species{},fmt.Errorf("invalid-recruit-member")
 	}
+	if !items.ValidHeldSeed(m.HeldSeed){return progression.Species{},fmt.Errorf("invalid-resident-held-seed")}
 	if m.IQFlags!=nil { if err:=(iq.State{Points:m.IQ,Flags:*m.IQFlags}).Validate();err!=nil{return progression.Species{},err} }
 	p,err:=c.Metadata(m.PMDID,false);if err!=nil{return p,err}
 	if _,ok:=friendarea.Lookup(p.FriendArea);!ok{return p,fmt.Errorf("unknown-recruit-friend-area")}
