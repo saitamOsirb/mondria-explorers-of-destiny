@@ -1277,7 +1277,8 @@ var rules = (() => {
     const critical = attacker.teamMember && critRoll < critChance;
     const modifier = integer2((_e = input.moveModifierQ8) != null ? _e : 256, 0, 65535, "move-modifier");
     const result = nativeDungeonDamage(rawAtk, atk, def, attacker.level, type.multiplierQ16, modifier,
-      varianceRoll, Boolean(attacker.teamMember), stab, Boolean(input.waterSport && moveType === "TYPE_FIRE"), Boolean(critical));
+      varianceRoll, Boolean(attacker.teamMember), stab, Boolean(input.waterSport && moveType === "TYPE_FIRE"), Boolean(critical),
+      nativeLowHPTypeBoost(attacker.abilityPmdId ?? 0, moveType, attacker.hp ?? 0, attacker.maxHp ?? 0));
     if (result.overflow)
       throw new RangeError("red-fixed-overflow");
     const immune = nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, moveType);
@@ -2822,7 +2823,7 @@ var rules = (() => {
       throw Error("red-companion-learning-species-mismatch");
     validateRedLearning(context.moves, learning, !!pilot.weightDigest && !!context.weights, !!context.speedClockEnabled);
     const profile2 = red.byDex(partner.speciesId), stats = redProgressAt(profile2, partner.dungeonLevel);
-    const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId };
+    const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, hp: run.storyCompanionVitals?.hp ?? stats.hp, maxHp: run.storyCompanionVitals?.maxHp ?? stats.maxHp, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId };
     const targets = enemies.map((e) => targetFrom(e, red, context));
     const input = { actorId: "story-companion", catalog: context.moves, slots: learning.slots, floor: run.floor, actor, targets, wallAttacker: !!context.wallActorsEnabled && redWallCombatAllowed(run.floor, (_a = context.terrainMovement) == null ? void 0 : _a.byPmd(profile2.pmdId)), allies: [hero, ...allies], protectedIds, ...forcedDirection ? { forcedDirection } : {}, companion: { ...hero, ...run.redHeroOffense, id: hero.individualId }, hasSpeed: !!context.speedClockEnabled, speedAllies: [{ ...hero, ...run.redHeroConditions, id: hero.individualId }], waterSport };
     const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), ...(companionIQ ? { elementalPreference: iqEnabled(companionIQ,11), statusChecker: iqEnabled(companionIQ,8) } : {}), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });

@@ -25,6 +25,13 @@ func multiplyDungeonQ16(a, b int64) (int64, error) {
 func CalculateDamage(rawAttack, attack, defense, level, typeMultiplier, moveModifier, variance int64,
 	teamMember, stab, waterSport, critical bool,
 ) (damage, base int64, err error) {
+	return CalculateDamageWithAbility(rawAttack, attack, defense, level, typeMultiplier, moveModifier, variance, teamMember, stab, waterSport, critical, false)
+}
+
+// CalculateDamageWithAbility applies the low-HP type boost before STAB.
+func CalculateDamageWithAbility(rawAttack, attack, defense, level, typeMultiplier, moveModifier, variance int64,
+	teamMember, stab, waterSport, critical, lowHPBoost bool,
+) (damage, base int64, err error) {
 	term := (attack-defense)*(q16/8) + rawAttack*q16/3
 	if teamMember {
 		term = (attack-defense)*(q16/8) + level*43690
@@ -40,6 +47,9 @@ func CalculateDamage(rawAttack, attack, defense, level, typeMultiplier, moveModi
 	base = max(q16, min(999*q16, quadratic+2*term-defense*q16+10*q16))
 
 	multiplier := typeMultiplier
+	if lowHPBoost {
+		multiplier *= 2
+	}
 	// Type and same-type/weather/critical modifiers are bounded by the rules.
 	if stab {
 		multiplier = (multiplier*98304 + q16/2) / q16

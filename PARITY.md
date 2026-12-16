@@ -475,3 +475,8 @@ Integrar Levitación como inmunidad real a daño de tipo Tierra en cálculo ordi
 ## Monte Acero — revisita posterior al club
 
 El propietario confirmó 37/37 Node, instalación real del mapa/actor 0040 y build y paquetes Go en 643298cd9 (las pruebas con PostgreSQL desechable no quedan certificadas). Se habilita la revisita a Monte Acero únicamente después de steelStep=7, con nueve pisos y cumbre sin Skarmory ni Diglett, conforme a CUTSCENE_MT_STEEL_POSTSTORY/sub_8086B94 de pret/pmd-red@69fd3c11. Se conserva el layout de cumbre proyectado existente, no el fixed room exacto. Se evita volver a disparar escenas y recompensas de historia; la salida sigue usando el contrato de escaleras de Mondria. Se conserva la misión principal y la progresión de revisitas. El cliente incorpora la tarjeta de Monte Acero y diferencia el desbloqueo narrativo del reclutamiento salvaje todavía no disponible por falta de actores adicionales. Se añade prueba del motor Go que recorre escaleras hasta la salida y comprueba bloqueo previo, conservación del run principal y cumbre sin guardianes. No se declara ejecutada la prueba nueva ni comparación ROM.
+
+
+## Mecánicas Go — habilidades de PS bajos
+
+Integrar Espesura, Mar Llamas, Torrente y Enjambre según dungeon_damage.c de pret/pmd-red@69fd3c11: HP vivo <= floor(maxHP/4), tipo correspondiente, multiplicador Q16 0x20000 antes de STAB. Identidad PMD de tabla original y PS actuales de los tres roles. API CalculateDamage existente preservada; nuevo camino con habilidad en motor productivo. Sin cambios de guardado, RNG ni catálogos locales. No implementa indicadores visuales, supresión de habilidades ni otros modificadores. Sintaxis JS comprobada, pruebas Go añadidas sin ejecución confirmada; cotejo ROM pendiente.

@@ -51,10 +51,10 @@ func New() *Engine {
 		return encodeJSON(layout.PlanLiquid(floor, seed, tileset, density, kind))
 	})
 	vm.Set("nativeDungeonDamage", func(rawAttack, attack, defense, level, multiplier, modifier, variance int64,
-		teamMember, stab, waterSport, critical bool,
+		teamMember, stab, waterSport, critical, lowHPBoost bool,
 	) object {
-		damage, base, err := combat.CalculateDamage(rawAttack, attack, defense, level, multiplier, modifier, variance,
-			teamMember, stab, waterSport, critical)
+		damage, base, err := combat.CalculateDamageWithAbility(rawAttack, attack, defense, level, multiplier, modifier, variance,
+			teamMember, stab, waterSport, critical, lowHPBoost)
 		if err != nil {
 			return object{"overflow": true}
 		}
@@ -78,6 +78,7 @@ func New() *Engine {
 	vm.Set("nativeAbilityBlocksStatus", mechanics.AbilityBlocksStatus)
 	vm.Set("nativeSecondaryEffect", mechanics.SecondaryEffect)
 	vm.Set("nativeBlocksGroundDamage", mechanics.BlocksGroundDamage)
+	vm.Set("nativeLowHPTypeBoost", mechanics.LowHPTypeBoost)
 	vm.Set("nativeStatusDuration", func(status string, roll int) int {
 		duration, ok := mechanics.StatusDuration(status, roll)
 		if !ok { panic(vm.NewTypeError("invalid-red-status-duration")) }
