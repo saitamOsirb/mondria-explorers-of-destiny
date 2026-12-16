@@ -5,7 +5,7 @@ export interface DungeonTeamMember {
 }
 export interface DungeonLearningMove {readonly moveId:number;readonly name:string;readonly pp:number;readonly maxPp:number;readonly enabled?:boolean}
 export interface DungeonLearningMember {
- readonly role:string;readonly slots:readonly DungeonLearningMove[];
+ readonly role:string;readonly slots:readonly DungeonLearningMove[];readonly linkMask?:number;
  readonly pendingCount:number;readonly deferredCount:number;readonly offer?:DungeonLearningMove;
 }
 export interface DungeonView {
@@ -198,7 +198,7 @@ function parseView(input: unknown): DungeonView | null {
       const ids=new Set<number>(),enabledGroups=new Set<number>(),points=member.points;
       for(const rawSkill of member.skills){
         const a=obj(rawSkill);
-        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==(reserve?[5,11,17,18,21,22,23].includes(a.id):([5,17,18,22].includes(a.id)||(member.role==="hero"&&a.id===16)||(member.role==="companion"&&[11,21,23].includes(a.id)))))return null;
+        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==(reserve?[5,11,17,18,21,22,23].includes(a.id):([5,17,18,22].includes(a.id)||(member.role==="hero"&&a.id===16)||(member.role==="companion"&&[6,11,21,23].includes(a.id)))))return null;
         ids.add(a.id);
         if(a.enabled){if(enabledGroups.has(groups[a.id]))return null;enabledGroups.add(groups[a.id]);}
       }
@@ -244,7 +244,7 @@ function parseView(input: unknown): DungeonView | null {
     for(const raw of v.moveLearning){
       const m=obj(raw);
       if(!m||typeof m.role!=="string"||roles.has(m.role)||!Array.isArray(m.slots)||m.slots.length>4||
-       !m.slots.every(validMove)||m.slots.some(slot=>m.role!=="hero"?typeof obj(slot)!.enabled!=="boolean":obj(slot)!.enabled!==undefined)||new Set(m.slots.map(slot=>obj(slot)!.moveId)).size!==m.slots.length||
+       (m.linkMask!==undefined&&(m.role!=="companion"||!int(m.linkMask,0,14)||(Number(m.linkMask)&1)!==0||(Number(m.linkMask)>>m.slots.length)!==0))||!m.slots.every(validMove)||m.slots.some(slot=>m.role!=="hero"?typeof obj(slot)!.enabled!=="boolean":obj(slot)!.enabled!==undefined)||new Set(m.slots.map(slot=>obj(slot)!.moveId)).size!==m.slots.length||
        !int(m.pendingCount,0,412)||!int(m.deferredCount,0,412)||
        (m.offer!==undefined&&(!validMove(m.offer)||m.pendingCount===0||m.slots.some(slot=>obj(slot)!.moveId===obj(m.offer)!.moveId))))return null;
       if(m.role!=="hero"&&m.role!=="companion"&&(!Array.isArray(v.reserveActors)||!v.reserveActors.some(raw=>{const a=obj(raw);return a?.id===m.role&&typeof a.hp==="number"&&a.hp>0;})))return null;
