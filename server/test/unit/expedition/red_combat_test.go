@@ -222,6 +222,23 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  if call("expedition","","turn",turn)["accepted"]!=false||pp()!=float64(21){t.Fatal("stale reserve turn")}
  engine=expedition.New();call("expedition","","state",nil)
  if pp()!=float64(21){t.Fatal("reserve PP lost on reconnect")}
+ // Feed the third member through the actual revision-checked command.
+ revisit["enemies"]=[]any{}
+ hero=revisit["hero"].(map[string]any);hero["x"],hero["y"]=float64(1),float64(1)
+ revisit["storyCompanionPosition"]=map[string]any{"x":1,"y":2}
+ reserve()["x"],reserve()["y"]=float64(2),float64(1)
+ revisit["bag"]=[]map[string]any{{"kind":"gummi-86","quantity":1}}
+ meal:=map[string]any{"type":"eat-gummi","role":"story-magnemite","itemId":86,"expectedRevision":revisit["revision"]}
+ event=call("expedition","","turn",meal)
+ if event["accepted"]!=true||member()["iq"].(float64)<=1||len(revisit["bag"].([]any))!=0{t.Fatal("reserve meal rejected",event)}
+ if call("expedition","","turn",meal)["accepted"]!=false{t.Fatal("duplicate reserve meal")}
+ points:=member()["iq"]
+ beforeIQTurn:=revisit["turn"]
+ toggle:=map[string]any{"type":"iq-skill","role":"story-magnemite","skillId":23,"enabled":true,"expectedRevision":revisit["revision"]}
+ if call("expedition","","turn",toggle)["accepted"]!=true||revisit["turn"]!=beforeIQTurn{t.Fatal("reserve IQ setting rejected")}
+ if call("expedition","","turn",toggle)["accepted"]!=false{t.Fatal("duplicate reserve IQ setting")}
+ engine=expedition.New();event=call("expedition","","state",nil)
+ if member()["iq"]!=points||int(member()["iqFlags"].(float64))&(1<<23)==0||len(event["view"].(map[string]any)["teamIQ"].([]any))!=3{t.Fatal("reserve IQ lost",event)}
  // Choose a deterministic qualifying defeat from the actual run RNG.
  hero=revisit["hero"].(map[string]any);hero["x"],hero["y"]=float64(1),float64(1);hero["attack"]=float64(70)
  revisit["storyCompanionPosition"]=map[string]any{"x":1,"y":2}
