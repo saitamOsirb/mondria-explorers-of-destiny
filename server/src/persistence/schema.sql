@@ -73,3 +73,7 @@ BEGIN
  END IF;
 END;
 $steel_followup$;
+
+-- Post-Wigglytuff story, separate from existing completed Mt. Steel saves.
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS sinister_step INTEGER NOT NULL DEFAULT 0 CHECK(sinister_step BETWEEN 0 AND 6);
+ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS sinister_clears INTEGER NOT NULL DEFAULT 0 CHECK(sinister_clears BETWEEN 0 AND 3);
