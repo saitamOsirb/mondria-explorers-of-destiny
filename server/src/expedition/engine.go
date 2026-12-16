@@ -81,6 +81,8 @@ func New() *Engine {
 	vm.Set("nativeLowHPTypeBoost", mechanics.LowHPTypeBoost)
 	vm.Set("nativeProtectsStats", mechanics.ProtectsStats)
 	vm.Set("nativeDefensiveTypeMultiplier", mechanics.DefensiveTypeMultiplier)
+	vm.Set("nativeWonderGuardBlocks", mechanics.WonderGuardBlocks)
+	vm.Set("nativeWonderGuardRegularDamage", mechanics.WonderGuardRegularDamage)
 	vm.Set("nativeStatusDuration", func(status string, roll int) int {
 		duration, ok := mechanics.StatusDuration(status, roll)
 		if !ok { panic(vm.NewTypeError("invalid-red-status-duration")) }

@@ -1282,7 +1282,8 @@ var rules = (() => {
     if (result.overflow)
       throw new RangeError("red-fixed-overflow");
     const immune = nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, moveType);
-    const damage = immune ? 0 : result.damage, baseQ16 = result.baseQ16;
+    const guarded = nativeWonderGuardBlocks(target2.abilityPmdId ?? 0, moveType, type.effectiveness);
+    const damage = immune || guarded ? 0 : result.damage, baseQ16 = result.baseQ16;
     return { damage, critical: critical && damage !== 0, stab, physical, effectiveness: immune ? 0 : type.effectiveness, baseQ16, attack: atk, defense: def };
   }
   function redAccuracyCheck(input) {
@@ -1313,6 +1314,7 @@ var rules = (() => {
   function redMagnitudeDamage(baseDamage, actor, target2, multiplierQ8, exposed = false) {
     if (nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, "TYPE_GROUND")) return {damage:0,effectiveness:0,critical:false};
     const type = redTypeEffect("TYPE_GROUND", target2.types, exposed);
+    if (nativeWonderGuardBlocks(target2.abilityPmdId ?? 0, "TYPE_GROUND", type.effectiveness)) return {damage:0,effectiveness:type.effectiveness,critical:false};
     const stab = actor.types.includes("TYPE_GROUND") ? Math.floor(type.multiplierQ16 * 3 / 2) : type.multiplierQ16;
     return { damage: Math.floor(baseDamage * multiplierQ8 / 256 * stab / 65536), effectiveness: type.effectiveness, critical: false };
   }
@@ -3445,7 +3447,7 @@ var rules = (() => {
       }
       const index=chooseCompanionMelee(run.floor,actor,enemies,false,[],true);
       if(index>=0){
-        const target=enemies[index],damage=redIsFrozen(target)||!redIncomingChargePolicy(target.redCharge?.moveId,0).allowed?0:dungeonBasicDamage(stagedEnemyStat(member.progress.attack,conditions.attackStage,"attack",conditions.attackMultiplierQ8),stagedEnemyStat(target.defense,target.defenseStage,"defense",target.defenseMultiplierQ8));
+        const target=enemies[index],damage=redIsFrozen(target)||!redIncomingChargePolicy(target.redCharge?.moveId,0).allowed?0:nativeWonderGuardRegularDamage(target.redPmdId??0,dungeonBasicDamage(stagedEnemyStat(member.progress.attack,conditions.attackStage,"attack",conditions.attackMultiplierQ8),stagedEnemyStat(target.defense,target.defenseStage,"defense",target.defenseMultiplierQ8)));
         enemies[index]={...target,hp:Math.max(0,target.hp-damage)};
         events.push({type:"reserve-hit",actorId:id,entityId:target.id,amount:damage});return actor;
       }
@@ -4038,7 +4040,7 @@ var rules = (() => {
       const defense = stagedEnemyStat(target2.defense, target2.defenseStage, "defense", target2.defenseMultiplierQ8);
       const frozen = redIsFrozen(target2);
       const chargeBlocked = !redIncomingChargePolicy((_B = target2.redCharge) == null ? void 0 : _B.moveId, 0).allowed;
-      const damage = frozen || chargeBlocked ? 0 : action.type === "attack" ? dungeonBasicDamage(stagedEnemyStat(hero.attack, heroOffense == null ? void 0 : heroOffense.attackStage, "attack", heroConditions == null ? void 0 : heroConditions.attackMultiplierQ8), defense) : Math.max(1, power + hero.attack - Math.floor(defense / 2));
+      const damage = frozen || chargeBlocked ? 0 : action.type === "attack" ? nativeWonderGuardRegularDamage(target2.redPmdId ?? 0, dungeonBasicDamage(stagedEnemyStat(hero.attack, heroOffense == null ? void 0 : heroOffense.attackStage, "attack", heroConditions == null ? void 0 : heroConditions.attackMultiplierQ8), defense)) : Math.max(1, power + hero.attack - Math.floor(defense / 2));
       enemies[targetIndex] = { ...target2, hp: Math.max(0, target2.hp - damage), ...red && action.type === "move" ? { redMoveHit: true } : {} };
       if (frozen || chargeBlocked)
         events.push({ type: "status-blocked", entityId: target2.id, status: chargeBlocked ? "charge" : "freeze" });
@@ -4097,7 +4099,7 @@ var rules = (() => {
       if (index >= 0) {
         const target2 = enemies[index], stats = redProgressAt(red.byDex(companionProgress.speciesId), companionProgress.dungeonLevel);
         const chargeBlocked = !redIncomingChargePolicy((_H = target2.redCharge) == null ? void 0 : _H.moveId, 0).allowed;
-        const damage = redIsFrozen(target2) || chargeBlocked ? 0 : dungeonBasicDamage(stagedEnemyStat(stats.attack, companionOffense == null ? void 0 : companionOffense.attackStage, "attack", companionConditions == null ? void 0 : companionConditions.attackMultiplierQ8), stagedEnemyStat(target2.defense, target2.defenseStage, "defense", target2.defenseMultiplierQ8));
+        const damage = redIsFrozen(target2) || chargeBlocked ? 0 : nativeWonderGuardRegularDamage(target2.redPmdId ?? 0, dungeonBasicDamage(stagedEnemyStat(stats.attack, companionOffense == null ? void 0 : companionOffense.attackStage, "attack", companionConditions == null ? void 0 : companionConditions.attackMultiplierQ8), stagedEnemyStat(target2.defense, target2.defenseStage, "defense", target2.defenseMultiplierQ8)));
         enemies[index] = { ...target2, hp: Math.max(0, target2.hp - damage) };
         events.push({ type: "companion-hit", entityId: target2.id, amount: damage });
         if (redIsFrozen(target2) || chargeBlocked)

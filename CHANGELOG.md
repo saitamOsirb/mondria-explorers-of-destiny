@@ -1,3 +1,7 @@
+## 2026-12-16 — Superguarda
+
+- Superguarda: PMD ID 317, fuente pret/pmd-red@69fd3c11 dungeon_damage.c. Bloqueo de daño de movimientos tipados no supereficaces, sin bloquear TYPE_NONE; rama Magnitude integrada provisionalmente. Ataques básicos de líder, compañero y reserva contra enemigos con la habilidad infligen 1 PS si no estaban bloqueados. Pendiente ataque básico enemigo contra miembros con la habilidad, daño fijo adicional, efectos secundarios, supresión, mensajes y cotejo ROM. Sintaxis JS comprobada, pruebas Go añadidas no ejecutadas.
+
 ## 2026-12-16 — Magnemite combatiente en revisitas (piloto)
 
 - Incorporar al residente seleccionado con posición, ataque, PP, HP, EXP y retorno persistente; añadir HUD, animaciones y adquisición local PMD 0081.
