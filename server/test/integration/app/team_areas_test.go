@@ -3,6 +3,7 @@ package app_test
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/uuid"
@@ -86,6 +87,29 @@ func TestPersistentTeamAreas(t *testing.T){
  link(0,6,"updated",220,0,7)
  link(4,7,"invalid",220,0,7)
  if err=db.QueryRow(ctx,"SELECT team_money FROM mondria_explorers_campaigns WHERE id=$1",id).Scan(&money);err!=nil||money!=220{t.Fatal("link fee duplicated",money,err)}
+ m,ty,w:=fixture.Combat(c)
+ dir:=t.TempDir()
+ for key,data:=range map[string][]byte{"MOVES":m,"COMBAT_TYPES":ty,"COMBAT_WEIGHTS":w}{
+  path:=filepath.Join(dir,key+".json")
+  if err=os.WriteFile(path,data,0600);err!=nil{t.Fatal(err)}
+  t.Setenv("MONDRIA_PMD_"+key+"_JSON",path)
+ }
+ if _,err=db.Exec(ctx,`UPDATE mondria_explorers_campaign_expeditions SET run_json=jsonb_set(run_json,'{redMovePilot,companionLearning}','{"slots":[{"moveId":154,"pp":22,"maxPp":22},{"moveId":217,"pp":20,"maxPp":20}]}') WHERE campaign_id=$1`,id);err!=nil{t.Fatal(err)}
+ partnerLink:=func(mask,rev int,want string,cash,wantMask,wantRev int){
+  t.Helper()
+  tx,err:=db.Begin(ctx);if err!=nil{t.Fatal(err)}
+  defer tx.Rollback(ctx)
+  v,err:=persistence.TeamLinkShop(ctx,tx,owner,id,c,"companion",mask,rev)
+  if err!=nil||v.Role!="companion"||v.Outcome!=want||v.Money!=cash||v.Mask!=wantMask||v.Revision!=wantRev{t.Fatal(v,err)}
+  if err=tx.Commit(ctx);err!=nil{t.Fatal(err)}
+ }
+ partnerLink(-1,-1,"ready",220,0,7)
+ partnerLink(2,7,"updated",70,2,8)
+ partnerLink(2,7,"stale",70,2,8)
+ link(-1,-1,"ready",70,0,8)
+ partnerLink(0,8,"updated",70,0,9)
+ partnerLink(2,9,"insufficient",70,0,9)
+
 
 	if _,err=db.Exec(ctx,"DELETE FROM mondria_explorers_campaigns WHERE id=$1 AND account_id=$2",id,owner);err!=nil{t.Fatal(err)}
 	if err=db.QueryRow(ctx,"SELECT count(*) FROM mondria_explorers_team_areas WHERE campaign_id=$1",id).Scan(&n);err!=nil||n!=0{t.Fatal("orphan area state",n,err)}
