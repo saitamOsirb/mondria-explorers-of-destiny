@@ -382,4 +382,24 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  event=call("revisit-expedition","thunderwave-cave","state",nil)
  held=event["view"].(map[string]any)["starterHeldSeeds"].(map[string]any)
  if held["hero"]!="reviver-seed"||held["companion"]!="plain-seed"{t.Fatal("starter held state not carried",held)}
+ // Manual ground exchanges exercise the real revision-checked engine.
+ revisit["floor"]=map[string]any{"dungeonId":"thunderwave-cave","number":1,"width":6,"height":6,"rows":[]string{"######","#....#","#....#","#....#","#...>#","######"},"rooms":[]map[string]any{{"id":0,"x":1,"y":1,"width":4,"height":4}},"spawn":map[string]any{"x":1,"y":1},"stairs":map[string]any{"x":4,"y":4}}
+ hero=revisit["hero"].(map[string]any);hero["x"],hero["y"]=float64(1),float64(1)
+ revisit["storyCompanionPosition"]=map[string]any{"x":1,"y":2}
+ revisit["enemies"]=[]any{};revisit["groundItems"]=[]any{};revisit["traps"]=[]any{}
+ revisit["bag"]=[]map[string]any{{"kind":"ration","quantity":19},{"kind":"plain-seed","quantity":1}}
+ groundCmd:=func(typ,kind string)map[string]any{c:=map[string]any{"type":typ,"expectedRevision":revisit["revision"]};if kind!=""{c["kind"]=kind};return c}
+ drop:=groundCmd("drop-item","plain-seed")
+ if call("expedition","","turn",drop)["accepted"]!=true||call("expedition","","turn",drop)["accepted"]!=false{t.Fatal("ground drop or stale revision")}
+ engine=expedition.New();event=call("expedition","","state",nil)
+ view:=event["view"].(map[string]any)
+ if view["bagCapacity"]!=float64(20)||len(view["visibleItems"].([]any))!=1{t.Fatal("ground item not restored",view)}
+ if call("expedition","","turn",groundCmd("swap-item","ration"))["accepted"]!=true{t.Fatal("ground swap rejected")}
+ if call("expedition","","turn",groundCmd("pickup-item",""))["accepted"]!=true{t.Fatal("manual pickup rejected")}
+ if len(revisit["groundItems"].([]any))!=0{t.Fatal("ground item not removed")}
+ bag=revisit["bag"].([]any)
+ if len(bag)!=2||bag[0].(map[string]any)["quantity"]!=float64(19)||bag[1].(map[string]any)["quantity"]!=float64(1){t.Fatal("inventory conservation",bag)}
+ revisit["groundItems"]=[]map[string]any{{"id":"full-ground","x":1,"y":1,"kind":"gummi-86"}}
+ if call("expedition","","turn",groundCmd("pickup-item",""))["accepted"]!=false{t.Fatal("overfilled toolbox")}
+ if call("expedition","","turn",groundCmd("swap-item","plain-seed"))["accepted"]!=true{t.Fatal("full toolbox swap rejected")}
 }
