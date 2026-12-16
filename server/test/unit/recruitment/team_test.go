@@ -105,6 +105,10 @@ func TestOrdinaryAdmissionAndSettlement(t *testing.T){
  trained.IQFlags=&flags;trained.Tactic=2
  saved,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});if err!=nil||saved.Reserves[1].Member.Tactic!=2{t.Fatal("tactic not persisted",err)}
  trained.Tactic=9;if _,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("locked tactic persisted")}
+ trained.Tactic=2;trained.PendingMoves=[]int{217};trained.DeferredMoves=[]int{182};trained.DisabledMoveIDs=[]int{154}
+ saved,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});if err!=nil||!reflect.DeepEqual(saved.Reserves[1].Member.PendingMoves,[]int{217})||!reflect.DeepEqual(saved.Reserves[1].Member.DisabledMoveIDs,[]int{154}){t.Fatal("learning state not persisted",err)}
+ trained.PendingMoves=[]int{154};if _,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("duplicate learning slot persisted")}
+ trained.PendingMoves=[]int{217};trained.DisabledMoveIDs=[]int{217};if _,err=selected.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:trained}});err==nil{t.Fatal("foreign disabled slot persisted")}
  member.Progress.HP=0
  fainted,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}})
  if err!=nil||len(fainted.Reserves)!=1{t.Fatal("fainted temporary recruit persisted",err)}
