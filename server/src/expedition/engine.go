@@ -279,6 +279,8 @@ func New() *Engine {
         if err:=json.Unmarshal([]byte(raw),&bag);err!=nil{panic(vm.NewGoError(err))}
         return bag
     }
+    vm.Set("nativeRedInventorySize",func()int{return items.InventorySize})
+    vm.Set("nativeRedGroundExchange",func(raw,ground,action,kind string,capacity int)string{return encodeJSON(items.GroundExchange(readSeedBag(raw),ground,action,kind,capacity))})
     vm.Set("nativeRedHeldSeedExchange",func(raw,held,kind string,capacity int)string{return encodeJSON(items.Exchange(readSeedBag(raw),held,kind,capacity))})
     vm.Set("nativeRedHeldSeedRevive",func(raw,held string,itemMaster bool)string{return encodeJSON(items.Revive(readSeedBag(raw),held,itemMaster))})
     vm.Set("nativeRedIQDefault",func()string{return encodeJSON(iq.Default())})
