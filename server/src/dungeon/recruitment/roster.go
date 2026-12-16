@@ -23,6 +23,9 @@ type Member struct {
 	Name string `json:"name"`
 	Progress progression.Progress `json:"progress"`
 	Moves []combatdata.Slot `json:"moves"`
+	PendingMoves []int `json:"pendingMoves,omitempty"`
+	DeferredMoves []int `json:"deferredMoves,omitempty"`
+	DisabledMoveIDs []int `json:"disabledMoveIds,omitempty"`
 	IQ int `json:"iq"`
 	Tactic tactics.ID `json:"tactic,omitempty"` // zero is Together for historical residents
 	IQFlags *uint32 `json:"iqFlags,omitempty"` // optional for existing residents
@@ -85,6 +88,9 @@ func validateMember(c *progression.Catalog,m Member)(progression.Species,error){
 		}
 		seen[move.MoveID]=true
 	}
+	disabled:=map[int]bool{}
+	for _,id:=range m.DisabledMoveIDs{if !seen[id]||disabled[id]{return p,fmt.Errorf("invalid-resident-disabled-move")};disabled[id]=true}
+	for _,queue:=range [][]int{m.PendingMoves,m.DeferredMoves}{if len(queue)>412{return p,fmt.Errorf("invalid-resident-learning-queue")};for _,id:=range queue{if id<1||id>412||seen[id]{return p,fmt.Errorf("invalid-resident-learning-queue")};seen[id]=true}}
 	return p,nil
 }
 
@@ -103,7 +109,7 @@ func (r Roster) Validate(c *progression.Catalog) error {
 	return nil
 }
 
-func cloneMember(m Member) Member {m.Moves=append([]combatdata.Slot{},m.Moves...);if m.IQFlags!=nil{flags:=*m.IQFlags;m.IQFlags=&flags};return m}
+func cloneMember(m Member) Member {m.Moves=append([]combatdata.Slot{},m.Moves...);m.PendingMoves=append([]int(nil),m.PendingMoves...);m.DeferredMoves=append([]int(nil),m.DeferredMoves...);m.DisabledMoveIDs=append([]int(nil),m.DisabledMoveIDs...);if m.IQFlags!=nil{flags:=*m.IQFlags;m.IQFlags=&flags};return m}
 
 func cloneRoster(r Roster) Roster {
 	next:=Roster{Owned:append(friendarea.Ownership{},r.Owned...),Residents:[]Resident{}}
