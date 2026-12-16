@@ -279,6 +279,24 @@ func New() *Engine {
         if err:=json.Unmarshal([]byte(raw),&bag);err!=nil{panic(vm.NewGoError(err))}
         return bag
     }
+    vm.Set("nativeRedLinkChain",func(raw string,mask,head int)string{
+        var ids []int
+        if err:=json.Unmarshal([]byte(raw),&ids);err!=nil{panic(vm.NewGoError(err))}
+        slots,err:=combatdata.Chain(ids,mask,head)
+        if err!=nil{return "null"}
+        return encodeJSON(slots)
+    })
+    vm.Set("nativeRedPruneLinks",func(raw string,mask int)int{
+        var slots []combatdata.Slot
+        if err:=json.Unmarshal([]byte(raw),&slots);err!=nil{panic(vm.NewGoError(err))}
+        next,err:=combatdata.PruneLinks(slots,mask);if err!=nil{panic(vm.NewGoError(err))}
+        return next
+    })
+    vm.Set("nativeRedValidLinks",func(raw string,mask int)bool{
+        var ids []int
+        if json.Unmarshal([]byte(raw),&ids)!=nil{return false}
+        return combatdata.ValidateLinks(ids,mask)==nil
+    })
     vm.Set("nativeRedInventorySize",func()int{return items.InventorySize})
     vm.Set("nativeRedGroundExchange",func(raw,ground,action,kind string,capacity int)string{return encodeJSON(items.GroundExchange(readSeedBag(raw),ground,action,kind,capacity))})
     vm.Set("nativeRedHeldSeedExchange",func(raw,held,kind string,capacity int)string{return encodeJSON(items.Exchange(readSeedBag(raw),held,kind,capacity))})
