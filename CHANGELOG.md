@@ -1,3 +1,7 @@
+## 2026-12-16 — Enlaces del compañero
+
+- Gulpin permite editar los movimientos enlazados del compañero con saldo compartido y revisión transaccional. La IA ejecuta el grupo en orden, usa PP independientes, respeta PP Checker y permite activar/desactivar grupos; conserva máscaras en la campaña y muestra combinaciones en el menú. Corregida la conservación de enlaces del líder durante el turno del compañero. Pruebas de motor y persistencia añadidas, validación local pendiente.
+
 ## 2026-12-16 — Gulpin y movimientos enlazados del líder
 
 - Activar el servicio Gulpin en plaza de campaña después de la introducción de Monte Acero: editar combinaciones con saldo autoritativo, revisión, cobro de 150 Poké al añadir enlaces y retirada gratuita. Ejecutar combinaciones en un turno, consumir PP de cada técnica, romper grupos agotados y aplicar EXP enlazada; menú agrupado y persistencia sin migración SQL. Pruebas de reglas, motor y transacción publicadas; validación local pendiente.
