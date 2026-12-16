@@ -27,6 +27,7 @@ export interface DungeonView {
   readonly turn: number;
   readonly revision: number;
   readonly belly: number;
+  readonly bagCapacity?:20;
   readonly hero: { readonly x: number; readonly y: number;
     readonly speciesId: number; readonly dungeonLevel: number; readonly dungeonExperience?:number;
     readonly expLevelStart?:number; readonly expNextLevel?:number|null;
@@ -86,6 +87,8 @@ export type DungeonUiAction =
   | {readonly type:"recruit-choice";readonly accept:boolean;readonly nickname:string;readonly expectedRevision:number}
   | {readonly type:"iq-skill";readonly role:string;readonly skillId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"eat-gummi";readonly role:string;readonly itemId:number;readonly expectedRevision:number}
+  | {readonly type:"pickup-item";readonly expectedRevision:number}
+  | {readonly type:"drop-item"|"swap-item";readonly kind:string;readonly expectedRevision:number}
   | {readonly type:"reserve-held-seed";readonly role:string;readonly kind:""|"reviver-seed"|"plain-seed";readonly expectedRevision:number}
   | {readonly type:"reserve-tactic";readonly role:string;readonly tacticId:number;readonly expectedRevision:number}
   | {readonly type:"companion-tactic";readonly tacticId:number;readonly expectedRevision:number}
@@ -160,10 +163,11 @@ function parseView(input: unknown): DungeonView | null {
         position(i, floor.width as number, floor.height as number) &&
         typeof i.id === "string" && i.id.length <= 90 &&
         typeof i.kind === "string" && SUPPLIES.has(i.kind); }) ||
-      !Array.isArray(v.bag) || v.bag.length > 12 ||
+      (v.bagCapacity!==undefined&&v.bagCapacity!==20) || !Array.isArray(v.bag) || v.bag.length > (v.bagCapacity===20?20:12) ||
       !v.bag.every(item => { const i = obj(item); return i &&
         typeof i.kind === "string" && SUPPLIES.has(i.kind) &&
-        int(i.quantity, 0, 999); })) return null;
+        int(i.quantity, 1, v.bagCapacity===20?20:999); })) return null;
+  if(v.bagCapacity===20&&(new Set(v.bag.map(item=>obj(item)!.kind)).size!==v.bag.length||v.bag.reduce((n,item)=>n+Number(obj(item)!.quantity),0)>20))return null;
   if(v.starterHeldSeeds!==undefined){const held=obj(v.starterHeldSeeds);if(v.originalMovesEnabled!==true||!held||Object.keys(held).length!==2||!["","reviver-seed","plain-seed"].includes(String(held.hero))||!["","reviver-seed","plain-seed"].includes(String(held.companion))||typeof held.hero!=="string"||typeof held.companion!=="string")return null;}
   if(v.reserveActors!==undefined){
     if(!Array.isArray(v.reserveActors)||v.reserveActors.length>2||!v.reserveActors.every(raw=>{
@@ -429,11 +433,16 @@ export function dungeonUiCommand(
   if(action.type==="eat-gummi"&&(!view.originalMovesEnabled||!view.teamIQ?.some(m=>m.role===action.role)||!view.bag.some(i=>i.kind==="gummi-"+action.itemId)))throw new Error("dungeon-ui-gummi-unavailable");
   if(action.type==="reserve-move-enabled"&&!view.moveLearning?.some(m=>m.role===action.role&&m.slots.some(s=>s.moveId===action.moveId)))throw new Error("dungeon-ui-move-locked");
   if(action.type==="learn-move"&&!view.moveLearning?.some(m=>m.role===action.role&&m.offer?.moveId===action.moveId&&action.replaceSlot>=-1&&action.replaceSlot<m.slots.length))throw new Error("dungeon-ui-learning-locked");
+  if(action.type==="pickup-item"||action.type==="drop-item"||action.type==="swap-item"){
+    const ground=view.visibleItems.find(i=>i.x===view.hero.x&&i.y===view.hero.y);
+    const count=view.bag.reduce((n,i)=>n+i.quantity,0);
+    if(view.bagCapacity!==20||view.recruitOffer||(action.type==="pickup-item"?(!ground||count>=view.bagCapacity):(!SUPPLIES.has(action.kind)||!view.bag.some(i=>i.kind===action.kind&&i.quantity>0)||view.floor.rows[view.hero.y]?.[view.hero.x]!=="."||(action.type==="drop-item"?!!ground:(!ground||ground.kind===action.kind)))))throw new Error("dungeon-ui-ground-item-unavailable");
+  }
   if(action.type==="reserve-held-seed"){
     const reserve=view.reserveActors?.find(m=>m.id===action.role&&m.hp>0);
     const starter=action.role==="hero"?view.hero.hp>0:action.role==="companion"?!!view.teamProgress?.some(m=>m.role==="companion"&&(m.hp??0)>0):false;
     const held=reserve?reserve.heldSeed??"":starter&&view.starterHeldSeeds?(action.role==="hero"?view.starterHeldSeeds.hero:view.starterHeldSeeds.companion):undefined;
-    if(!view.originalMovesEnabled||held===undefined||held===action.kind||(action.kind?!view.bag.some(i=>i.kind===action.kind&&i.quantity>0):view.bag.reduce((n,i)=>n+i.quantity,0)>=8))throw new Error("dungeon-ui-held-seed-unavailable");
+    if(!view.originalMovesEnabled||held===undefined||held===action.kind||(action.kind?!view.bag.some(i=>i.kind===action.kind&&i.quantity>0):view.bag.reduce((n,i)=>n+i.quantity,0)>=(view.bagCapacity??8)))throw new Error("dungeon-ui-held-seed-unavailable");
   }
   if(action.type==="reserve-tactic"&&!view.reserveTactics?.some(m=>m.role===action.role&&m.available.some(t=>t.id===action.tacticId)))throw new Error("dungeon-ui-tactic-locked");
   if(action.type==="companion-tactic"&&!view.companionTactics?.available.some(t=>t.id===action.tacticId))throw new Error("dungeon-ui-tactic-locked");
