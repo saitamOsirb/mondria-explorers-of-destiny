@@ -4227,7 +4227,7 @@ var rules = (() => {
       const released = options.campaignTactics ? enemies.filter(e=>companionGuardianReleased(run,e)).map(e=>e.id) : [];
       const protectedIds = enemies.filter(e=>(e.boss||isNarrativeGuardian(run,e))&&!released.includes(e.id)).map(e=>e.id);
       const allies = [...reserveActors.filter(a=>a.member.progress.hp>0), ...(_C = options.occupiedAllies) != null ? _C : [], ...rescueTarget ? [rescueTarget] : [], ...assistant ? [assistant] : []];
-      const resolved = movePilot && options.redMoveCombat ? resolveRedPilotCompanionMove({ ...run, storyCompanionVitals: companionVitals, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {} }, hero, companion, enemies, allies, protectedIds, red, options.redMoveCombat, companionOffense, (waterSportTurns != null ? waterSportTurns : 0) > 0, partnerDirection, iqState?.companion) : void 0;
+      const resolved = movePilot && options.redMoveCombat ? resolveRedPilotCompanionMove({ ...run, redMovePilot:movePilot, storyCompanionVitals: companionVitals, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {} }, hero, companion, enemies, allies, protectedIds, red, options.redMoveCombat, companionOffense, (waterSportTurns != null ? waterSportTurns : 0) > 0, partnerDirection, iqState?.companion) : void 0;
       if (resolved) {
         movePilot = resolved.pilot;
         if (Object.keys(resolved.selfConditions).length)
