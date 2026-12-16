@@ -38,7 +38,7 @@ func Integrated(role string,id int) bool {
 		return role=="hero"||role=="companion"
 	case EnergySaver:
 		return role=="hero"
-	case DedicatedTraveler,ExclusiveMoveUser,WeakTypePicker:
+	case DedicatedTraveler,ExclusiveMoveUser,WeakTypePicker,6:
 		return role=="companion"
 	}
 	return false
