@@ -180,6 +180,32 @@ func TestOriginalMovesInCampaign(t *testing.T) {
  if run["redMovePilot"].(map[string]any)["heroLinkMask"]!=float64(0)||request("expedition","turn",action)["accepted"]!=false{t.Fatal("link exhaustion or revision guard")}
  engine=expedition.New();event=request("expedition","state",nil)
  if event["view"].(map[string]any)["heroLinkMask"]!=float64(0){t.Fatal("broken chain restored")}
+ // Persisted companion group, enabled together and protected by PP Checker.
+ run["redMovePilot"].(map[string]any)["companionLearning"].(map[string]any)["linkMask"]=float64(2)
+ partnerLearning:=func()map[string]any{return run["redMovePilot"].(map[string]any)["companionLearning"].(map[string]any)}
+ partnerSlots:=func()[]any{return partnerLearning()["slots"].([]any)}
+ setEnabled:=func(id int,enabled bool)map[string]any{return map[string]any{"type":"companion-move-enabled","moveId":id,"enabled":enabled,"expectedRevision":run["revision"]}}
+ if request("expedition","turn",setEnabled(154,true))["accepted"]!=true||len(partnerLearning()["disabledMoveIds"].([]any))!=0{t.Fatal("linked group not enabled together")}
+ if request("expedition","turn",setEnabled(217,false))["accepted"]!=true||len(partnerLearning()["disabledMoveIds"].([]any))!=2{t.Fatal("linked group not disabled together")}
+ if request("expedition","turn",setEnabled(154,true))["accepted"]!=true{t.Fatal("group re-enable rejected")}
+ if request("expedition","turn",toggle(6,true))["accepted"]!=true{t.Fatal("PP Checker rejected")}
+ partnerSlots()[0].(map[string]any)["pp"]=float64(1)
+ partnerSlots()[1].(map[string]any)["pp"]=float64(20)
+ seedEnemy:=func(){
+  run["hero"].(map[string]any)["x"],run["hero"].(map[string]any)["y"]=float64(1),float64(2)
+  run["storyCompanionPosition"]=map[string]any{"x":2,"y":1}
+  run["enemies"]=[]map[string]any{{"id":"link-enemy","x":2,"y":2,"speciesId":16,"redPmdId":16,"redLevel":3,"hp":100,"maxHp":100,"attack":1,"defense":0,"redMoves":[]map[string]any{}}}
+ }
+ seedEnemy()
+ engine=expedition.New();event=request("expedition","state",nil)
+ linkView:=event["view"].(map[string]any)["moveLearning"].([]any)[1].(map[string]any)
+ if linkView["linkMask"]!=float64(2){t.Fatal("partner mask not projected")}
+ wait:=func()map[string]any{return request("expedition","turn",map[string]any{"type":"wait","expectedRevision":run["revision"]})}
+ if wait()["accepted"]!=true||partnerSlots()[0].(map[string]any)["pp"]!=float64(1)||partnerSlots()[1].(map[string]any)["pp"]!=float64(20){t.Fatal("PP Checker spent linked PP")}
+ if request("expedition","turn",toggle(6,false))["accepted"]!=true{t.Fatal("PP Checker disable rejected")}
+ seedEnemy()
+ event=wait()
+ if event["accepted"]!=true||partnerSlots()[0].(map[string]any)["pp"]!=float64(0)||partnerSlots()[1].(map[string]any)["pp"]!=float64(19)||partnerLearning()["linkMask"]!=float64(0){t.Fatal("partner sequence or exhaustion failed",event)}
 }
 
 func TestMagnemiteDeploymentAndReconnect(t *testing.T){
