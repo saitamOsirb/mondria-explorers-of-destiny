@@ -12,6 +12,7 @@ export interface DungeonView {
   readonly version: 1;
   readonly wallActorsEnabled?:true;
   readonly originalMovesEnabled?:true;
+  readonly heroLinkMask?:number;
   readonly steelBossRetry?:true;
   readonly steelBossBattle?:true;
   readonly recruitment?:{readonly enabled:boolean;readonly reason:"story-locked"|"dungeon-disabled"|"actor-support-pending"|"ordinary-pilot";readonly entryMaxMembers:1|3|4};
@@ -168,6 +169,7 @@ function parseView(input: unknown): DungeonView | null {
         typeof i.kind === "string" && SUPPLIES.has(i.kind) &&
         int(i.quantity, 1, v.bagCapacity===20?20:999); })) return null;
   if(v.bagCapacity===20&&(new Set(v.bag.map(item=>obj(item)!.kind)).size!==v.bag.length||v.bag.reduce((n,item)=>n+Number(obj(item)!.quantity),0)>20))return null;
+  if(v.heroLinkMask!==undefined&&(!v.originalMovesEnabled||!int(v.heroLinkMask,0,14)||(Number(v.heroLinkMask)&1)!==0||(Number(v.heroLinkMask)>>hero.moves.length)!==0))return null;
   if(v.starterHeldSeeds!==undefined){const held=obj(v.starterHeldSeeds);if(v.originalMovesEnabled!==true||!held||Object.keys(held).length!==2||!["","reviver-seed","plain-seed"].includes(String(held.hero))||!["","reviver-seed","plain-seed"].includes(String(held.companion))||typeof held.hero!=="string"||typeof held.companion!=="string")return null;}
   if(v.reserveActors!==undefined){
     if(!Array.isArray(v.reserveActors)||v.reserveActors.length>2||!v.reserveActors.every(raw=>{
@@ -429,6 +431,7 @@ export function dungeonUiCommand(
   if (view.encounter && (action.type !== "scene-next" || action.expectedStep !== view.encounter.step) ||
       !view.encounter && action.type === "scene-next")
     throw new Error("dungeon-ui-command-encounter-conflict");
+  if(action.type==="move"&&((view.heroLinkMask??0)&(1<<action.slot))!==0)throw new Error("dungeon-ui-linked-tail");
   if(action.type==="iq-skill"&&!view.teamIQ?.some(m=>m.role===action.role&&m.skills.some(s=>s.id===action.skillId)))throw new Error("dungeon-ui-iq-locked");
   if(action.type==="eat-gummi"&&(!view.originalMovesEnabled||!view.teamIQ?.some(m=>m.role===action.role)||!view.bag.some(i=>i.kind==="gummi-"+action.itemId)))throw new Error("dungeon-ui-gummi-unavailable");
   if(action.type==="reserve-move-enabled"&&!view.moveLearning?.some(m=>m.role===action.role&&m.slots.some(s=>s.moveId===action.moveId)))throw new Error("dungeon-ui-move-locked");
