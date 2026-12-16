@@ -144,7 +144,7 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 	}
 	if kind == "mt-steel-story" {
 		if revisit["status"] == "active" { return protocol.Failure("STORY_LOCKED"), nil }
-		return steelStory(ctx, tx, save, main, cmd)
+		return steelStory(ctx, tx, person.Owner, save, main, cmd)
 	}
 	if kind == "rescue-story" || kind == "thunderwave-story" || kind == "name-team" {
 		return story(ctx, tx, save, main, cmd)
@@ -158,7 +158,7 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 		}
 	}
 	if kind == "claim-reunion-storage" {
-		if main["dungeonId"] == "mt-steel" && save["steelStep"] != float64(3) { return protocol.Failure("STORAGE_LOCKED"), nil }
+		if main["dungeonId"] == "mt-steel" && save["steelStep"] != float64(7) { return protocol.Failure("STORAGE_LOCKED"), nil }
 		if main["status"] != "cleared" || revisit["status"] == "active" || protocol.Str(save,"teamName") == "" || save["story"] != float64(11) || main["dungeonId"] == "thunderwave-cave" && save["cave"] != float64(5) {
 			return protocol.Failure("STORAGE_LOCKED"), nil
 		}

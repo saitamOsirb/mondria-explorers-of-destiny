@@ -63,3 +63,13 @@ CREATE TABLE IF NOT EXISTS mondria_explorers_team_areas (
 -- Mt. Steel return, reward receipt and next dawn are separate from older story indices.
 ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS mt_steel_step INTEGER NOT NULL DEFAULT 0 CHECK(mt_steel_step BETWEEN 0 AND 3);
 ALTER TABLE mondria_explorers_campaigns ADD COLUMN IF NOT EXISTS mt_steel_reward JSONB;
+
+-- Preserve the completed-return index 3; existing saves resume at the new morning.
+DO $steel_followup$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='mondria_explorers_campaigns'::regclass AND conname='explorers_mt_steel_step_v2') THEN
+  ALTER TABLE mondria_explorers_campaigns DROP CONSTRAINT IF EXISTS mondria_explorers_campaigns_mt_steel_step_check;
+  ALTER TABLE mondria_explorers_campaigns ADD CONSTRAINT explorers_mt_steel_step_v2 CHECK(mt_steel_step BETWEEN 0 AND 7);
+ END IF;
+END;
+$steel_followup$;

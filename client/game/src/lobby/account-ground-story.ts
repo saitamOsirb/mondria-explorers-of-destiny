@@ -17,7 +17,7 @@ export function accountActorPosition(actor:Actor,progress:number){
     actor.toY!==undefined?actor.y+(actor.toY-actor.y)*p:actor.y,
   walking:accountActorHasMotion(actor)&&p<1,visible:!actor.exit&&(actor.toY===undefined||p<1)||!!actor.exit&&p<1};
 }
-type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream"|"mt-steel-entry";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number};
+type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream"|"mt-steel-entry"|"wigglytuff-square";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number};
 const ROOT="/dungeon/awakening/";
 const WIDTH=240,HEIGHT=160;
 /** Wide camera uses the full source map, like the awakening viewer.
@@ -50,6 +50,8 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   // GS162 g2 uses the same cyan map as GS162 g1. GS12 g20
   // places hero at (30,29) and Dugtrio at (30,35), half-tile.
   // Presentation takes are page projections, not native timing.
+  if(take>=600)return {map:"wigglytuff-square",cx:776,cy:292,actors:[point(hero,97,37,4,false),point(partner,97,39,4,false),point(40,97,33,0,true),...(take===601?[point(81,79,37,6,true),point(81,77,39,6,true)]:[])]};
+  if(take===500)return {map:"outside",cx:276,cy:292,actors:[point(hero,34,28,0,true),point(partner,34,45,4,true)]};
   if(take>=400){return {map:"outside",cx:276,cy:340,actors:[point(hero,32,44,4,true),point(partner,36,44,4,true),...(take===400?[point(50,32,40,0,true),point(81,36,40,0,true),point(81,34,38,0,true),point(51,34,42,0,true)]:[point(81,36,40,0,true),point(81,34,38,0,true)])]};}
   if(take>=100&&take<200)return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
   if(take>=200&&take<300){const page=take-200;
@@ -151,7 +153,7 @@ function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
 interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite;source?:string;directionOrder?:"gba"|"pmd"}>;storyActorSources?:Record<string,{source?:string}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
 interface LoadedActor {directionOrder:"gba"|"pmd";actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
- return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"||shot.map==="mt-steel-entry"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
+ return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"||shot.map==="mt-steel-entry"||shot.map==="wigglytuff-square"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
 export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
 export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{

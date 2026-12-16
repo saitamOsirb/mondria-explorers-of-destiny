@@ -65,8 +65,12 @@ export function readSteelReturnSegment(code,variant){
   if(choice){choices.push({target:Number(choice[1]),text:JSON.parse(choice[2])});continue;}
   const w=line.match(/\bWAIT\((\d+)\)/);if(w){wait+=Number(w[1]);continue;}
   const cue=line.match(/\bFANFARE_PLAY2\((\d+)\)/);if(cue){cues.push({id:Number(cue[1]),at:wait});continue;}
-  const m=line.match(/\bMSG_NPC\((-?\d+),\s*_\((".*")\)\)/);
-  if(m){push(Number(m[1]),m[2]);continue;}
+  const m=line.match(/\b(MSG_NPC|MSG_QUIET)\((-?\d+),\s*_\((".*")\)\)/);
+  if(m){push(Number(m[2]),m[3]);if(m[1]==="MSG_QUIET")pages.at(-1).mode="thought";continue;}
+  const plain=line.match(/\bMSG_INSTANT\(_\((".*")\)\)/);
+  if(plain){push(-1,plain[1]);continue;}
+  const ask=line.match(/\bASK[12]\(.*\/\* speaker \*\/\s*(-?\d+),\s*_\((".*")\)\)/);
+  if(ask){push(Number(ask[1]),ask[2]);continue;}
   if(/\b(?:MSG_|ASK3_|CHOICE\()/.test(line))throw Error("Unsupported return opcode");
  }
  flush();
@@ -130,7 +134,34 @@ export function compileSteelBossDialogue(source,cutscene){
  }
  return groups;
 }
-export function compileMtSteel(entry,end,dream,inside,events,outside,bossDialogue,bossCutscene){
+export function compileSteelFollowup(outside,town,events){
+ const morning=block(outside,"s_gs9_g29_s0_lives0_dlg0");
+ const parts=morning.split(/^\s*LABEL\((\d+)\),[^\n]*$/m),segments={start:parts[0]};
+ for(let i=1;i<parts.length;i+=2)segments[parts[i]]=parts[i+1];
+ if(Object.keys(segments).sort().join(",")!=="5,6,9,start")throw Error("Unexpected morning labels");
+ const variants={};
+ for(const v of [1,2,3]){
+  const graph={};
+  for(const [label,source] of Object.entries(segments)){
+   const g=readSteelReturnSegment(source,v);
+   if(g.choices.map(c=>c.target).join(",")!==(label==="start"?"5,6":""))throw Error("Unexpected morning choices");
+   if(label==="6"&&!source.includes("JUMP_LABEL(9)"))throw Error("Missing morning jump");
+   graph[label]={...g,next:label==="5"||label==="6"?9:null};
+  }
+  variants[v]=graph;
+ }
+ const event=block(events,"s_script_EVENT_M01E03A_L002"),station=block(town,"s_gs1_g9_s0_station_sref_script");
+ if(!event.includes("EXECUTE_SUBSTATION(MAP_TEAM_BASE, 29, 0)")||!event.includes("SCENARIO_CALC(SCENARIO_MAIN,  5,  3)")||!station.includes("SCENARIO_CALC(SCENARIO_MAIN,  5,  4)"))throw Error("Unexpected Wigglytuff scenario");
+ const code=block(town,"s_gs1_g9_s0_lives0_dlg0");
+ const markers=[...code.matchAll(/\{\s*0x3b,\s*0x(17|18|19),\s*0x(0000|0004),\s*0x00000000,\s*0x00000000,\s*NULL\s*\}/g)];
+ if(markers.map(m=>m[1]+":"+m[2]).join(",")!=="17:0000,18:0000,19:0004"||!code.includes("RENAME_ALLY(-1)"))throw Error("Unexpected introduction grants");
+ const gifts=readSteelReturnSegment(code.slice(0,markers[0].index),2);
+ const join=readSteelReturnSegment(code.slice(markers[0].index,markers[2].index),2);
+ const end=readSteelReturnSegment(code.slice(markers[2].index),2);
+ if(gifts.pages.length!==6||join.choices.map(c=>c.target).join(",")!=="0,1"||end.pages.length!==6)throw Error("Unexpected introduction branches");
+ return {morning:{map:9,group:29,variants},intro:{map:1,group:9,areas:[12,18,41],recruit:81,gifts:gifts.pages,join,end:end.pages}};
+}
+export function compileMtSteel(entry,end,dream,inside,events,outside,bossDialogue,bossCutscene,town){
  const variants={};
  for(const [key,source,group,map,music,count,slots] of [
   ["entry",entry,1,182,"MUS_MT_STEEL",5,"1,1,-1,2,1"],
@@ -148,16 +179,16 @@ export function compileMtSteel(entry,end,dream,inside,events,outside,bossDialogu
   }
   variants[key]={map,group,music,pages};
  }
- return {version:1,scene:"mt-steel",sourceCommit:REF,timingVerified:false,variants,prelude:compileSteelPrelude(dream,inside,events),returnStory:compileSteelReturn(outside,dream,inside,events),boss:compileSteelBossDialogue(bossDialogue,bossCutscene)};
+ return {version:1,scene:"mt-steel",sourceCommit:REF,timingVerified:false,variants,prelude:compileSteelPrelude(dream,inside,events),returnStory:compileSteelReturn(outside,dream,inside,events),boss:compileSteelBossDialogue(bossDialogue,bossCutscene),followup:compileSteelFollowup(outside,town,events)};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2),install=args.includes("--install"),positional=args.filter(x=>x!=="--install");
  const checkout=resolve(positional[0]??storyReferencePath());assertStoryReference(checkout);
  const root=resolve(checkout,"src/data/ground");
- const data=compileMtSteel(...await Promise.all(["ground_data_d03p01_station.h","ground_data_d03p02_station.h","ground_data_a01p01_station.h","ground_data_b01p02a_station.h","ground_event_data.h","ground_data_b01p01a_station.h"].map(n=>readFile(resolve(root,n),"utf8"))),...await Promise.all(["dungeon_boss_dialogue.c","dungeon_cutscene_skarmory.c"].map(n=>readFile(resolve(checkout,"src",n),"utf8"))));
+ const data=compileMtSteel(...await Promise.all(["ground_data_d03p01_station.h","ground_data_d03p02_station.h","ground_data_a01p01_station.h","ground_data_b01p02a_station.h","ground_event_data.h","ground_data_b01p01a_station.h"].map(n=>readFile(resolve(root,n),"utf8"))),...await Promise.all(["dungeon_boss_dialogue.c","dungeon_cutscene_skarmory.c"].map(n=>readFile(resolve(checkout,"src",n),"utf8"))),await readFile(resolve(root,"ground_data_t01p01_station.h"),"utf8"));
  // Keep generated dialogue in the local tooling area, not public assets.
  const out=resolve(positional[1]??fileURLToPath(new URL(install?"../../client/public/dungeon/story-local/mt-steel.json":"./local-rom-assets/mt-steel-story.json",import.meta.url)));
  await mkdir(dirname(out),{recursive:true});
  try{await writeFile(out+".tmp",JSON.stringify(data));await rename(out+".tmp",out);}finally{await rm(out+".tmp",{force:true});}
- console.log(JSON.stringify({scene:data.scene,groups:Object.keys(data.variants),prelude:Object.fromEntries(Object.entries(data.prelude).map(([key,g])=>[key,g.pages.length])),returnStory:true,boss:{first:9,retry:3},timingVerified:false,out}));
+ console.log(JSON.stringify({scene:data.scene,groups:Object.keys(data.variants),prelude:Object.fromEntries(Object.entries(data.prelude).map(([key,g])=>[key,g.pages.length])),returnStory:true,boss:{first:9,retry:3},followup:true,timingVerified:false,out}));
 }

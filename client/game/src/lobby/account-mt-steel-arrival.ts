@@ -4,7 +4,7 @@ import {activeGamepad} from "../../../src/shared/browser/gamepad/gamepad-device.
 import {createAccountStoryAudio} from "./account-story-audio.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 type Page={speakerSlot:number;text:string;waitFrames:number;mode?:"dark"|"thought"|"dialogue";cues?:{id:number;at:number}[]};
-type ShotPage=Page&{take:number;musicStep:number;entry:boolean;choices?:{target:number;text:string}[];next?:number|null};
+type ShotPage=Page&{take:number;musicStep:number;entry:boolean;choices?:{target:number;text:string}[];next?:number|null;nicknamePrompt?:boolean};
 export function steelArrivalPages(raw:unknown,retry:boolean,partner:number):Page[]{
  const p=raw as {version:number;scene:string;sourceCommit:string;variants:Record<string,{map:number;group:number;music:string;pages:Record<string,Page[]>}>};
  const g=p?.variants?.[retry?"retry":"entry"];
@@ -32,6 +32,7 @@ export function steelChapterPages(raw:unknown,retry:boolean,partner:number):Shot
 }
 type ReturnSegment={pages:Page[];choices:{target:number;text:string}[];next:number|null};
 function steelReturnPages(raw:unknown,step:number,partner:number){
+ if(step>=3)return steelFollowupPages(raw,step,partner);
  const data=raw as {version:number;scene:string;sourceCommit:string;returnStory?:{map:number;group:number;rewards:{table:number;poke:number;items:number[]};variants:Record<string,{before:Page[];graph:Record<string,ReturnSegment>}>;nextDream:Page[];dawn:Page[]}};
  const r=data.returnStory,variant=r?.variants?.[nativePartnerTalkKind(partner)];
  if(data.version!==1||data.scene!=="mt-steel"||data.sourceCommit!=="ce5a84a02e9bc5101977908da470fa85fc59e5ff"||r?.map!==9||r.group!==28||r.rewards?.table!==6||r.rewards.poke!==500||r.rewards.items?.join(",")!=="20,73"||!variant)throw Error("Invalid Mt. Steel return");
@@ -53,8 +54,35 @@ function steelReturnPages(raw:unknown,step:number,partner:number){
  if(step===2)return {pages:[...validate(r.nextDream,10,100,24),...validate(r.dawn,1,300,26)],graph};
  throw Error("Invalid return step");
 }
+function steelFollowupPages(raw:unknown,step:number,partner:number):{pages:ShotPage[];graph:Record<string,ShotPage[]>}{
+ const data=raw as {version:number;scene:string;sourceCommit:string;followup?:{morning:{map:number;group:number;variants:Record<string,Record<string,ReturnSegment>>};intro:{map:number;group:number;areas:number[];recruit:number;gifts:Page[];join:ReturnSegment;end:Page[]}}};
+ const f=data.followup,v=nativePartnerTalkKind(partner),m=f?.morning,club=f?.intro;
+ if(data.version!==1||data.scene!=="mt-steel"||data.sourceCommit!=="ce5a84a02e9bc5101977908da470fa85fc59e5ff"||m?.map!==9||m.group!==29||club?.map!==1||club.group!==9||club.recruit!==81||club.areas?.join(",")!=="12,18,41")throw Error("Invalid Wigglytuff reference");
+ const validate=(pages:Page[],count:number,take:number,musicStep:number):ShotPage[]=>{
+  if(!Array.isArray(pages)||pages.length!==count||pages.some(p=>!p||typeof p.text!=="string"||!p.text.trim()||p.text.length>4096||!Number.isInteger(p.speakerSlot)||p.speakerSlot< -1||p.speakerSlot>4||!Number.isSafeInteger(p.waitFrames)||p.waitFrames<0||p.waitFrames>600||!Array.isArray(p.cues)||p.cues.some(c=>!Number.isInteger(c.id)||c.id<0||c.id>999||!Number.isInteger(c.at)||c.at<0||c.at>p.waitFrames)))throw Error("Invalid followup pages");
+  return pages.map(p=>({...p,take,musicStep,entry:false}));
+ };
+ const graph:Record<string,ShotPage[]>={};
+ if(step===3){
+  const counts:Record<string,Record<string,number>>={"1":{"5":2,"6":10,"9":3,"start":14},"2":{"5":2,"6":10,"9":3,"start":14},"3":{"5":2,"6":10,"9":3,"start":14}};
+  for(const key of ["start","5","6","9"]){
+   const g=m.variants?.[v]?.[key];
+   if(!g||!Array.isArray(g.choices)||g.choices.some(c=>!c||typeof c.text!=="string"||!c.text.trim()||c.text.length>120)||g.choices.map(c=>c.target).join(",")!==(key==="start"?"5,6":"")||g.next!==(key==="5"||key==="6"?9:null))throw Error("Invalid morning branch");
+   const pages=validate(g.pages,counts[v]![key]!,500,26);pages[pages.length-1]={...pages.at(-1)!,choices:g.choices,next:g.next};graph[key]=pages;
+  }
+  return {pages:graph.start!,graph};
+ }
+ if(step===4)return {pages:validate(club.gifts,6,600,28),graph};
+ if(step===5){
+  const pages=validate(club.join.pages,26,601,28);
+  if(!Array.isArray(club.join.choices)||club.join.choices.map(c=>c.target).join(",")!=="0,1"||club.join.choices.some(c=>!c||typeof c.text!=="string"||!c.text.trim()||c.text.length>120))throw Error("Invalid nickname prompt");
+  pages[pages.length-1]={...pages.at(-1)!,choices:club.join.choices,nicknamePrompt:true};return {pages,graph};
+ }
+ if(step===6)return {pages:validate(club.end,6,601,28),graph};
+ throw Error("Invalid followup step");
+}
 /** Source-backed dialogue projection on original maps; actor choreography is not yet certified. */
-export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,language:string,retry:boolean,volume:number,effects:number,onFinish:()=>boolean,onBack:()=>void,returnStep?:number):{dispose():void}{
+export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,language:string,retry:boolean,volume:number,effects:number,onFinish:(nickname?:string)=>boolean,onBack:()=>void,returnStep?:number):{dispose():void}{
  const doc=host.ownerDocument,win=doc.defaultView!,t=(es:string,en:string,pt:string)=>language==="es"?es:language==="pt-BR"?pt:en;
  const section=doc.createElement("section");section.style.cssText="position:absolute;inset:0;background:#071d2d;display:grid;place-items:center;overflow:hidden";
  const surface=doc.createElement("div");surface.style.cssText="position:absolute;inset:0;overflow:hidden";const art=doc.createElement("canvas");art.style.cssText="position:absolute;image-rendering:pixelated";surface.append(art);
@@ -62,7 +90,7 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
  const speaker=doc.createElement("strong"),line=doc.createElement("p"),status=doc.createElement("small");line.style.whiteSpace="pre-line";status.setAttribute("role","status");
  const next=doc.createElement("button"),back=doc.createElement("button"),reload=doc.createElement("button");for(const b of [next,back,reload]){b.type="button";b.className="rpg-choice";}
  next.textContent=t("Continuar","Continue","Continuar");back.textContent=t("Volver","Back","Voltar");reload.textContent=t("Reintentar carga","Retry loading","Tentar carregar");
- const choices=doc.createElement("div");choices.className="rpg-choices";panel.append(speaker,line,status,choices,doc.createElement("br"),back,reload,next);section.append(surface,panel);host.replaceChildren(section);
+ const choices=doc.createElement("div");choices.className="rpg-choices";const nickname=doc.createElement("input");nickname.type="text";nickname.maxLength=10;nickname.hidden=true;nickname.placeholder="Magnemite";nickname.setAttribute("aria-label",t("Apodo","Nickname","Apelido"));panel.append(speaker,line,status,choices,nickname,doc.createElement("br"),back,reload,next);section.append(surface,panel);host.replaceChildren(section);
  let active=true,pages:ShotPage[]=[],index=0,raf=0,timer=0,pressed=!!activeGamepad(win)?.buttons[0]?.pressed,generation=0;
  let graph:Record<string,ShotPage[]>={},choiceIndex=0;let controller:AccountGroundController|null=null,groundReady=false,waitReady=false,departing=false;
  const audio=createAccountStoryAudio(volume,effects,()=>{});const cueTimers:number[]=[];
@@ -70,8 +98,8 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
  function refresh(){const ready=groundReady&&waitReady&&!departing;next.disabled=!ready;const buttons=[...choices.querySelectorAll<HTMLButtonElement>("button")];for(const b of buttons)b.disabled=!ready;next.hidden=buttons.length>0;if(ready)(buttons[choiceIndex]??next).focus({preventScroll:true});}
  function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,"mt-steel-arrival",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else {waitReady=true;controller?.setShot(pages[index]!.take);refresh();}}});}
  function paint(){
-  const p=pages[index]!;clearCues();choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)jump(c.target);};choices.append(b);}audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
-  const names=p.take>=400?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Diglett",NAME_3:"Magnemite",NAME_4:"Dugtrio"}:{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Dugtrio",NAME_3:"Diglett",NAME_4:"Skarmory"};
+  nickname.hidden=true;nickname.value="";const p=pages[index]!;clearCues();choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)choose(c.target);};choices.append(b);}audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=p.take>=600?({0:save.heroName,1:save.partnerName,2:"Wigglytuff",3:"Magnemite",4:"Magnemite"} as Record<number,string>)[p.speakerSlot]??"":returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
+  const names=p.take>=600?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Wigglytuff",NAME_3:"Magnemite",NAME_4:"Magnemite"}:p.take>=400?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Diglett",NAME_3:"Magnemite",NAME_4:"Dugtrio"}:{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Dugtrio",NAME_3:"Diglett",NAME_4:"Skarmory"};
   line.textContent=p.text.replace(/\{(NAME_[0-4])\}/g,(_,key:string)=>names[key as keyof typeof names]).replaceAll("{VALUE_0}","9").replaceAll("{WAIT_PRESS}","\n\n").replace(/\{COLOR [A-Z_]+\}|\{RESET\}|\{CENTER_ALIGN\}/g,"").trim();
   status.textContent=(index+1)+"/"+pages.length+" · "+t("Diálogo de referencia EN","Reference dialogue EN","Diálogo de referência EN");next.disabled=true;
   groundReady=false;waitReady=false;controller?.setShot(p.take);if(p.entry&&p.take===2)audio.sceneCue(470);
@@ -87,10 +115,11 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
    if(returnStep===undefined)pages=steelChapterPages(raw,retry,save.partner);else {const result=steelReturnPages(raw,returnStep,save.partner);pages=result.pages;graph=result.graph;}index=0;startGround();paint();
   }catch(error){if(!active||g!==generation)return;line.textContent=t("Faltan recursos locales de Monte Acero. Ejecuta el compilador con --install. Tu partida sigue guardada.","Mt. Steel local assets missing. Run compiler with --install. Your save is preserved.","Recursos locais ausentes. Execute o compilador com --install. Seu progresso está salvo.");status.textContent="";reload.hidden=false;}
  }
+ function choose(target:number){const p=pages[index]!;if(p.nicknamePrompt){if(target===0){choices.replaceChildren();nickname.hidden=false;next.hidden=false;nickname.focus();}else if(target===1&&onFinish("")){waitReady=false;refresh();}return;}jump(target);}
  function jump(target:number){const branch=graph[String(target)];if(!branch)return;pages=branch;index=0;paint();}
- function advance(){if(!active||next.disabled||!pages.length)return;audio.resume();const p=pages[index]!;if(p.choices?.length){jump(p.choices[choiceIndex]!.target);return;}if(index+1<pages.length){index++;paint();}else if(p.next!==null&&p.next!==undefined){jump(p.next);}else if(returnStep!==undefined){if(onFinish()){waitReady=false;refresh();}}else{departing=true;groundReady=false;refresh();controller?.setShot(5);}}
+ function advance(){if(!active||next.disabled||!pages.length)return;audio.resume();const p=pages[index]!;if(!nickname.hidden){const name=nickname.value.trim();if([...name].length>10||/[\p{Cc}\p{Cf}]/u.test(name)){nickname.setCustomValidity("Invalid nickname");nickname.reportValidity();return;}nickname.setCustomValidity("");if(onFinish(name)){waitReady=false;refresh();}return;}if(p.choices?.length){choose(p.choices[choiceIndex]!.target);return;}if(index+1<pages.length){index++;paint();}else if(p.next!==null&&p.next!==undefined){jump(p.next);}else if(returnStep!==undefined){if(onFinish()){waitReady=false;refresh();}}else{departing=true;groundReady=false;refresh();controller?.setShot(5);}}
  next.onclick=advance;back.onclick=onBack;reload.onclick=()=>void load();
- const key=(e:KeyboardEvent)=>{if(!e.repeat&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)&&choices.children.length){e.preventDefault();choiceIndex=(choiceIndex+(e.key==="ArrowUp"||e.key==="ArrowLeft"?-1:1)+choices.children.length)%choices.children.length;refresh();return;}if(!e.repeat&&e.target!==back&&e.target!==reload&&["Enter","z","Z"," "].includes(e.key)){e.preventDefault();advance();}};
+ const key=(e:KeyboardEvent)=>{if(e.target===nickname&&e.key!=="Enter")return;if(!e.repeat&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)&&choices.children.length){e.preventDefault();choiceIndex=(choiceIndex+(e.key==="ArrowUp"||e.key==="ArrowLeft"?-1:1)+choices.children.length)%choices.children.length;refresh();return;}if(!e.repeat&&e.target!==back&&e.target!==reload&&["Enter","z","Z"," "].includes(e.key)){e.preventDefault();advance();}};
  win.addEventListener("keydown",key);
  let directionHeld=false;
  function poll(){if(!active)return;const pad=doc.hasFocus()?activeGamepad(win):null;const direction=pad?.buttons[12]?.pressed?-1:pad?.buttons[13]?.pressed?1:0;if(direction&&!directionHeld&&choices.children.length){choiceIndex=(choiceIndex+direction+choices.children.length)%choices.children.length;refresh();}directionHeld=!!direction;const down=!!pad?.buttons[0]?.pressed;if(down&&!pressed)advance();pressed=down;raf=win.requestAnimationFrame(poll);}

@@ -4,6 +4,7 @@ export function accountStoryMusic(step:number):number|null{
  if(step===23)return 120; // GS182 MUS_MT_STEEL
  if(step===24)return 4; // GS162 g2 MUS_DREAM
  if(step===25)return null; // GS12 g20 initial silence
+ if(step===28)return 7; // Pokemon Square
  if(step===27)return ACCOUNT_STORY_AUDIO.rescue; // GS9 g28
  if(step===26)return ACCOUNT_STORY_AUDIO.base; // GS12 g20/21 base
  if(step===16||step===17)return 14;

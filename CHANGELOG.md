@@ -1,3 +1,9 @@
+## 2026-12-16 — Club de Wigglytuff
+
+- Integrar conversación del tercer amanecer, elección del protagonista, introducción del club y apodo de Magnemite.
+- Aplicar regalos de áreas y alta permanente de Magnemite desde Go en transacción con los checkpoints; abrir tienda existente al finalizar. Sin activar aún reclutamiento salvaje ni resetear guardados.
+- Instalar mapa y actor PMD local con --wigglytuff-intro; no publicar arte o textos extraídos. Validación local pendiente.
+
 ## 2026-12-15 — Diálogo previo a Skarmory
 
 - Usar nueve mensajes originales de primer combate y tres de reintento; elegir variante de compañero, conservar checkpoints del servidor y cambiar música 114/11.

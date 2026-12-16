@@ -100,6 +100,15 @@ try{
   if(!installed.length)throw Error("No native cinematic animations decoded; original installation unchanged");
   if(missing.length)console.warn("Native cinematic extraction incomplete: "+missing.length+" animation(s)");
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+ }else if(args.includes("--wigglytuff-intro")){
+  const missing=await exportAccountDestinationMaps(reference,image,[["POKEMON_SQUARE","wigglytuff-square"]]);
+  if(missing.length)throw Error(missing.map(item=>item.id+": "+item.message).join("\n"));
+  const id=40,assets=await resolvePmdoActorSource(repo,id,requestedAssets);replaceActors.add(id);
+  const load=async motion=>{const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,motion);return {png,meta};};
+  const idle=await load("Idle"),walk=await load("Walk");
+  await image("story-actors/idle/40.webp",idle.png);await image("story-actors/walk/40.webp",walk.png);
+  quiz.storyActorSprites??={};quiz.storyActorSprites[40]={idle:idle.meta,walk:walk.meta,source:"local-pmdo",directionOrder:"pmd"};
+  const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
  }else if(dreamOnly){
   const missing=await exportAccountDestinationMaps(reference,image,[["PERSONALITY_TEST_CYAN","thunderwave-dream"]]);
   if(missing.length)throw Error(missing.map(item=>item.id+": "+item.message).join("\n"));
