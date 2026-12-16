@@ -64,6 +64,10 @@ func validExpeditionTurn(turn object) bool {
 	case "eat-gummi":
 		role:=protocol.Str(turn,"role")
 		return len(turn)==4 && validIQRole(role) && integerInRange(turn["itemId"],86,102)
+	case "reserve-held-seed":
+		role:=protocol.Str(turn,"role")
+		kind,ok:=turn["kind"].(string)
+		return len(turn)==4&&ok&&(role=="story-magnemite"||protocol.ValidID(role))&&(kind==""||kind=="reviver-seed"||kind=="plain-seed")
 	case "reserve-tactic":
 		role:=protocol.Str(turn,"role")
 		return len(turn)==4 && (role=="story-magnemite"||protocol.ValidID(role)) && integerInRange(turn["tacticId"],0,10) && turn["tacticId"]!=float64(4) && turn["tacticId"]!=float64(5)
