@@ -2682,6 +2682,11 @@ var rules = (() => {
       throw Error("unsupported-red-pilot-starter-move-" + id);
     return { name, pp, maxPp, power: def.rangeID === "MOVE_RANGE_USER" || [124, 233, 294, 86, 89, 194, 329, 23, 95, 106, 351, 11, 27, 33, 83, 142, 146, 273, 217, 122, 224, 192, 307, 185, 47, 196, 199, 111, 84, 231, 79, 197, 13, 171].includes(id) ? 0 : def.basePower, range: def.rangeID === "MOVE_RANGE_STRAIGHT_LINE" ? RED_PROJECTILE_RANGE : def.rangeID === "MOVE_RANGE_TWO_TILES_FOE" ? 2 : 1 };
   }
+  function heroLinkMask(pilot){
+    const mask=pilot?.heroLinkMask??0;
+    if(!Number.isInteger(mask)||mask<0||mask>14||mask!==0&&!nativeRedValidLinks(JSON.stringify(pilot.heroMoveIds),mask))throw Error("invalid-hero-link-mask");
+    return mask;
+  }
   function requireRedMovePilot(run, red, context) {
     if (!run.redMovePilot) {
       requireRedTerrain(run);
@@ -2692,6 +2697,7 @@ var rules = (() => {
     if (!red || !context)
       throw Error("missing-red-move-pilot-context");
     verify(run, red, context);
+    heroLinkMask(run.redMovePilot);
   }
   function targetFrom(enemy, red, context) {
     if (enemy.redPmdId === void 0 || enemy.redLevel === void 0)
@@ -2702,7 +2708,7 @@ var rules = (() => {
   function redPilotRoll(run, kind, id, upper) {
     return createHash("sha256").update(JSON.stringify([run.runId, run.seed, run.floorNumber, run.turn, run.revision, kind, id, ...run.redSpeedPhase !== void 0 ? [run.redSpeedPhase] : []])).digest().readUInt32LE(0) % upper;
   }
-  function resolveRedPilotHeroMove(run, hero, enemies, slot, dx, dy, allies, red, context, allowEmptyTarget = false, roomProtectedIds) {
+  function resolveRedPilotHeroMove(run, hero, enemies, slot, dx, dy, allies, red, context, allowEmptyTarget = false, roomProtectedIds, linked=false) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     verify(run, red, context);
     const pilot = run.redMovePilot;
@@ -2752,7 +2758,7 @@ var rules = (() => {
       ...roomMove ? { roomCombat: { actorId: hero.individualId, protectedIds: roomProtectedIds, ...environment ? { originalTilesetId: environment.tilesetId } : {} } } : {},
       ...run.storyCompanionPosition && run.storyCompanionVitals ? { companion: { ...run.storyCompanionPosition, hp: run.storyCompanionVitals.hp, ...run.redCompanionOffense } } : {},
       waterSport: ((_e = run.redWaterSportTurns) != null ? _e : 0) > 0,
-      roll: (kind, id, upper) => redPilotRoll(run, kind, id, upper)
+      roll: (kind, id, upper) => redPilotRoll(run, kind, linked?JSON.stringify(["linked",slot,id]):id, upper)
     };
     let execution;
     let pendingCharge = void 0;
@@ -2771,7 +2777,7 @@ var rules = (() => {
       execution = executeRedMove(input);
     if (!execution.accepted)
       return execution;
-    const nextEnemies = mergeRedMoveTargets(enemies, execution);
+    const nextEnemies = mergeRedMoveTargets(enemies, execution).map(e=>linked&&execution.outcomes.some(o=>o.targetId===e.id&&o.kind!=="miss"&&o.kind!=="status-blocked")?{...e,redLinkedHit:true}:e);
     const updatedPartner = roomPartner ? execution.targets.find((t) => t.id === roomPartner.id) : void 0;
     const partnerHp = updatedPartner == null ? void 0 : updatedPartner.hp;
     const partnerConditions = natureMove && updatedPartner ? redNaturePartnerConditions(updatedPartner) : void 0;
@@ -2885,9 +2891,18 @@ var rules = (() => {
   }
   var queue = (s) => ({ pending: s.pending, deferred: s.deferred });
   function applyHeroLearning(hero, pilot, state, context) {
+    const ids=state.slots.map(s=>s.moveId);
+    let mask=heroLinkMask(pilot);
+    if(mask){
+      for(let head=0;head<pilot.heroMoveIds.length;){
+        const chain=JSON.parse(nativeRedLinkChain(JSON.stringify(pilot.heroMoveIds),mask,head));
+        if(chain.some(i=>ids[i]!==pilot.heroMoveIds[i]))for(const i of chain)mask&=~(1<<i);
+        head+=chain.length;
+      }
+    }
     return {
       hero: { ...hero, moves: state.slots.map((s) => displayMove(context, s.moveId, s.pp, s.maxPp)) },
-      pilot: { ...pilot, heroMoveIds: state.slots.map((s) => s.moveId), heroLearning: queue(state) }
+      pilot: { ...pilot, heroMoveIds: ids, heroLearning: queue(state), ...pilot.heroLinkMask!==undefined?{heroLinkMask:mask}:{} }
     };
   }
   function learningEvent(role, change) {
@@ -4072,7 +4087,13 @@ var rules = (() => {
       const rescueTarget = dungeonRescueTarget(run), assistant = dungeonRescueAssistant(run);
       const allies = [...reserveActors.filter(a=>a.member.progress.hp>0), ...(_t = options.occupiedAllies) != null ? _t : [], ...companion ? [companion] : [], ...rescueTarget ? [rescueTarget] : [], ...assistant ? [assistant] : []];
       const roomProtectedIds = ((_u = options.occupiedAllies) == null ? void 0 : _u.length) ? void 0 : enemies.filter((e) => e.boss || isNarrativeGuardian(run, e)).map((e) => e.id);
-      const resolved = resolveRedPilotHeroMove({ ...run, ...companion !== void 0 ? { storyCompanionPosition: companion } : {}, ...companionVitals ? { storyCompanionVitals: companionVitals } : {}, ...heroCharge !== void 0 ? { redHeroCharge: heroCharge } : {}, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionOffense ? { redCompanionOffense: companionOffense } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {}, ...waterSportTurns !== void 0 ? { redWaterSportTurns: waterSportTurns } : {} }, hero, enemies, action.slot, action.dx, action.dy, heroConfused ? [...allies, ...enemies.filter((e) => e.boss || isNarrativeGuardian(run, e))] : allies, red, options.redMoveCombat, heroConfused, roomProtectedIds);
+      const mask=heroLinkMask(movePilot),chain=JSON.parse(nativeRedLinkChain(JSON.stringify(movePilot.heroMoveIds),mask,action.slot));
+      if(!chain)return fail(run,"invalid");
+      const linked=chain.length>1;
+      if(linked&&chain.every(i=>hero.moves[i].pp<=0))return fail(run,"no-pp");
+      for(const slot of chain){
+      if(linked&&hero.moves[slot].pp<=0)continue;
+      const resolved = resolveRedPilotHeroMove({ ...run, hero, enemies, ...companion !== void 0 ? { storyCompanionPosition: companion } : {}, ...companionVitals ? { storyCompanionVitals: companionVitals } : {}, ...heroCharge !== void 0 ? { redHeroCharge: heroCharge } : {}, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionOffense ? { redCompanionOffense: companionOffense } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {}, ...waterSportTurns !== void 0 ? { redWaterSportTurns: waterSportTurns } : {} }, hero, enemies, slot, action.dx, action.dy, heroConfused ? [...allies, ...enemies.filter((e) => e.boss || isNarrativeGuardian(run, e))] : allies, red, options.redMoveCombat, heroConfused||linked, roomProtectedIds,linked);
       if (!resolved.accepted)
         return fail(run, resolved.reason === "no-pp" ? "no-pp" : "invalid");
       const encounter2 = dungeonEncounterDefinition(run);
@@ -4106,6 +4127,11 @@ var rules = (() => {
         companionOffense = resolved.companionOffense;
       if (resolved.waterSportTurns !== void 0)
         waterSportTurns = resolved.waterSportTurns;
+      // If every enemy is defeated on the final floor, the next member of a
+      // linked move still needs the normal narrative exit gate. The current
+      // pilot executes remaining ordinary moves without a target.
+      }
+      if(mask)movePilot={...movePilot,heroLinkMask:nativeRedPruneLinks(JSON.stringify(heroLearningState(movePilot,hero).slots),mask)};
     } else if (action.type === "attack" || action.type === "move") {
       let power = 3;
       let range2 = 1;
@@ -4231,7 +4257,7 @@ var rules = (() => {
       if (red) {
         if (enemy.redPmdId === void 0 || enemy.redLevel === void 0)
           throw Error("missing-red-enemy-profile");
-        gained += redEnemyExperience(red.byPmd(enemy.redPmdId).expYield, enemy.redLevel, enemy.redMoveHit ? "move" : "basic");
+        gained += redEnemyExperience(red.byPmd(enemy.redPmdId).expYield, enemy.redLevel, enemy.redLinkedHit ? "linked" : enemy.redMoveHit ? "move" : "basic");
       } else
         gained += 5;
     }
@@ -4794,7 +4820,7 @@ var rules = (() => {
       {selected:campaignTactic(run),available:JSON.parse(nativeRedTactics(run.companionProgress.dungeonLevel))}:void 0;
     const iq=campaignIQView(run);
     const reserveTactics=(run.reserveActors??[]).filter(a=>a.member.progress.hp>0).map(a=>({role:a.member.id,selected:a.member.tactic??0,available:JSON.parse(nativeRedTactics(a.member.progress.level))}));
-    return {...view,...run.redMovePilot?{starterHeldSeeds:starterHeldSeeds(run)}:{},...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...reserveTactics.length?{reserveTactics}:{},...iq?{teamIQ:iq}:{}};
+    return {...view,...run.redMovePilot?{starterHeldSeeds:starterHeldSeeds(run),heroLinkMask:heroLinkMask(run.redMovePilot)}:{},...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...reserveTactics.length?{reserveTactics}:{},...iq?{teamIQ:iq}:{}};
   }
   function ordinaryDefeatOffer(run,enemy,hero,actors,red){
     if(!red||enemy.boss||!run.ordinaryAdmission.species.includes(enemy.redPmdId)||enemy.redLevel===undefined||!Array.isArray(enemy.redMoves))return null;
