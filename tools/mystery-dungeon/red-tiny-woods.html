@@ -581,9 +581,13 @@ function update(){
    if(member.role!=="hero"){
     const title=document.createElement("div");title.className="menu-empty";
     title.textContent=who;moveHost.append(title);
-    for(const slot of member.slots){
-     const row=button((slot.enabled?"★ ":"○ ")+moveLabel(slot.name)+" · "+slot.pp+"/"+slot.maxPp+" PP",()=>menuAct(member.role==="companion"?{type:"companion-move-enabled",moveId:slot.moveId,enabled:!slot.enabled}:{type:"reserve-move-enabled",role:member.role,moveId:slot.moveId,enabled:!slot.enabled}),moveHost);
-     row.dataset.commandKey="ai-move:"+member.role+":"+slot.moveId;row.disabled=!active||!!view.encounter;row.setAttribute("aria-pressed",String(slot.enabled));
+    const mask=member.linkMask??0;
+    for(const [index,slot] of member.slots.entries()){
+     if(mask&(1<<index))continue;
+     const group=[slot];for(let i=index+1;i<member.slots.length&&(mask&(1<<i));i++)group.push(member.slots[i]);
+     const enabled=group.every(s=>s.enabled);
+     const row=button((enabled?"★ ":"○ ")+group.map(s=>moveLabel(s.name)).join(" + ")+" · "+group.map(s=>s.pp+"/"+s.maxPp).join(" · ")+" PP",()=>menuAct(member.role==="companion"?{type:"companion-move-enabled",moveId:slot.moveId,enabled:!enabled}:{type:"reserve-move-enabled",role:member.role,moveId:slot.moveId,enabled:!enabled}),moveHost);
+     row.dataset.commandKey="ai-move:"+member.role+":"+slot.moveId;row.disabled=!active||!!view.encounter;row.setAttribute("aria-pressed",String(enabled));
     }
    }
    if(member.offer){
