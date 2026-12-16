@@ -1,3 +1,7 @@
+## 2026-12-16 — Corrección de compilación de campaña
+
+- Importar el paquete Go de reclutamiento en `campaign/session.go` para resolver `OrdinaryAssets`. Sin cambios en reglas, recursos ni partidas. Validación local previa: 40/40 Node, instalación de 13 especies y build Vite correctos; pendiente repetir compilación y arranque Go tras la corrección.
+
 ## 2026-12-16 — Reclutamiento ampliado a Cueva Onda Trueno y Monte Acero
 
 - Habilitar las 16 especies ordinarias de las dos tablas de aparición existentes, validar identidades PMD/Dex y ampliar la selección de residentes. Instalador local de las 13 especies adicionales.
