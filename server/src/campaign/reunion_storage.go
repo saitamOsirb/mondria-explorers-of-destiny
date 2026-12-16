@@ -1,5 +1,7 @@
 package campaign
 
+import dungeonitems "github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/items"
+
 // Transfer only undelivered reunion items, not arbitrary client-provided
 // inventory. The caller must persist both records in the same transaction.
 func ClaimReservedReunionItems(run, receipt object) (object, object, int) {
@@ -22,7 +24,7 @@ func claimStoryItems(run, receipt object, allowed map[float64]string) (object, o
 		item, ok := raw.(object)
 		if !ok { return run, receipt, 0 }
 		q, ok := item["quantity"].(float64)
-		if !ok || q < 1 || q > 8 || q != float64(int(q)) { return run, receipt, 0 }
+		if !ok || q < 1 || q > dungeonitems.InventorySize || q != float64(int(q)) { return run, receipt, 0 }
 		count += int(q)
 		copy := object{}
 		for k,v := range item { copy[k]=v }
@@ -35,7 +37,7 @@ func claimStoryItems(run, receipt object, allowed map[float64]string) (object, o
 		if !ok { return run,receipt,0 }
 		copy:=object{}
 		for k,v:=range item {copy[k]=v}
-		if count<8 && item["destination"]=="reserved" {
+		if count<dungeonitems.InventorySize && item["destination"]=="reserved" {
 			id,_:=item["nativeId"].(float64)
 			kind:=allowed[id]
 			if kind==""||item["kind"]!=kind||item["quantity"]!=float64(1) {return run,receipt,0}
