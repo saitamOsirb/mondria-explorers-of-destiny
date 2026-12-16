@@ -35,7 +35,7 @@ export interface DungeonView {
       readonly maxPp: number }[] };
   readonly teamProgress?:readonly DungeonTeamMember[];
   readonly recruitOffer?:{readonly id:string;readonly name:string;readonly speciesId:number};
-  readonly reserveActors?:readonly {readonly id:string;readonly name:string;readonly speciesId:number;readonly dungeonLevel:number;readonly dungeonExperience:number;readonly hp:number;readonly maxHp:number;readonly position:{readonly x:number;readonly y:number}|null;readonly moves:readonly {readonly moveId:number;readonly pp:number;readonly maxPp:number}[]}[];
+  readonly reserveActors?:readonly {readonly heldSeed?:"reviver-seed"|"plain-seed";readonly id:string;readonly name:string;readonly speciesId:number;readonly dungeonLevel:number;readonly dungeonExperience:number;readonly hp:number;readonly maxHp:number;readonly position:{readonly x:number;readonly y:number}|null;readonly moves:readonly {readonly moveId:number;readonly pp:number;readonly maxPp:number}[]}[];
   readonly companionPosition?:{readonly x:number;readonly y:number}|null;
   readonly floor: { readonly width: number; readonly height: number;
     readonly rows: readonly string[] };
@@ -85,6 +85,7 @@ export type DungeonUiAction =
   | {readonly type:"recruit-choice";readonly accept:boolean;readonly nickname:string;readonly expectedRevision:number}
   | {readonly type:"iq-skill";readonly role:string;readonly skillId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"eat-gummi";readonly role:string;readonly itemId:number;readonly expectedRevision:number}
+  | {readonly type:"reserve-held-seed";readonly role:string;readonly kind:""|"reviver-seed"|"plain-seed";readonly expectedRevision:number}
   | {readonly type:"reserve-tactic";readonly role:string;readonly tacticId:number;readonly expectedRevision:number}
   | {readonly type:"companion-tactic";readonly tacticId:number;readonly expectedRevision:number}
   | {readonly type:"reserve-move-enabled";readonly role:string;readonly moveId:number;readonly enabled:boolean;readonly expectedRevision:number}
@@ -164,7 +165,7 @@ function parseView(input: unknown): DungeonView | null {
         int(i.quantity, 0, 999); })) return null;
   if(v.reserveActors!==undefined){
     if(!Array.isArray(v.reserveActors)||v.reserveActors.length>2||!v.reserveActors.every(raw=>{
-      const a=obj(raw);return a&&(a.id==="story-magnemite"||typeof a.id==="string"&&UUID.test(a.id))&&typeof a.name==="string"&&a.name.length<=20&&[81,19,29,100,261,239,311,312,21,263,304,343,74,236,307,374,127].includes(Number(a.speciesId))&&int(a.dungeonLevel,1,100)&&int(a.dungeonExperience,0,9_999_999)&&int(a.maxHp,1,999)&&int(a.hp,0,a.maxHp)&& (a.position===null||position(a.position,floor.width as number,floor.height as number))&&Array.isArray(a.moves)&&a.moves.length<=4&&a.moves.every(raw=>{const m=obj(raw);return m&&int(m.moveId,1,412)&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);});
+      const a=obj(raw);return a&&(a.heldSeed===undefined||a.heldSeed==="reviver-seed"||a.heldSeed==="plain-seed")&&(a.id==="story-magnemite"||typeof a.id==="string"&&UUID.test(a.id))&&typeof a.name==="string"&&a.name.length<=20&&[81,19,29,100,261,239,311,312,21,263,304,343,74,236,307,374,127].includes(Number(a.speciesId))&&int(a.dungeonLevel,1,100)&&int(a.dungeonExperience,0,9_999_999)&&int(a.maxHp,1,999)&&int(a.hp,0,a.maxHp)&& (a.position===null||position(a.position,floor.width as number,floor.height as number))&&Array.isArray(a.moves)&&a.moves.length<=4&&a.moves.every(raw=>{const m=obj(raw);return m&&int(m.moveId,1,412)&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);});
     }))return null;
   }
   if(v.recruitOffer!==undefined){
@@ -189,7 +190,7 @@ function parseView(input: unknown): DungeonView | null {
       const ids=new Set<number>(),enabledGroups=new Set<number>(),points=member.points;
       for(const rawSkill of member.skills){
         const a=obj(rawSkill);
-        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==(reserve?[5,11,17,18,21,23].includes(a.id):([5,17,18].includes(a.id)||(member.role==="hero"&&a.id===16)||(member.role==="companion"&&[11,21,23].includes(a.id)))))return null;
+        if(!a||!int(a.id,1,23)||ids.has(a.id)||a.required!==requirements[a.id]||requirements[a.id]>points||a.group!==groups[a.id]||typeof a.symbol!=="string"||!/^IQ_[A-Z_]{1,40}$/.test(a.symbol)||typeof a.enabled!=="boolean"||a.integrated!==(reserve?[5,11,17,18,21,22,23].includes(a.id):([5,17,18,22].includes(a.id)||(member.role==="hero"&&a.id===16)||(member.role==="companion"&&[11,21,23].includes(a.id)))))return null;
         ids.add(a.id);
         if(a.enabled){if(enabledGroups.has(groups[a.id]))return null;enabledGroups.add(groups[a.id]);}
       }
@@ -426,6 +427,7 @@ export function dungeonUiCommand(
   if(action.type==="eat-gummi"&&(!view.originalMovesEnabled||!view.teamIQ?.some(m=>m.role===action.role)||!view.bag.some(i=>i.kind==="gummi-"+action.itemId)))throw new Error("dungeon-ui-gummi-unavailable");
   if(action.type==="reserve-move-enabled"&&!view.moveLearning?.some(m=>m.role===action.role&&m.slots.some(s=>s.moveId===action.moveId)))throw new Error("dungeon-ui-move-locked");
   if(action.type==="learn-move"&&!view.moveLearning?.some(m=>m.role===action.role&&m.offer?.moveId===action.moveId&&action.replaceSlot>=-1&&action.replaceSlot<m.slots.length))throw new Error("dungeon-ui-learning-locked");
+  if(action.type==="reserve-held-seed"&&(!view.originalMovesEnabled||!view.reserveActors?.some(m=>m.id===action.role&&m.hp>0&&(action.kind?m.heldSeed!==action.kind&&view.bag.some(i=>i.kind===action.kind&&i.quantity>0):!!m.heldSeed))))throw new Error("dungeon-ui-held-seed-unavailable");
   if(action.type==="reserve-tactic"&&!view.reserveTactics?.some(m=>m.role===action.role&&m.available.some(t=>t.id===action.tacticId)))throw new Error("dungeon-ui-tactic-locked");
   if(action.type==="companion-tactic"&&!view.companionTactics?.available.some(t=>t.id===action.tacticId))throw new Error("dungeon-ui-tactic-locked");
   // No trainer or run identity is ever echoed to the server.
