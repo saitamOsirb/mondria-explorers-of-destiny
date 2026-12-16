@@ -160,9 +160,14 @@ func (p *Plaza) Accept(ctx context.Context, person *Participant, raw string) (ob
 	ack := object{"kind": "town-ack"}
 	if action=="leader-link-shop"||action=="leader-link-edit"{
         mask,revision:=-1,-1
-        role:=protocol.Str(cmd,"role");if role==""{role="hero"}
-        if role!="hero"&&role!="companion"{return protocol.Failure("INVALID_COMMAND"),nil}
-        extra:=0;if _,ok:=cmd["role"];ok{extra=1}
+        role:="hero"
+        extra:=0
+        if raw,ok:=cmd["role"];ok{
+            extra=1
+            value,valid:=raw.(string)
+            if !valid||(value!="hero"&&value!="companion"){return protocol.Failure("INVALID_COMMAND"),nil}
+            role=value
+        }
         if action=="leader-link-edit"{
             m,mok:=cmd["mask"].(float64);r,rok:=cmd["expectedRevision"].(float64)
             if len(cmd)!=5+extra||!mok||!rok||m<0||m>14||m!=float64(int(m))||int(m)&1!=0||r<0||r>=1999999998||r!=float64(int(r)){return protocol.Failure("INVALID_COMMAND"),nil}
