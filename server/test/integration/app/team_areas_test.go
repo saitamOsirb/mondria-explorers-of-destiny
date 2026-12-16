@@ -67,6 +67,26 @@ func TestPersistentTeamAreas(t *testing.T){
 	buy(18,"locked",370)
 	var money int
 	if err=db.QueryRow(ctx,"SELECT team_money FROM mondria_explorers_campaigns WHERE id=$1",id).Scan(&money);err!=nil||money!=370{t.Fatal("wrong persisted balance",money,err)}
+ // Gulpin uses the same account/campaign lock and atomic cash ledger.
+ link:=func(mask,rev int,want string,cash,wantMask,wantRev int){
+  t.Helper()
+  tx,err:=db.Begin(ctx);if err!=nil{t.Fatal(err)}
+  defer tx.Rollback(ctx)
+  v,err:=persistence.LeaderLinkShop(ctx,tx,owner,id,c,mask,rev)
+  if err!=nil||v.Outcome!=want||v.Money!=cash||v.Mask!=wantMask||v.Revision!=wantRev{t.Fatal(v,err)}
+  if err=tx.Commit(ctx);err!=nil{t.Fatal(err)}
+ }
+ if _,err=db.Exec(ctx,`UPDATE mondria_explorers_campaign_expeditions SET run_json='{"status":"cleared","revision":5,"hero":{"moves":[{"name":"Tackle"},{"name":"Vine Whip"}]},"redMovePilot":{"heroMoveIds":[154,182]}}' WHERE campaign_id=$1`,id);err!=nil{t.Fatal(err)}
+ link(2,5,"locked",370,0,0)
+ if _,err=db.Exec(ctx,"UPDATE mondria_explorers_campaign_expeditions SET revisit_json=NULL WHERE campaign_id=$1",id);err!=nil{t.Fatal(err)}
+ link(-1,-1,"ready",370,0,5)
+ link(2,5,"updated",220,2,6)
+ link(2,5,"stale",220,2,6)
+ link(2,6,"unchanged",220,2,6)
+ link(0,6,"updated",220,0,7)
+ link(4,7,"invalid",220,0,7)
+ if err=db.QueryRow(ctx,"SELECT team_money FROM mondria_explorers_campaigns WHERE id=$1",id).Scan(&money);err!=nil||money!=220{t.Fatal("link fee duplicated",money,err)}
+
 	if _,err=db.Exec(ctx,"DELETE FROM mondria_explorers_campaigns WHERE id=$1 AND account_id=$2",id,owner);err!=nil{t.Fatal(err)}
 	if err=db.QueryRow(ctx,"SELECT count(*) FROM mondria_explorers_team_areas WHERE campaign_id=$1",id).Scan(&n);err!=nil||n!=0{t.Fatal("orphan area state",n,err)}
 }
