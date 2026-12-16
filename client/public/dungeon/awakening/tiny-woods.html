@@ -421,7 +421,7 @@ function applyResult(action,result){
  const plan=combatPlan(action,result.events,before,allActors(),now);
  poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
  nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
- const narrative=action.type==="iq-skill"?tr("Habilidad IQ actualizada.","IQ skill updated.","Habilidade IQ atualizada."):action.type==="eat-gummi"?tr("Gomita consumida. ","Gummi eaten. ","Goma consumida. ")+formatDungeonEvents(result.events,locale,supplyName):(action.type==="companion-tactic"||action.type==="reserve-tactic")?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"||action.type==="reserve-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const narrative=action.type==="reserve-held-seed"?tr("Objeto equipado actualizado.","Held item updated.","Item equipado atualizado."):action.type==="iq-skill"?tr("Habilidad IQ actualizada.","IQ skill updated.","Habilidade IQ atualizada."):action.type==="eat-gummi"?tr("Gomita consumida. ","Gummi eaten. ","Goma consumida. ")+formatDungeonEvents(result.events,locale,supplyName):(action.type==="companion-tactic"||action.type==="reserve-tactic")?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"||action.type==="reserve-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
  const gained=view.hero.dungeonExperience-prev.dungeonExperience;
  if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
  if(view.hero.dungeonLevel>prev.dungeonLevel){
@@ -535,7 +535,21 @@ function update(){
   const art=worldImages.get(item.kind);if(art instanceof HTMLImageElement){const icon=art.cloneNode();icon.alt="";b.append(icon);}
   const name=document.createElement("span");name.textContent=supplyName(item.kind);const count=document.createElement("span");count.className="value";count.textContent="×"+item.quantity;b.append(name,count);
  }
- if(!view.bag.length){const empty=document.createElement("div");empty.className="menu-empty";empty.textContent=label.empty;itemHost.append(empty);}
+ if(campaign&&view.originalMovesEnabled){
+   for(const a of view.reserveActors??[]){
+    if(a.hp<=0)continue;
+    const title=document.createElement("div");title.className="menu-empty";title.textContent=a.name+" · "+tr("Objeto equipado","Held item","Item equipado")+": "+(a.heldSeed?supplyName(a.heldSeed):tr("Ninguno","None","Nenhum"));itemHost.append(title);
+    for(const item of view.bag.filter(i=>i.quantity>0&&["reviver-seed","plain-seed"].includes(i.kind)&&i.kind!==a.heldSeed)){
+     const b=button(tr("Dar ","Give ","Dar ")+supplyName(item.kind)+" → "+a.name,()=>menuAct({type:"reserve-held-seed",role:a.id,kind:item.kind}),itemHost);
+     b.dataset.commandKey="held:"+a.id+":"+item.kind;b.disabled=!active||!!view.encounter||!!view.recruitOffer;
+    }
+    if(a.heldSeed){
+     const b=button(tr("Recuperar ","Take ","Retirar ")+supplyName(a.heldSeed),()=>menuAct({type:"reserve-held-seed",role:a.id,kind:""}),itemHost);
+     b.dataset.commandKey="held:"+a.id+":take";b.disabled=!active||!!view.encounter||!!view.recruitOffer||view.bag.reduce((n,i)=>n+i.quantity,0)>=8;
+    }
+   }
+  }
+  if(!view.bag.length){const empty=document.createElement("div");empty.className="menu-empty";empty.textContent=label.empty;itemHost.append(empty);}
  for(const [slot,move] of view.hero.moves.entries()){
   const b=button("",()=>menuAct({type:"move",slot,dx:facing[0],dy:facing[1]}),moveHost);b.dataset.commandKey="move:"+slot;b.disabled=!active||move.pp<=0;
   const name=document.createElement("span");name.textContent=moveLabel(move.name);const pp=document.createElement("span");pp.className="value";pp.textContent=move.pp+"/"+move.maxPp+" PP";b.append(name,pp);
