@@ -1,6 +1,8 @@
 package campaign
 
-// The current expedition toolbox supports eight individual items. Overflow
+import dungeonitems "github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/items"
+
+// The original expedition toolbox supports twenty individual items. Overflow
 // remains in the persistent receipt, explicitly not an accessible storage yet.
 // A delivered receipt makes this operation idempotent even across reconnects.
 func GrantReunionReward(run, existing object) (object, object, bool) {
@@ -36,14 +38,14 @@ func grantStoryItems(run, existing object, items []object) (object, object, bool
 		item, ok := entry.(object)
 		if !ok { return run, existing, false }
 		quantity, ok := item["quantity"].(float64)
-		if !ok || quantity < 1 || quantity > 8 || quantity != float64(int(quantity)) { return run, existing, false }
+		if !ok || quantity < 1 || quantity > dungeonitems.InventorySize || quantity != float64(int(quantity)) { return run, existing, false }
 		count += int(quantity)
 		copy := object{}
 		for k, v := range item { copy[k] = v }
 		nextBag = append(nextBag, copy)
 	}
 	for _, item := range items {
-		if count >= 8 {
+		if count >= dungeonitems.InventorySize {
 			item["destination"] = "reserved"
 			continue
 		}
