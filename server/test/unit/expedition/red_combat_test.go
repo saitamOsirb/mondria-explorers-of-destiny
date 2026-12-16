@@ -162,6 +162,24 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	gate=event["view"].(map[string]any)["recruitment"].(map[string]any)
 	if gate["enabled"]!=false||gate["reason"]!="story-locked"{t.Fatal("recruitment unlocked too soon",gate)}
 	if run["dungeonId"]!="thunderwave-cave"||pp()!=float64(22)||run["redMovePilot"]==nil||points("hero")!=float64(7)||points("companion")!=float64(4){t.Fatal("combat state not carried into next mission")}
+ // Simulate the persisted Gulpin link mask, then use the real turn handler.
+ run["floor"]=map[string]any{"dungeonId":"thunderwave-cave","number":1,"width":5,"height":5,"rows":[]string{"#####","#...#","#...#","#..>#","#####"},"rooms":[]map[string]any{{"id":0,"x":1,"y":1,"width":3,"height":3}},"spawn":map[string]any{"x":1,"y":2},"stairs":map[string]any{"x":3,"y":3}}
+ hero=run["hero"].(map[string]any);hero["x"],hero["y"]=float64(1),float64(2)
+ run["storyCompanionPosition"]=map[string]any{"x":2,"y":1}
+ run["enemies"]=[]any{};run["groundItems"]=[]any{};run["traps"]=[]any{}
+ run["redMovePilot"].(map[string]any)["heroLinkMask"]=float64(2)
+ hero["moves"].([]any)[0].(map[string]any)["pp"]=float64(1)
+ secondPP:=hero["moves"].([]any)[1].(map[string]any)["pp"].(float64)
+ engine=expedition.New()
+ event=request("expedition","state",nil)
+ if event["view"].(map[string]any)["heroLinkMask"]!=float64(2){t.Fatal("linked mask not restored")}
+ cmd:=func(slot int)map[string]any{return map[string]any{"type":"move","slot":slot,"dx":1,"dy":0,"expectedRevision":run["revision"]}}
+ if request("expedition","turn",cmd(1))["accepted"]!=false{t.Fatal("linked tail independently used")}
+ before:=run["turn"].(float64);action:=cmd(0)
+ if request("expedition","turn",action)["accepted"]!=true||run["turn"]!=before+1||pp()!=float64(0)||run["hero"].(map[string]any)["moves"].([]any)[1].(map[string]any)["pp"]!=secondPP-1{t.Fatal("linked move sequence did not spend exactly one turn and two PP")}
+ if run["redMovePilot"].(map[string]any)["heroLinkMask"]!=float64(0)||request("expedition","turn",action)["accepted"]!=false{t.Fatal("link exhaustion or revision guard")}
+ engine=expedition.New();event=request("expedition","state",nil)
+ if event["view"].(map[string]any)["heroLinkMask"]!=float64(0){t.Fatal("broken chain restored")}
 }
 
 func TestMagnemiteDeploymentAndReconnect(t *testing.T){
