@@ -747,6 +747,14 @@ var rules = (() => {
   function carryCampaignIQ(run,prior){
     return run.redProgression&&prior?.redIQ?{...run,redIQ:prior.redIQ}:run;
   }
+  function starterHeldSeeds(run){
+    const saved=run.redHeldSeeds??{};
+    if(!saved||typeof saved!=="object"||Array.isArray(saved)||Object.keys(saved).some(k=>!["hero","companion"].includes(k))||Object.values(saved).some(v=>!["","reviver-seed","plain-seed"].includes(v)))throw Error("invalid-starter-held-seeds");
+    return {hero:saved.hero??"",companion:saved.companion??""};
+  }
+  function carryStarterHeldSeeds(run,prior){
+    return run.redProgression&&prior?.redHeldSeeds?{...run,redHeldSeeds:starterHeldSeeds(prior)}:run;
+  }
   function campaignTactic(run) {
     const id=run.redCompanionTactic??0;
     if(!Number.isInteger(id)||!run.companionProgress||!nativeRedTacticAllowed(id,run.companionProgress.dungeonLevel))
@@ -3776,6 +3784,7 @@ var rules = (() => {
     }
     let hero = { ...run.hero, moves: [...run.hero.moves] };
     let iqState=options.campaignTactics&&run.redProgression?{hero:campaignIQ(run,"hero"),companion:campaignIQ(run,"companion")}:undefined;
+    let starterSeeds=run.redMovePilot&&options.campaignTactics?starterHeldSeeds(run):undefined;
     let companion = run.storyCompanionPosition;
     let reserveActors=(run.reserveActors??[]).map(a=>({...a,member:{...a.member,progress:{...a.member.progress}},conditions:{...a.conditions}}));
     let swappedCompanion = false;
@@ -4004,13 +4013,16 @@ var rules = (() => {
       traps = [...entered.traps];
       events.push(...entered.events);
     } else if (action.type === "reserve-held-seed") {
-      if(!movePilot||!heroActs)return fail(run,"blocked");
+      if(!movePilot||!heroActs||!starterSeeds)return fail(run,"blocked");
       const reserve=reserveActors.find(a=>a.member.id===action.role&&a.member.progress.hp>0);
-      if(!reserve)return fail(run,"invalid");
-      const exchanged=JSON.parse(nativeRedHeldSeedExchange(JSON.stringify(bag),reserve.member.heldSeed??"",action.kind,BAG_CAPACITY));
+      const starter=action.role==="hero"?hero.hp>0:action.role==="companion"?!!companion&&!!companionVitals&&companionVitals.hp>0:false;
+      if(!reserve&&!starter)return fail(run,"invalid");
+      const held=reserve?reserve.member.heldSeed??"":starterSeeds[action.role];
+      const exchanged=JSON.parse(nativeRedHeldSeedExchange(JSON.stringify(bag),held,action.kind,BAG_CAPACITY));
       if(!exchanged.accepted)return fail(run,"blocked");
       bag=exchanged.bag;
-      reserve.member={...reserve.member,heldSeed:exchanged.held};
+      if(reserve)reserve.member={...reserve.member,heldSeed:exchanged.held};
+      else starterSeeds={...starterSeeds,[action.role]:exchanged.held};
     } else if (action.type === "eat-gummi") {
       if(!iqState||!red||!movePilot||!options.redMoveCombat||!Number.isInteger(action.itemId)||action.itemId<86||action.itemId>102)return fail(run,"invalid");
       const reserve=reserveActors.find(a=>a.member.id===action.role&&a.member.progress.hp>0);
@@ -4394,9 +4406,11 @@ var rules = (() => {
     if (partnerActs && companionVitals && rescueRules && hero.hp > 0 && !redIsPoisoned(companionConditions))
       companionVitals = healCompanionTurn(companionVitals);
     if (rescueRules && hero.hp === 0 && (!iqState||iqEnabled(iqState.hero,22))) {
-      const revivedBag = spendReviverSeed(bag);
+      const revived=starterSeeds?JSON.parse(nativeRedHeldSeedRevive(JSON.stringify(bag),starterSeeds.hero,true)):null;
+      const revivedBag=starterSeeds?(revived.accepted?revived.bag:null):spendReviverSeed(bag);
       if (revivedBag) {
         bag = revivedBag;
+        if(starterSeeds)starterSeeds={...starterSeeds,hero:revived.held};
         hero = { ...hero, hp: hero.maxHp };
         heroConditions = {};
         heroCharge = null;
@@ -4408,14 +4422,21 @@ var rules = (() => {
       }
     }
     if (rescueRules && companionVitals && companionVitals.hp === 0 && (!iqState||iqEnabled(iqState.companion,22))) {
-      const revivedBag = spendReviverSeed(bag);
+      const revived=starterSeeds?JSON.parse(nativeRedHeldSeedRevive(JSON.stringify(bag),starterSeeds.companion,true)):null;
+      const revivedBag=starterSeeds?(revived.accepted?revived.bag:null):spendReviverSeed(bag);
       if (revivedBag) {
         bag = revivedBag;
+        if(starterSeeds)starterSeeds={...starterSeeds,companion:revived.held};
         companionVitals = { ...companionVitals, hp: companionVitals.maxHp, recoveryCarry: 0 };
         companionConditions = {};
         for (let i = events.length - 1; i >= 0; i--) if (events[i].type === "companion-fainted") events.splice(i, 1);
         events.push({ type: "item-used", entityId: "story-companion", kind: "reviver-seed", amount: companionVitals.maxHp });
       }
+    }
+    if(starterSeeds?.companion&&companion&&companionVitals?.hp===0){
+      const point=[companion,...directions.map(d=>({x:companion.x+d.x,y:companion.y+d.y}))].find(q=>run.floor.rows[q.y]?.[q.x]==="."&&!groundItems.some(item=>samePoint(item,q)));
+      if(point)groundItems.push({...point,id:"held-story-companion-"+run.turn,kind:starterSeeds.companion});
+      starterSeeds={...starterSeeds,companion:""};
     }
     reserveActors=reserveActors.map(a=>{
       const p=a.member.progress;
@@ -4448,6 +4469,7 @@ var rules = (() => {
       ...recruitOffer&&status==="active"?{recruitOffer}:{},
       ...movePilot ? { redMovePilot: movePilot } : {},
       ...iqState ? { redIQ: iqState,redHungerQuarterCarry:hungerCarry } : {},
+      ...starterSeeds?{redHeldSeeds:starterSeeds}:{},
       ...heroCharge !== void 0 ? { redHeroCharge: status === "active" ? heroCharge : null } : {},
       hero,
       belly,
@@ -4593,7 +4615,7 @@ var rules = (() => {
     return campaignCombatCache;
   }
   function prepareCampaignCombat(run, previous) {
-    run=carryCampaignIQ(carryCampaignTactic(run,previous),previous);
+    run=carryStarterHeldSeeds(carryCampaignIQ(carryCampaignTactic(run,previous),previous),previous);
     const context = campaignCombatContext(previous && previous.redMovePilot ? previous : run, true);
     if (!context) return run;
     const red = requireRedCatalog(run.redProgression);
@@ -4754,7 +4776,7 @@ var rules = (() => {
       {selected:campaignTactic(run),available:JSON.parse(nativeRedTactics(run.companionProgress.dungeonLevel))}:void 0;
     const iq=campaignIQView(run);
     const reserveTactics=(run.reserveActors??[]).filter(a=>a.member.progress.hp>0).map(a=>({role:a.member.id,selected:a.member.tactic??0,available:JSON.parse(nativeRedTactics(a.member.progress.level))}));
-    return {...view,...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...reserveTactics.length?{reserveTactics}:{},...iq?{teamIQ:iq}:{}};
+    return {...view,...run.redMovePilot?{starterHeldSeeds:starterHeldSeeds(run)}:{},...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...reserveTactics.length?{reserveTactics}:{},...iq?{teamIQ:iq}:{}};
   }
   function ordinaryDefeatOffer(run,enemy,hero,actors,red){
     if(!red||enemy.boss||!run.ordinaryAdmission.species.includes(enemy.redPmdId)||enemy.redLevel===undefined||!Array.isArray(enemy.redMoves))return null;
@@ -4852,7 +4874,7 @@ var rules = (() => {
     if (!!main.redMovePilot !== !!revisit.redMovePilot) throw Error("invalid-revisit-combat-profile");
     const vitals = revisit.storyCompanionVitals;
     const merged = vitals ? growCompanionVitals((_a = main.storyCompanionVitals) != null ? _a : { hp: vitals.maxHp, maxHp: vitals.maxHp }, vitals.maxHp) : main.storyCompanionVitals;
-    return { ...main, ...revisit.redIQ?{redIQ:revisit.redIQ}:{}, ...revisit.redCompanionTactic!==void 0?{redCompanionTactic:revisit.redCompanionTactic}:{}, ...merged ? { storyCompanionVitals: merged } : {}, revision: main.revision + 1, hero: { ...hero, x: main.hero.x, y: main.hero.y, hp: Math.min(hero.maxHp, main.hero.hp + Math.max(0, hero.maxHp - main.hero.maxHp)), moves: revisit.redMovePilot ? hero.moves.map(move=>({...move,pp:move.maxPp})) : main.hero.moves }, ...revisit.redMovePilot ? {redMovePilot:{...revisit.redMovePilot,companionLearning:revisit.redMovePilot.companionLearning ? {...revisit.redMovePilot.companionLearning,slots:revisit.redMovePilot.companionLearning.slots.map(s=>({...s,pp:s.maxPp}))} : void 0}} : {}, bag: revisit.bag, ...revisit.companionProgress ? { companionProgress: revisit.companionProgress } : {} };
+    return { ...main, ...revisit.redHeldSeeds?{redHeldSeeds:starterHeldSeeds(revisit)}:{}, ...revisit.redIQ?{redIQ:revisit.redIQ}:{}, ...revisit.redCompanionTactic!==void 0?{redCompanionTactic:revisit.redCompanionTactic}:{}, ...merged ? { storyCompanionVitals: merged } : {}, revision: main.revision + 1, hero: { ...hero, x: main.hero.x, y: main.hero.y, hp: Math.min(hero.maxHp, main.hero.hp + Math.max(0, hero.maxHp - main.hero.maxHp)), moves: revisit.redMovePilot ? hero.moves.map(move=>({...move,pp:move.maxPp})) : main.hero.moves }, ...revisit.redMovePilot ? {redMovePilot:{...revisit.redMovePilot,companionLearning:revisit.redMovePilot.companionLearning ? {...revisit.redMovePilot.companionLearning,slots:revisit.redMovePilot.companionLearning.slots.map(s=>({...s,pp:s.maxPp}))} : void 0}} : {}, bag: revisit.bag, ...revisit.companionProgress ? { companionProgress: revisit.companionProgress } : {} };
   }
   function normalizeCampaignRevisit(run) {
     const floor = run.floorNumber === run.totalFloors ? withDungeonExitTile(run.floor) : run.floor;
