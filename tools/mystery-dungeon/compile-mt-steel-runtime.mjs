@@ -102,7 +102,35 @@ export function compileSteelReturn(outside,dream,inside,events){
  if(nextDream.length!==10||dawn.length!==1)throw Error("Unexpected next morning pages");
  return {map:9,group:28,rewards:{table:6,poke:500,items:[20,73]},variants,nextDream,dawn};
 }
-export function compileMtSteel(entry,end,dream,inside,events,outside){
+// The dungeon battle introduction is not part of GS183: it is defined by
+// dungeon_cutscene_skarmory.c and dungeon_boss_dialogue.c.
+export function compileSteelBossDialogue(source,cutscene){
+ const groups={};
+ for(const [key,prefix,count] of [["first","PreFight",9],["retry","ReFight",3]]){
+  const fn="Skarmory"+prefix+"Dialogue";
+  const begin=cutscene.indexOf("void "+fn+"(void)"),end=cutscene.indexOf("\n}",begin);
+  if(begin<0||end<0)throw Error("Missing boss cutscene");
+  const native=cutscene.slice(begin,end);
+  const names=[...native.matchAll(/DisplayDungeonDialogue_Async\(&?gSkarmory(?:PreFight|ReFight)Dialogue_(\d+)\)/g)].map(m=>Number(m[1]));
+  if(names.join(",")!==Array.from({length:count},(_,i)=>i+1).join(",")||!native.includes("DungeonStartNewBGM(MUS_BOSS_BATTLE)"))throw Error("Unexpected boss scene order");
+  const records=[];
+  for(let i=1;i<=count;i++){
+   const name="gSkarmory"+prefix+"Dialogue_"+i;
+   const body=source.match(new RegExp("const struct DungeonDialogueStruct "+name+"(?:\\[\\])?\\s*=\\s*\\{([\\s\\S]*?)\\n\\};"))?.[1];
+   if(!body)throw Error("Missing "+name);
+   const rows=[...body.matchAll(/\.speciesId\s*=\s*(\w+),\s*\.allowType\s*=\s*(\w+),\s*\.str\s*=\s*_\((".*")\)/g)].map(m=>({speaker:({DIALOGUE_MONSTER_PARTNER:"partner",MONSTER_DIGLETT:"diglett",MONSTER_SKARMORY:"skarmory"})[m[1]],branch:m[2],text:JSON.parse(m[3])}));
+   if(!rows.length||rows.some(r=>!r.speaker||!["DIALOGUE_ALLOW_ALL","DIALOGUE_ONLY_SQUIRTLE_TOTODILE"].includes(r.branch))||rows.filter(r=>r.branch==="DIALOGUE_ALLOW_ALL").length!==1)throw Error("Unexpected boss dialogue "+name);
+   records.push(rows);
+  }
+  groups[key]={};
+  for(const variant of [1,2,3])groups[key][variant]=records.map(rows=>{
+   const r=(variant===1?rows.find(r=>r.branch==="DIALOGUE_ONLY_SQUIRTLE_TOTODILE"):null)??rows.find(r=>r.branch==="DIALOGUE_ALLOW_ALL");
+   return {speaker:r.speaker,text:r.text};
+  });
+ }
+ return groups;
+}
+export function compileMtSteel(entry,end,dream,inside,events,outside,bossDialogue,bossCutscene){
  const variants={};
  for(const [key,source,group,map,music,count,slots] of [
   ["entry",entry,1,182,"MUS_MT_STEEL",5,"1,1,-1,2,1"],
@@ -120,16 +148,16 @@ export function compileMtSteel(entry,end,dream,inside,events,outside){
   }
   variants[key]={map,group,music,pages};
  }
- return {version:1,scene:"mt-steel",sourceCommit:REF,timingVerified:false,variants,prelude:compileSteelPrelude(dream,inside,events),returnStory:compileSteelReturn(outside,dream,inside,events)};
+ return {version:1,scene:"mt-steel",sourceCommit:REF,timingVerified:false,variants,prelude:compileSteelPrelude(dream,inside,events),returnStory:compileSteelReturn(outside,dream,inside,events),boss:compileSteelBossDialogue(bossDialogue,bossCutscene)};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2),install=args.includes("--install"),positional=args.filter(x=>x!=="--install");
  const checkout=resolve(positional[0]??storyReferencePath());assertStoryReference(checkout);
  const root=resolve(checkout,"src/data/ground");
- const data=compileMtSteel(...await Promise.all(["ground_data_d03p01_station.h","ground_data_d03p02_station.h","ground_data_a01p01_station.h","ground_data_b01p02a_station.h","ground_event_data.h","ground_data_b01p01a_station.h"].map(n=>readFile(resolve(root,n),"utf8"))));
+ const data=compileMtSteel(...await Promise.all(["ground_data_d03p01_station.h","ground_data_d03p02_station.h","ground_data_a01p01_station.h","ground_data_b01p02a_station.h","ground_event_data.h","ground_data_b01p01a_station.h"].map(n=>readFile(resolve(root,n),"utf8"))),...await Promise.all(["dungeon_boss_dialogue.c","dungeon_cutscene_skarmory.c"].map(n=>readFile(resolve(checkout,"src",n),"utf8"))));
  // Keep generated dialogue in the local tooling area, not public assets.
  const out=resolve(positional[1]??fileURLToPath(new URL(install?"../../client/public/dungeon/story-local/mt-steel.json":"./local-rom-assets/mt-steel-story.json",import.meta.url)));
  await mkdir(dirname(out),{recursive:true});
  try{await writeFile(out+".tmp",JSON.stringify(data));await rename(out+".tmp",out);}finally{await rm(out+".tmp",{force:true});}
- console.log(JSON.stringify({scene:data.scene,groups:Object.keys(data.variants),prelude:Object.fromEntries(Object.entries(data.prelude).map(([key,g])=>[key,g.pages.length])),returnStory:true,timingVerified:false,out}));
+ console.log(JSON.stringify({scene:data.scene,groups:Object.keys(data.variants),prelude:Object.fromEntries(Object.entries(data.prelude).map(([key,g])=>[key,g.pages.length])),returnStory:true,boss:{first:9,retry:3},timingVerified:false,out}));
 }

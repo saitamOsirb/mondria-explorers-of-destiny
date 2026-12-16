@@ -178,6 +178,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    }
    summary.append(items);team.append(summary);
   }
+  if(o.selected.steelReward){const reward=o.selected.steelReward,summary=make("div","account-reward"),items=make("div","account-reward-items");summary.append(make("strong","account-reward-title",t("Recompensa de Diglett","Diglett reward","Recompensa de Diglett")));items.append(make("span","",reward.cashCredited+" Poké"));for(const item of reward.items){const name=item.nativeId===20?t("Pañuelo Pecha","Pecha Scarf","Lenço Pecha"):item.nativeId===73?"Ginseng":item.kind;items.append(make("span","",name+" ×"+item.quantity+" · "+t("pendiente de implementación","pending item support","suporte pendente")));}summary.append(items);team.append(summary);}
   roster.append(team);
  }
  const rosterActions=make("div","account-roster-actions");

@@ -42,3 +42,8 @@ test("return choice variants retain native case 3 and independent choice labels"
  assert.equal(readSteelReturnSegment(code,3).pages[0].text,"c");
  assert.deepEqual(readSteelReturnSegment(code,2).choices.map(c=>c.target),[27,28]);
 });
+
+test("boss dialogue compiler rejects a missing native cutscene",async()=>{
+ const {compileSteelBossDialogue}=await import("./compile-mt-steel-runtime.mjs");
+ assert.throws(()=>compileSteelBossDialogue("",""),/Missing boss cutscene/);
+});

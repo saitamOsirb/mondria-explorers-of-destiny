@@ -387,6 +387,8 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 	if err != nil {
 		return failed(err)
 	}
+	// The native reached flag selects the short re-fight only after the boss floor was reached.
+	if kind == "retry-expedition" && main["dungeonId"] == "mt-steel" && (main["steelBossRetry"] == true || main["floorNumber"] == float64(9)) { run["steelBossRetry"] = true }
 	hero, _ := run["hero"].(object)
 	if hero["individualId"] != save["id"] || hero["speciesId"] != save["hero"] {
 		return invalid("NOT_FOUND")
@@ -396,12 +398,17 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 		return failed(err)
 	}
 	updated := result["run"].(object)
+	if run["steelBossRetry"] == true { updated["steelBossRetry"] = true }
 	event := result["event"].(object)
 	event["campaignReplay"] = replay
 	event["revisitStages"] = stages
 	// Current campaign ends before the original (5,1) unlock. Surface the
 	// native dungeon-specific rule without treating a clear as the story receipt.
 	if view,ok:=event["view"].(object);ok {
+		if updated["dungeonId"] == "mt-steel" {
+			if updated["steelBossRetry"] == true { view["steelBossRetry"] = true }
+			if e,ok:=updated["encounter"].(object);ok && e["id"]=="skarmory-intro" && e["step"]==float64(3) { view["steelBossBattle"]=true }
+		}
 		if nativeID,ok:=map[string]int{"tiny-woods":0,"thunderwave-cave":1,"mt-steel":2}[protocol.Str(updated,"dungeonId")];ok {
 			if rule,ok:=recruitment.Dungeon(nativeID);ok{
 				reason:="story-locked"

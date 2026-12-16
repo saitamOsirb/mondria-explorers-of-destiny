@@ -12,6 +12,8 @@ export interface DungeonView {
   readonly version: 1;
   readonly wallActorsEnabled?:true;
   readonly originalMovesEnabled?:true;
+  readonly steelBossRetry?:true;
+  readonly steelBossBattle?:true;
   readonly recruitment?:{readonly enabled:false;readonly reason:"story-locked"|"dungeon-disabled";readonly entryMaxMembers:1|3|4};
   readonly moveLearning?:readonly DungeonLearningMember[];
   readonly teamIQ?: readonly {readonly role:"hero"|"companion";readonly points:number;readonly skills:readonly {readonly id:number;readonly required:number;readonly group:number;readonly symbol:string;readonly enabled:boolean;readonly integrated:boolean}[]}[];
@@ -121,6 +123,7 @@ function parseView(input: unknown): DungeonView | null {
       !int(v.revision, 0, 1_999_999_999) || !int(v.turn, 0, 2_000_000_000) ||
       !int(v.floorNumber, 1, 100) || !int(v.totalFloors, 1, 100) ||
       !int(v.belly, 0, 1000)) return null;
+  if((v.steelBossRetry!==undefined||v.steelBossBattle!==undefined)&&(v.dungeonId!=="mt-steel"||(v.steelBossRetry!==undefined&&v.steelBossRetry!==true)||(v.steelBossBattle!==undefined&&(v.steelBossBattle!==true||v.floorNumber!==9))))return null;
   const floor = obj(v.floor), hero = obj(v.hero);
   if (!floor || !int(floor.width, 1, 64) || !int(floor.height, 1, 64) ||
       !Array.isArray(floor.rows) || floor.rows.length !== floor.height ||

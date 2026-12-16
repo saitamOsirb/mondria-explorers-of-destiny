@@ -1,3 +1,8 @@
+## 2026-12-15 — Diálogo previo a Skarmory
+
+- Usar nueve mensajes originales de primer combate y tres de reintento; elegir variante de compañero, conservar checkpoints del servidor y cambiar música 114/11.
+- Registrar reintento de jefe cuando el intento anterior alcanzó el piso 9; mostrar recibo de Diglett con objetos pendientes. Coreografía, combate y pruebas locales pendientes.
+
 ## 2026-12-15 — Retorno de Monte Acero
 
 - Integrar diálogos locales del retorno GS9 g28 y elecciones nativas, tercer sueño y aviso del día siguiente.
