@@ -6,7 +6,7 @@ import (
 )
 
 func TestReunionGrant(t *testing.T) {
- run := map[string]any{"bag": []any{map[string]any{"kind":"ration","quantity":float64(7)}}, "revision":float64(2)}
+ run := map[string]any{"bag": []any{map[string]any{"kind":"ration","quantity":float64(19)}}, "revision":float64(2)}
  next, receipt, changed := campaign.GrantReunionReward(run,nil)
  if !changed || receipt["delivered"] != true || len(next["bag"].([]any)) != 2 || next["revision"] != float64(3) { t.Fatal(next,receipt) }
  items := receipt["items"].([]map[string]any)
