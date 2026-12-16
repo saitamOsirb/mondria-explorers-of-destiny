@@ -229,7 +229,15 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    defeatView=mountAccountDefeat(root,selected,language,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>{if(!send("retry-expedition",{runId}))return false;loadingLobby(tr("Preparando expedición…","Preparing expedition…","Preparando expedição…"));return true;},()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));});return;
   }
   if(lastView.status==="cleared"&&lastView.dungeonId==="mt-steel"&&(selected.steelStep??0)<7){setMenuMusic(false);root.append(note(tr("Regresando del rescate…","Returning from the rescue…","Voltando do resgate…")));if(!send("mt-steel-story"))fail("Mt. Steel story unavailable");return;}
-  if(lastView.status==="cleared"&&lastView.dungeonId==="mt-steel")storyComplete=true;
+  if(lastView.status==="cleared"&&lastView.dungeonId==="mt-steel"){
+   storyComplete=true;
+   const step=selected.sinisterStep??0;
+   if(step!==1&&step!==6){
+    setMenuMusic(false);root.append(note(tr("Preparando el siguiente capítulo…","Preparing the next chapter…","Preparando o próximo capítulo…")));
+    if(!send("sinister-prelude"))fail("Sinister Woods story unavailable");
+    return;
+   }
+  }
   if(lastView.status==="cleared"&&!storyComplete){
    setMenuMusic(false);
    root.append(note(tr("Regresando del rescate…","Returning from the rescue…","Voltando do resgate…")));
@@ -434,6 +442,14 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
     if(!Number.isInteger(d.step)||d.step<0||d.step>7){fail("Invalid Mt. Steel story");return;}selected.steelStep=d.step;selected.steelReward=d.reward;if(Array.isArray(d.reserves))selected.reserves=d.reserves;if(d.departure)selected.departure=d.departure;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;
     if(d.step===7){revisitStages=["tiny-woods","thunderwave-cave","mt-steel"];showExpeditionResult(true);return;}const current=selected,step=d.step,runId=lastView.runId;clear();root.style.padding="0";setMenuMusic(false);steelArrival=mountMtSteelArrival(root,current,language,false,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,nickname=>lastView?.runId===runId&&send("mt-steel-story",{expectedStep:step,...(nickname===undefined?{}:{nickname})}),()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},step);
    }
+   else if(d.kind==="sinister-prelude"&&requested==="sinister-prelude"&&selected&&lastView?.dungeonId==="mt-steel"&&lastView.status==="cleared"){
+    if(!Number.isInteger(d.step)||d.step<0||d.step>6||!Number.isInteger(d.clears)||d.clears<0||d.clears>3){fail("Invalid Sinister Woods story");return;}
+    selected.sinisterStep=d.step;selected.sinisterClears=d.clears;
+    if(d.step===1||d.step===6){showExpeditionResult(true,true);return;}
+    const current=selected,step=d.step,runId=lastView.runId;
+    clear();root.style.padding="0";setMenuMusic(false);
+    steelArrival=mountMtSteelArrival(root,current,language,false,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,()=>lastView?.runId===runId&&send("sinister-prelude",{expectedStep:step}),()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},undefined,step);
+   }
    else if(d.kind==="team-plan"&&requested==="team-plan"&&selected){selected.departure=d.departure;showExpeditionResult(true,true);}
    else if(d.kind==="team-release"&&requested==="team-release"&&selected&&Array.isArray(d.reserves)&&d.departure){selected.reserves=d.reserves;selected.departure=d.departure;showExpeditionResult(true,true);}
    else if(d.kind==="error"&&requested==="team-release"){showExpeditionResult(true,true);const status=root.querySelector<HTMLElement>(".account-team-plan-status");if(status)status.textContent=tr("No se pudo despedir al integrante.","Could not release the member.","Não foi possível despedir o membro.");}
@@ -442,6 +458,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    else if(d.kind==="expedition"&&(requested==="expedition"||requested==="retry-expedition"||requested==="next-expedition"||requested==="revisit-expedition")){
     const event=parseDungeonGameEvent(d.event);
     if(!event){fail(tr("Respuesta de expedición inválida.","Invalid expedition response.","Resposta de expedição inválida."));return;}
+    if(selected&&Number.isInteger(d.event.sinisterStep)&&d.event.sinisterStep>=0&&d.event.sinisterStep<=6&&Number.isInteger(d.event.sinisterClears)&&d.event.sinisterClears>=0&&d.event.sinisterClears<=3){selected.sinisterStep=d.event.sinisterStep;selected.sinisterClears=d.event.sinisterClears;}
     if(event.kind==="session"){
      lastView=event.view;
      campaignReplay=d.event.campaignReplay===true;
