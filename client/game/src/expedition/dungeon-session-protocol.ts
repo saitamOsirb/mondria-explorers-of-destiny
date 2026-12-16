@@ -35,6 +35,7 @@ export interface DungeonView {
       readonly maxPp: number }[] };
   readonly teamProgress?:readonly DungeonTeamMember[];
   readonly recruitOffer?:{readonly id:string;readonly name:string;readonly speciesId:number};
+  readonly starterHeldSeeds?:{readonly hero:""|"reviver-seed"|"plain-seed";readonly companion:""|"reviver-seed"|"plain-seed"};
   readonly reserveActors?:readonly {readonly heldSeed?:"reviver-seed"|"plain-seed";readonly id:string;readonly name:string;readonly speciesId:number;readonly dungeonLevel:number;readonly dungeonExperience:number;readonly hp:number;readonly maxHp:number;readonly position:{readonly x:number;readonly y:number}|null;readonly moves:readonly {readonly moveId:number;readonly pp:number;readonly maxPp:number}[]}[];
   readonly companionPosition?:{readonly x:number;readonly y:number}|null;
   readonly floor: { readonly width: number; readonly height: number;
@@ -163,6 +164,7 @@ function parseView(input: unknown): DungeonView | null {
       !v.bag.every(item => { const i = obj(item); return i &&
         typeof i.kind === "string" && SUPPLIES.has(i.kind) &&
         int(i.quantity, 0, 999); })) return null;
+  if(v.starterHeldSeeds!==undefined){const held=obj(v.starterHeldSeeds);if(v.originalMovesEnabled!==true||!held||Object.keys(held).length!==2||!["","reviver-seed","plain-seed"].includes(String(held.hero))||!["","reviver-seed","plain-seed"].includes(String(held.companion))||typeof held.hero!=="string"||typeof held.companion!=="string")return null;}
   if(v.reserveActors!==undefined){
     if(!Array.isArray(v.reserveActors)||v.reserveActors.length>2||!v.reserveActors.every(raw=>{
       const a=obj(raw);return a&&(a.heldSeed===undefined||a.heldSeed==="reviver-seed"||a.heldSeed==="plain-seed")&&(a.id==="story-magnemite"||typeof a.id==="string"&&UUID.test(a.id))&&typeof a.name==="string"&&a.name.length<=20&&[81,19,29,100,261,239,311,312,21,263,304,343,74,236,307,374,127].includes(Number(a.speciesId))&&int(a.dungeonLevel,1,100)&&int(a.dungeonExperience,0,9_999_999)&&int(a.maxHp,1,999)&&int(a.hp,0,a.maxHp)&& (a.position===null||position(a.position,floor.width as number,floor.height as number))&&Array.isArray(a.moves)&&a.moves.length<=4&&a.moves.every(raw=>{const m=obj(raw);return m&&int(m.moveId,1,412)&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);});
@@ -427,7 +429,12 @@ export function dungeonUiCommand(
   if(action.type==="eat-gummi"&&(!view.originalMovesEnabled||!view.teamIQ?.some(m=>m.role===action.role)||!view.bag.some(i=>i.kind==="gummi-"+action.itemId)))throw new Error("dungeon-ui-gummi-unavailable");
   if(action.type==="reserve-move-enabled"&&!view.moveLearning?.some(m=>m.role===action.role&&m.slots.some(s=>s.moveId===action.moveId)))throw new Error("dungeon-ui-move-locked");
   if(action.type==="learn-move"&&!view.moveLearning?.some(m=>m.role===action.role&&m.offer?.moveId===action.moveId&&action.replaceSlot>=-1&&action.replaceSlot<m.slots.length))throw new Error("dungeon-ui-learning-locked");
-  if(action.type==="reserve-held-seed"&&(!view.originalMovesEnabled||!view.reserveActors?.some(m=>m.id===action.role&&m.hp>0&&(action.kind?m.heldSeed!==action.kind&&view.bag.some(i=>i.kind===action.kind&&i.quantity>0):!!m.heldSeed))))throw new Error("dungeon-ui-held-seed-unavailable");
+  if(action.type==="reserve-held-seed"){
+    const reserve=view.reserveActors?.find(m=>m.id===action.role&&m.hp>0);
+    const starter=action.role==="hero"?view.hero.hp>0:action.role==="companion"?!!view.teamProgress?.some(m=>m.role==="companion"&&(m.hp??0)>0):false;
+    const held=reserve?reserve.heldSeed??"":starter&&view.starterHeldSeeds?(action.role==="hero"?view.starterHeldSeeds.hero:view.starterHeldSeeds.companion):undefined;
+    if(!view.originalMovesEnabled||held===undefined||held===action.kind||(action.kind?!view.bag.some(i=>i.kind===action.kind&&i.quantity>0):view.bag.reduce((n,i)=>n+i.quantity,0)>=8))throw new Error("dungeon-ui-held-seed-unavailable");
+  }
   if(action.type==="reserve-tactic"&&!view.reserveTactics?.some(m=>m.role===action.role&&m.available.some(t=>t.id===action.tacticId)))throw new Error("dungeon-ui-tactic-locked");
   if(action.type==="companion-tactic"&&!view.companionTactics?.available.some(t=>t.id===action.tacticId))throw new Error("dungeon-ui-tactic-locked");
   // No trainer or run identity is ever echoed to the server.
