@@ -3451,8 +3451,12 @@ var rules = (() => {
     if(!p)throw Error("reserve-placement-unavailable");
     return {...actor,...p};
   }
+  function reserveIQ(member) {
+    const defaults=JSON.parse(nativeRedIQDefault());
+    return {points:member.iq,flags:member.iqFlags??defaults.flags};
+  }
   function reserveCombatActor(a, context) {
-    return {...a.member.progress,...a.conditions,x:a.x,y:a.y,id:a.member.id,teamMember:true,types:context.types.byPmd(a.member.pmdId),abilityPmdId:a.member.pmdId,weightQ8:context.weights.byPmd(a.member.pmdId)};
+    return {...a.member.progress,...a.conditions,x:a.x,y:a.y,id:a.member.id,teamMember:true,iqFlags:reserveIQ(a.member).flags,types:context.types.byPmd(a.member.pmdId),abilityPmdId:a.member.pmdId,weightQ8:context.weights.byPmd(a.member.pmdId)};
   }
   function reserveAct(run,actor,hero,companion,enemies,red,context,events,otherReserves=[]) {
     if(actor.member.progress.hp<=0)return actor;
@@ -3463,7 +3467,8 @@ var rules = (() => {
     const targets=enemies.map(e=>targetFrom(e,red,context));
     if(!boundary.asleep&&!boundary.frozen&&!boundary.confused&&!boundary.flinched&&!paralysis.blocksAttack){
       const input={actorId:id,catalog:context.moves,slots:member.moves,floor:run.floor,actor:reserveCombatActor(actor,context),targets,allies,protectedIds:enemies.filter(e=>e.boss).map(e=>e.id),hasSpeed:false,waterSport:!!run.redWaterSportTurns};
-      const choice=chooseRedCompanionMove({...input,roll:upper=>redPilotRoll(run,"reserve-ai",id,upper)});
+      const iq=reserveIQ(member);
+       const choice=chooseRedCompanionMove({...input,elementalPreference:iqEnabled(iq,11),statusChecker:iqEnabled(iq,8),roll:upper=>redPilotRoll(run,"reserve-ai",id,upper)});
       if(choice){
         const execution=executeRedMove({...input,slot:choice.slot,dx:choice.dx,dy:choice.dy,roll:(kind,target,upper)=>redPilotRoll(run,kind,JSON.stringify([id,target]),upper)});
         if(!execution.accepted)throw Error("reserve-move-rejected");
@@ -3474,7 +3479,7 @@ var rules = (() => {
         events.push({type:"reserve-move",actorId:id,moveId:execution.moveId,dx:choice.dx,dy:choice.dy},...redExecutionEvents(execution,"companion",id,0).map(e=>e.type==="companion-hit"?{...e,type:"reserve-hit",actorId:id}:e));
         return actor;
       }
-      const index=chooseCompanionMelee(run.floor,actor,enemies,false,[],true);
+      const index=iqEnabled(iq,23)?-1:chooseCompanionMelee(run.floor,actor,enemies,false,[],iqEnabled(iq,8));
       if(index>=0){
         const target=enemies[index],damage=redIsFrozen(target)||!redIncomingChargePolicy(target.redCharge?.moveId,0).allowed?0:nativeWonderGuardRegularDamage(target.redPmdId??0,dungeonBasicDamage(stagedEnemyStat(member.progress.attack,conditions.attackStage,"attack",conditions.attackMultiplierQ8),stagedEnemyStat(target.defense,target.defenseStage,"defense",target.defenseMultiplierQ8)));
         enemies[index]={...target,hp:Math.max(0,target.hp-damage)};
@@ -3985,16 +3990,18 @@ var rules = (() => {
       traps = [...entered.traps];
       events.push(...entered.events);
     } else if (action.type === "eat-gummi") {
-      if(!iqState||!red||!movePilot||!options.redMoveCombat||!["hero","companion"].includes(action.role)||!Number.isInteger(action.itemId)||action.itemId<86||action.itemId>102)return fail(run,"invalid");
-      const member=action.role==="hero"?hero:run.companionProgress;
-      if(!member||(action.role==="companion"&&(!companion||!companionVitals||companionVitals.hp<=0||!adjacent(run.floor,hero,companion))))return fail(run,"blocked");
+      if(!iqState||!red||!movePilot||!options.redMoveCombat||!Number.isInteger(action.itemId)||action.itemId<86||action.itemId>102)return fail(run,"invalid");
+      const reserve=reserveActors.find(a=>a.member.id===action.role&&a.member.progress.hp>0);
+      const member=action.role==="hero"?hero:action.role==="companion"?run.companionProgress:reserve?.member;
+      if(!member||(action.role==="companion"&&(!companion||!companionVitals||companionVitals.hp<=0||!adjacent(run.floor,hero,companion)))||(reserve&&!adjacent(run.floor,hero,reserve)))return fail(run,"blocked");
       const kind="gummi-"+action.itemId,entry=bag.find(e=>e.kind===kind&&e.quantity>0);
       if(!entry)return fail(run,"no-item");
-      const meal=JSON.parse(nativeRedEatGummi(JSON.stringify(iqState[action.role]),red.byDex(member.speciesId).pmdId,action.itemId));
-      iqState={...iqState,[action.role]:meal.state};
+      const meal=JSON.parse(nativeRedEatGummi(JSON.stringify(reserve?reserveIQ(member):iqState[action.role]),reserve?member.pmdId:red.byDex(member.speciesId).pmdId,action.itemId));
+      if(reserve)reserve.member={...member,iq:meal.state.points,iqFlags:meal.state.flags};
+      else iqState={...iqState,[action.role]:meal.state};
       bag=entry.quantity===1?bag.filter(e=>e.kind!==kind):bag.map(e=>e.kind===kind?{...e,quantity:e.quantity-1}:e);
       if(action.role==="hero")belly=Math.min(100,belly+meal.belly);
-      events.push({type:"item-used",entityId:action.role==="hero"?hero.individualId:"story-companion",kind,amount:meal.gained});
+      events.push({type:"item-used",entityId:reserve?reserve.member.id:action.role==="hero"?hero.individualId:"story-companion",kind,amount:meal.gained});
     } else if (action.type === "use-item") {
       if (!isDungeonSupply(action.kind))
         return fail(run, "invalid");
@@ -4633,18 +4640,25 @@ var rules = (() => {
   function setCampaignIQ(run,action) {
     if(action.expectedRevision!==run.revision)return fail(run,"stale");
     if(run.status!=="active"||pendingDungeonEncounter(run)||!run.redProgression||!run.companionProgress)return fail(run,"blocked");
-    if(!["hero","companion"].includes(action.role)||typeof action.enabled!=="boolean"||!Number.isInteger(action.skillId))return fail(run,"invalid");
-    const state=campaignIQ(run,action.role),decision=JSON.parse(nativeRedIQSet(JSON.stringify(state),action.skillId,action.enabled));
+    if(typeof action.enabled!=="boolean"||!Number.isInteger(action.skillId))return fail(run,"invalid");
+    const reserve=(run.reserveActors??[]).find(a=>a.member.id===action.role&&a.member.progress.hp>0);
+    if(!reserve&&!["hero","companion"].includes(action.role))return fail(run,"invalid");
+    const state=reserve?reserveIQ(reserve.member):campaignIQ(run,action.role),decision=JSON.parse(nativeRedIQSet(JSON.stringify(state),action.skillId,action.enabled));
     if(!decision.accepted)return fail(run,"invalid");
+    if(reserve)return {accepted:true,run:{...run,reserveActors:run.reserveActors.map(a=>a===reserve?{...a,member:{...a.member,iq:decision.state.points,iqFlags:decision.state.flags}}:a),revision:run.revision+1},events:[]};
     return {accepted:true,run:{...run,redIQ:{hero:campaignIQ(run,"hero"),companion:campaignIQ(run,"companion"),[action.role]:decision.state},revision:run.revision+1},events:[]};
   }
   function campaignIQView(run){
     if(!run.redProgression||!run.companionProgress)return;
-    return ["hero","companion"].map(role=>{
+    const base=["hero","companion"].map(role=>{
       const state=campaignIQ(run,role);
       const choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:nativeRedIQIntegrated(role,c.id)}));
       return {role,points:state.points,skills:choices};
     });
+    return [...base,...(run.reserveActors??[]).filter(a=>a.member.progress.hp>0).map(a=>{
+      const state=reserveIQ(a.member),choices=JSON.parse(nativeRedIQChoices(JSON.stringify(state))).map(c=>({...c,integrated:[5,11,17,18,23].includes(c.id)}));
+      return {role:a.member.id,points:state.points,skills:choices};
+    })];
   }
   function campaignExpeditionView(run) {
     const view=projectDungeonClientView(run);
