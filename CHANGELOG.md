@@ -1,3 +1,7 @@
+## 2026-12-16 — Lote de absorción y protección
+
+- Lote defensivo: Armadura Batalla y Caparazón anulan críticos en cálculo productivo; Absorbe Agua y Absorbe Elec convierten daño calculado en curación acotada al máximo en resolución de movimientos; Insonorizar bloquea los movimientos sonoros soportados usando lista original. Robustez: helper Go y pruebas para sentinel 9999, aún sin integración productiva de KO directo. Fuentes pret/pmd-red@69fd3c11 dungeon_damage.c, dungeon_move.c y moves.c. Eventos de curación reutilizados; Insonorizar usa evento de fallo existente provisionalmente. Pendientes Absorbe Fuego, Pararrayos, rutas de daño fijo, mensajes específicos, cobertura de integración y cotejo ROM. Sintaxis JS comprobada; pruebas Go no ejecutadas.
+
 ## 2026-12-16 — Corregir regresión de prueba del renderer
 
 - Sustituir la aserción textual obsoleta por una regresión de comportamiento del bloqueo de movimiento y acciones con una oferta de reclutamiento pendiente. Conservar comprobaciones de sincronización y hash.

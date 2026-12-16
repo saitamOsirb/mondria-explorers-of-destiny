@@ -1274,7 +1274,7 @@ var rules = (() => {
     const def = redScaledStat(rawDef, "defense", defStage, (_d = physical ? target2.defenseMultiplierQ8 : target2.specialDefenseMultiplierQ8) != null ? _d : 256);
     const type = redTypeEffect(moveType, target2.types, input.targetExposed);
     const stab = moveType !== "TYPE_NONE" && attacker.types.includes(moveType);
-    const critical = attacker.teamMember && critRoll < critChance;
+    const critical = attacker.teamMember && critRoll < critChance && !nativePreventsCritical(target2.abilityPmdId ?? 0);
     const modifier = integer2((_e = input.moveModifierQ8) != null ? _e : 256, 0, 65535, "move-modifier");
     const result = nativeDungeonDamage(rawAtk, atk, def, attacker.level, nativeDefensiveTypeMultiplier(target2.abilityPmdId ?? 0, moveType, type.multiplierQ16), modifier,
       varianceRoll, Boolean(attacker.teamMember), stab, Boolean(input.waterSport && moveType === "TYPE_FIRE"), Boolean(critical),
@@ -2005,6 +2005,10 @@ var rules = (() => {
             break chainLoop;
           continue;
         }
+        if (nativeBlocksSoundMove(target2.abilityPmdId ?? 0, move.symbol ?? "")) {
+          outcomes.push({ kind: "miss", targetId: id, check: 1 });
+          continue;
+        }
         const incomingCharge = redIncomingChargePolicy(target2.activeChargeMoveId, move.id);
         if (!incomingCharge.allowed) {
           outcomes.push({ kind: "status-blocked", targetId: id, status: "charge" });
@@ -2132,6 +2136,13 @@ var rules = (() => {
           twineedlePoison(target2);
           if (chain === "rolling")
             break chainLoop;
+          continue;
+        }
+        if (nativeAbsorbsElement(target2.abilityPmdId ?? 0, move.type)) {
+          const healing = nativeBoundedHealing(target2.hp, target2.maxHp ?? target2.hp, result.damage);
+          next.set(id, { ...target2, hp: target2.hp + healing });
+          outcomes.push({ kind: "target-heal", targetId: id, amount: healing });
+          if (chain === "rolling") break chainLoop;
           continue;
         }
         const damage = Math.min(target2.hp, result.damage);
@@ -2549,7 +2560,9 @@ var rules = (() => {
     const healing = redMoveHealing(result, enemy.hp, enemy.maxHp);
     const events = [{ type: "enemy-move", entityId: enemy.id, moveId: result.moveId, slot: choice.slot, targetIds: nextCharge ? [] : pending ? [...new Set(result.outcomes.flatMap((o) => "targetId" in o ? [o.targetId] : []))] : "plan" in choice ? choice.plan.targetIds : [] }];
     for (const o of result.outcomes) {
-      if (o.kind === "heal") {
+      if (o.kind === "target-heal") {
+        if (o.amount > 0) events.push({ type: "move-heal", entityId: o.targetId, moveId: result.moveId, amount: o.amount });
+      } else if (o.kind === "heal") {
         if (healing > 0)
           events.push({ type: "move-heal", entityId: enemy.id, moveId: result.moveId, amount: healing });
       } else if (o.kind === "self-condition")
@@ -2788,6 +2801,8 @@ var rules = (() => {
   }
   function redExecutionEvents(execution, role, actorId, healing) {
     return execution.outcomes.flatMap((o) => {
+      if (o.kind === "target-heal")
+        return o.amount > 0 ? [{ type: "move-heal", entityId: o.targetId, moveId: execution.moveId, amount: o.amount }] : [];
       if (o.kind === "heal")
         return healing > 0 ? [{ type: "move-heal", entityId: actorId, moveId: execution.moveId, amount: healing }] : [];
       if (o.kind === "self-condition")

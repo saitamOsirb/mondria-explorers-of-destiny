@@ -509,3 +509,8 @@ Superguarda: PMD ID 317, fuente pret/pmd-red@69fd3c11 dungeon_damage.c. Bloqueo 
 ## Validación local del piloto de reclutamiento
 
 El propietario confirmó en 882232d41 la instalación local de PMD 0019/0029/0100, compilación Go y 14 paquetes de pruebas aprobados; Node 37/38, con fallo de una aserción textual obsoleta del renderer (esperaba `!view.encounter&&!networkPending`, pero el nuevo guard intercala `!view.recruitOffer`). Se conserva el bloqueo productivo y la comprobación de igualdad fuente/servido y hash de manifest. La nueva regresión evalúa los guards reales de movimiento y acción manual para escenas, oferta pendiente, red, menú, cooldown y estado terminal, en ambas copias. Sin cambios en runtime ni partidas. Se comprobaron aisladamente estos guards y la sintaxis de la prueba; la suite completa y el arranque siguen pendientes de confirmación local.
+
+
+## Mecánicas Go — lote de absorción y protección
+
+Lote defensivo: Armadura Batalla y Caparazón anulan críticos en cálculo productivo; Absorbe Agua y Absorbe Elec convierten daño calculado en curación acotada al máximo en resolución de movimientos; Insonorizar bloquea los movimientos sonoros soportados usando lista original. Robustez: helper Go y pruebas para sentinel 9999, aún sin integración productiva de KO directo. Fuentes pret/pmd-red@69fd3c11 dungeon_damage.c, dungeon_move.c y moves.c. Eventos de curación reutilizados; Insonorizar usa evento de fallo existente provisionalmente. Pendientes Absorbe Fuego, Pararrayos, rutas de daño fijo, mensajes específicos, cobertura de integración y cotejo ROM. Sintaxis JS comprobada; pruebas Go no ejecutadas.
