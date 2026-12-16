@@ -1991,7 +1991,7 @@ var rules = (() => {
     const chain = redChainKind(move);
     const count = chain ? redChainCount(chain, () => roll("chain-count", JSON.stringify(["chain", move.id]), 4)) : 1;
     const magnitude = plan.effect === "room-magnitude" ? redMagnitudeSample(roll("magnitude", input.roomCombat.actorId, 7)) : void 0;
-    let chainLanded = false;
+    let chainLanded = false, contactFlags=0;
     const hit = (t, check, rollId) => {
       var _a2, _b2;
       return redAccuracyCheck({
@@ -2006,6 +2006,7 @@ var rules = (() => {
     };
     chainLoop: for (let index = 0; index < count; index++) {
       for (const id of plan.targetIds) {
+        if(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)<=0)break chainLoop;
         let target2 = (_e = next.get(id)) != null ? _e : targets.find((t) => t.id === id);
         if (target2.hp <= 0)
           break chainLoop;
@@ -2161,6 +2162,16 @@ var rules = (() => {
         const damaged = { ...target2, hp: target2.hp - damage, ...damage > 0 && (!input.roomCombat || !target2.teamMember) ? { redMoveHit: true } : {} };
         next.set(id, damaged);
         outcomes.push({ kind: "damage", targetId: id, damage, critical: result.critical, effectiveness: result.effectiveness });
+        // Native damage handler: only a surviving, responsive adjacent target
+        // retaliates; range and the damage type are separate predicates.
+        const contact=damage>0&&damaged.hp>0&&!target2.sleepTurns&&!redIsFrozen(target2)&&!target2.activeChargeMoveId&&Math.max(Math.abs(actor.x-target2.x),Math.abs(actor.y-target2.y))===1;
+        if(contact){
+          const pmd=target2.abilityPmdId??0;
+          const recoil=nativeRoughSkinDamage(pmd,result.damage,true);
+          if(recoil>0)outcomes.push({kind:"self-damage",amount:recoil,status:"rough-skin"});
+          if(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)<=0)break chainLoop;
+          contactFlags|=nativeContactFlags(pmd,true,redIsPhysical(move.type),roll("contact-static",rollId,100),roll("contact-poison",rollId,100),roll("contact-spore",rollId,100),roll("contact-spore-kind",rollId,3),roll("contact-flame",rollId,100));
+        }
         if (chain) {
           chainLanded || (chainLanded = damage > 0);
           twineedlePoison(damaged);
@@ -2206,7 +2217,7 @@ var rules = (() => {
         }
         if (plan.effect === "drain" && damage > 0) {
           const amount = Math.max(1, Math.floor(result.damage / 2));
-          outcomes.push({ kind: nativeHasLiquidOoze(target2.abilityPmdId ?? 0) ? "self-damage" : "heal", amount });
+          outcomes.push(nativeHasLiquidOoze(target2.abilityPmdId ?? 0)?{kind:"self-damage",amount,status:"liquid-ooze"}:{kind:"heal",amount});
         }
         if ((plan.effect === "damage-flinch" || plan.effect === "damage-constriction") && damage > 0 && damaged.hp > 0) {
           const chance = plan.effect === "damage-constriction" ? 10 : move.symbol === "MOVE_FAKE_OUT" ? 35 : move.symbol === "MOVE_TWISTER" ? 15 : move.symbol === "MOVE_HEADBUTT" ? 25 : move.symbol === "MOVE_ROCK_SLIDE" || move.symbol === "MOVE_ASTONISH" ? 30 : move.symbol === "MOVE_HYPER_FANG" || move.symbol === "MOVE_BONE_CLUB" ? 10 : 20;
@@ -2236,6 +2247,18 @@ var rules = (() => {
         }
       }
     }
+    // Native TriggerTargetAbilityEffect applies accumulated flags after the
+    // move, rather than making each hit independently interrupt its own move.
+    let reacting={...actor,hp:actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)};
+    if(reacting.hp>0)for(const [bit,status] of [[1,"paralysis"],[2,"poison"],[4,"sleep"],[8,"burn"]]){
+      if(!(contactFlags&bit))continue;
+      const updated=status==="paralysis"?redApplyParalysis(reacting):redInflictStatus(reacting,status,()=>roll("contact-duration",status,redStatusRollUpper(status)));
+      if(updated===reacting)continue;
+      const patch={};
+      for(const key of ["paralysisTurns","residualStatus","residualCountdown","sleepTurns"])if(updated[key]!==reacting[key])patch[key]=updated[key];
+      reacting=updated;
+      outcomes.push({kind:"self-condition",patch,status,turns:status==="paralysis"?updated.paralysisTurns:status==="sleep"?updated.sleepTurns:127});
+    }
     return { accepted: true, moveId: input.slots[input.slot].moveId, slots: plan.nextSlots, targets: targets.map((t) => {
       var _a2;
       return (_a2 = next.get(t.id)) != null ? _a2 : t;
@@ -2262,8 +2285,7 @@ var rules = (() => {
     return { self: (self2 == null ? void 0 : self2.kind) === "speed-change" ? self2.speed : void 0, allies };
   }
   function redSelfConditionPatch(execution) {
-    const outcome = execution.outcomes.find((o) => o.kind === "self-condition");
-    return (outcome == null ? void 0 : outcome.kind) === "self-condition" ? outcome.patch : {};
+    return Object.assign({},...execution.outcomes.filter(o=>o.kind==="self-condition").map(o=>o.patch));
   }
 
   // expeditions/engine/red-charge-turn.js
@@ -2601,7 +2623,7 @@ var rules = (() => {
     const events = [{ type: "enemy-move", entityId: enemy.id, moveId: result.moveId, slot: choice.slot, targetIds: nextCharge ? [] : pending ? [...new Set(result.outcomes.flatMap((o) => "targetId" in o ? [o.targetId] : []))] : "plan" in choice ? choice.plan.targetIds : [] }];
     for (const o of result.outcomes) {
       if (o.kind === "self-damage") {
-        continue;
+        events.push({type:"residual-damage",entityId:enemy.id,status:o.status??"liquid-ooze",amount:o.amount});
       } else if (o.kind === "target-heal") {
         if (o.amount > 0) events.push({ type: "move-heal", entityId: o.targetId, moveId: result.moveId, amount: o.amount });
       } else if (o.kind === "heal") {
@@ -2787,7 +2809,7 @@ var rules = (() => {
       actorId: hero.individualId,
       hasSpeed: !!context.speedClockEnabled,
       speedAllies: run.storyCompanionPosition && run.storyCompanionVitals ? [{ ...run.storyCompanionPosition, ...run.redCompanionConditions, id: "story-companion", hp: run.storyCompanionVitals.hp }] : [],
-      actor: { ...hero, ...run.redHeroOffense, ...run.redHeroConditions, level: hero.dungeonLevel, teamMember: true, specialAttack: hero.specialAttack, specialDefense: hero.specialDefense, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId },
+      actor: { ...hero, ...run.redHeroOffense, ...run.redHeroConditions, level: hero.dungeonLevel, teamMember: true, specialAttack: hero.specialAttack, specialDefense: hero.specialDefense, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId,iqFlags:run.redIQ?.hero?.flags??0 },
       targets: [...enemies.map((e) => targetFrom(e, red, context)), ...roomPartner ? [roomPartner] : []],
       ...roomMove ? { roomCombat: { actorId: hero.individualId, protectedIds: roomProtectedIds, ...environment ? { originalTilesetId: environment.tilesetId } : {} } } : {},
       ...run.storyCompanionPosition && run.storyCompanionVitals ? { companion: { ...run.storyCompanionPosition, hp: run.storyCompanionVitals.hp, ...run.redCompanionOffense } } : {},
@@ -2849,7 +2871,7 @@ var rules = (() => {
   }
   function redExecutionEvents(execution, role, actorId, healing) {
     return execution.outcomes.flatMap((o) => {
-      if (o.kind === "self-damage") return [];
+      if (o.kind === "self-damage") return [{type:"residual-damage",entityId:actorId,status:o.status??"liquid-ooze",amount:o.amount}];
       if (o.kind === "target-heal")
         return o.amount > 0 ? [{ type: "move-heal", entityId: o.targetId, moveId: execution.moveId, amount: o.amount }] : [];
       if (o.kind === "heal")
@@ -2892,7 +2914,7 @@ var rules = (() => {
       throw Error("red-companion-learning-species-mismatch");
     validateRedLearning(context.moves, learning, !!pilot.weightDigest && !!context.weights, !!context.speedClockEnabled);
     const profile2 = red.byDex(partner.speciesId), stats = redProgressAt(profile2, partner.dungeonLevel);
-    const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, hp: run.storyCompanionVitals?.hp ?? stats.hp, maxHp: run.storyCompanionVitals?.maxHp ?? stats.maxHp, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId };
+    const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, hp: run.storyCompanionVitals?.hp ?? stats.hp, maxHp: run.storyCompanionVitals?.maxHp ?? stats.maxHp, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId,iqFlags:companionIQ?.flags??0 };
     const targets = enemies.map((e) => targetFrom(e, red, context));
     const input = { actorId: "story-companion", catalog: context.moves, slots: learning.slots, floor: run.floor, actor, targets, wallAttacker: !!context.wallActorsEnabled && redWallCombatAllowed(run.floor, (_a = context.terrainMovement) == null ? void 0 : _a.byPmd(profile2.pmdId)), allies: [hero, ...allies], protectedIds, ...forcedDirection ? { forcedDirection } : {}, companion: { ...hero, ...run.redHeroOffense, id: hero.individualId }, hasSpeed: !!context.speedClockEnabled, speedAllies: [{ ...hero, ...run.redHeroConditions, id: hero.individualId }], waterSport };
     const mask=aiLinkMask(learning);
@@ -2903,6 +2925,7 @@ var rules = (() => {
     let current=actor, slots=learning.slots, nextEnemies=enemies, healing=0, selfStages={},selfConditions={},speedPatches={allies:[]},floor,boost;
     const events=[];
     for(const slot of chain){
+      if(current.hp<=0||current.sleepTurns||current.paralysisTurns)break;
       if(slots[slot].pp<=0)continue;
       const stepInput={...input,actor:current,slots,targets:nextEnemies.map(e=>targetFrom(e,red,context)),slot,dx:choice.dx,dy:choice.dy,allowEmptyTarget:linked,waterSport:floor?true:waterSport};
       const plan=planRedMove({...stepInput,enemies:stepInput.targets});
@@ -4138,6 +4161,7 @@ var rules = (() => {
       const linked=chain.length>1;
       if(linked&&chain.every(i=>hero.moves[i].pp<=0))return fail(run,"no-pp");
       for(const slot of chain){
+      if(linked&&(hero.hp<=0||heroConditions?.sleepTurns||heroConditions?.paralysisTurns))break;
       if(linked&&hero.moves[slot].pp<=0)continue;
       const resolved = resolveRedPilotHeroMove({ ...run, hero, enemies, ...companion !== void 0 ? { storyCompanionPosition: companion } : {}, ...companionVitals ? { storyCompanionVitals: companionVitals } : {}, ...heroCharge !== void 0 ? { redHeroCharge: heroCharge } : {}, ...heroOffense ? { redHeroOffense: heroOffense } : {}, ...heroConditions ? { redHeroConditions: heroConditions } : {}, ...companionOffense ? { redCompanionOffense: companionOffense } : {}, ...companionConditions ? { redCompanionConditions: companionConditions } : {}, ...waterSportTurns !== void 0 ? { redWaterSportTurns: waterSportTurns } : {} }, hero, enemies, slot, action.dx, action.dy, heroConfused ? [...allies, ...enemies.filter((e) => e.boss || isNarrativeGuardian(run, e))] : allies, red, options.redMoveCombat, heroConfused||linked, roomProtectedIds,linked);
       if (!resolved.accepted)
@@ -4256,8 +4280,11 @@ var rules = (() => {
         const selfDefense = redDefensiveStages(resolved.selfStages);
         if (Object.keys(selfDefense).length)
           companionConditions = { ...companionConditions, ...selfDefense };
-        if (resolved.healing > 0)
-          companionVitals = { ...companionVitals, hp: Math.min(companionVitals.maxHp, companionVitals.hp + resolved.healing) };
+        if (resolved.healing !== 0){
+          const hp=Math.max(0,Math.min(companionVitals.maxHp,companionVitals.hp+resolved.healing));
+          if(companionVitals.hp>0&&hp===0)events.push({type:"companion-fainted",entityId:"story-companion"});
+          companionVitals={...companionVitals,hp};
+        }
         enemies.splice(0, enemies.length, ...resolved.enemies);
         events.push(...resolved.events);
         if (resolved.heroOffense)
