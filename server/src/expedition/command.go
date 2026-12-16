@@ -70,12 +70,16 @@ func validExpeditionTurn(turn object) bool {
 	case "companion-tactic":
 		return len(turn)==3 && integerInRange(turn["tacticId"],0,10) &&
 			turn["tacticId"]!=float64(4) && turn["tacticId"]!=float64(5)
+	case "reserve-move-enabled":
+		role:=protocol.Str(turn,"role")
+		_,ok:=turn["enabled"].(bool)
+		return len(turn)==5 && ok && (role=="story-magnemite"||protocol.ValidID(role)) && integerInRange(turn["moveId"],1,412)
 	case "companion-move-enabled":
 		_, ok := turn["enabled"].(bool)
 		return len(turn) == 4 && ok && integerInRange(turn["moveId"], 1, 412)
 	case "learn-move":
 		role := protocol.Str(turn, "role")
-		return len(turn) == 5 && (role == "hero" || role == "companion") &&
+		return len(turn) == 5 && validIQRole(role) &&
 			integerInRange(turn["moveId"], 1, 412) && integerInRange(turn["replaceSlot"], -1, 3)
 	case "move":
 		return len(turn) == 5 && integerInRange(turn["slot"], 0, 3) && validExpeditionDirection(turn)
