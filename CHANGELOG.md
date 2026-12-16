@@ -1,3 +1,7 @@
+## 2026-12-16 — Historia: prólogo de Bosque Siniestro
+
+- Reanudar la historia tras Wigglytuff: mañanas, tres expediciones de preparación, encuentro con Team Meanies, Pelipper y petición de rescate de Metapod. Checkpoints Go persistidos, extracción local de guiones fijados y actores PMD, integración en el tablón y escenas reales. El destino queda desbloqueado narrativamente; la mazmorra aún no es jugable. Instalador npm y pruebas añadidos; validación local pendiente.
+
 ## 2026-12-16 — Reacciones de contacto en combate
 
 - Integrar Piel Tosca, Estática, Punto Tóxico, Efecto Espora y Cuerpo Llama en el ejecutor autoritativo de movimientos. Política Go de daño y probabilidad, inmunidades existentes, aplicación de estados acumulados, daño propio limitado a PS, corrección de Viscosecreción del compañero y retirada de enemigos derrotados por reacción. Pruebas de política y campaña publicadas; validación local pendiente.
