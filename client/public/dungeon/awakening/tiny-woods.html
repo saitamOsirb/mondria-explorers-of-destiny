@@ -524,8 +524,8 @@ function update(){
  for(const item of view.bag){
   const gid=gummiId(item.kind);
   if(gid){
-   for(const role of ["hero","companion"]){
-    const who=role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):(selection.partnerName||tr("Compañero","Partner","Parceiro"));
+   for(const role of view.teamIQ?.map(m=>m.role)??["hero","companion"]){
+    const who=role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):role==="companion"?(selection.partnerName||tr("Compañero","Partner","Parceiro")):(view.reserveActors?.find(a=>a.id===role)?.name??role);
     const b=button(supplyName(item.kind)+" ×"+item.quantity+" · "+who,()=>menuAct({type:"eat-gummi",itemId:gid,role}),itemHost);
     b.dataset.commandKey="gummi:"+gid+":"+role;b.disabled=!active||!!view.encounter||!view.originalMovesEnabled||!view.teamIQ;
    }
@@ -583,7 +583,7 @@ function update(){
  if(teamIQ){
   for(const member of teamIQ){
    const title=document.createElement("div");title.className="menu-empty";
-   title.textContent=(member.role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):(selection.partnerName||tr("Compañero","Partner","Parceiro")))+" · IQ "+member.points+"/999";iqHost.append(title);
+   title.textContent=(member.role==="hero"?(selection.heroName||tr("Protagonista","Hero","Protagonista")):member.role==="companion"?(selection.partnerName||tr("Compañero","Partner","Parceiro")):(view.reserveActors?.find(a=>a.id===member.role)?.name??member.role))+" · IQ "+member.points+"/999";iqHost.append(title);
    for(const skill of member.skills){
     const status=skill.integrated?"":tr(" · efecto pendiente"," · effect pending"," · efeito pendente");
     const b=button((skill.enabled?"★ ":"○ ")+iqNames[skill.id]+status,()=>menuAct({type:"iq-skill",role:member.role,skillId:skill.id,enabled:!skill.enabled}),iqHost);
