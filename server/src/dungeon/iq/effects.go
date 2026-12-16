@@ -34,7 +34,7 @@ func Hunger(energySaver bool) int {
 
 func Integrated(role string,id int) bool {
 	switch id {
-	case QuickDodger,Nonsleeper,SelfCurer:
+	case QuickDodger,Nonsleeper,SelfCurer,22:
 		return role=="hero"||role=="companion"
 	case EnergySaver:
 		return role=="hero"
