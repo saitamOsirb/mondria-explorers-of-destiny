@@ -421,7 +421,7 @@ function applyResult(action,result){
  const plan=combatPlan(action,result.events,before,allActors(),now);
  poses=plan.poses;impacts=plan.effects;soundQueue.push(...plan.sounds);
  nextTurnAt=now+Math.max(DUNGEON_WALK_MS,plan.duration);
- const narrative=action.type==="reserve-held-seed"?tr("Objeto equipado actualizado.","Held item updated.","Item equipado atualizado."):action.type==="iq-skill"?tr("Habilidad IQ actualizada.","IQ skill updated.","Habilidade IQ atualizada."):action.type==="eat-gummi"?tr("Gomita consumida. ","Gummi eaten. ","Goma consumida. ")+formatDungeonEvents(result.events,locale,supplyName):(action.type==="companion-tactic"||action.type==="reserve-tactic")?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"||action.type==="reserve-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
+ const narrative=action.type==="drop-item"?tr("Objeto dejado en el suelo.","Item placed on the ground.","Item colocado no chão."):action.type==="swap-item"?tr("Objeto intercambiado.","Item exchanged.","Item trocado."):action.type==="reserve-held-seed"?tr("Objeto equipado actualizado.","Held item updated.","Item equipado atualizado."):action.type==="iq-skill"?tr("Habilidad IQ actualizada.","IQ skill updated.","Habilidade IQ atualizada."):action.type==="eat-gummi"?tr("Gomita consumida. ","Gummi eaten. ","Goma consumida. ")+formatDungeonEvents(result.events,locale,supplyName):(action.type==="companion-tactic"||action.type==="reserve-tactic")?tr("Táctica actualizada.","Tactic updated.","Tática atualizada."):action.type==="learn-move"||action.type==="companion-move-enabled"||action.type==="reserve-move-enabled"?tr("Movimientos actualizados.","Moves updated.","Golpes atualizados."):formatDungeonEvents(result.events,locale,supplyName);if(narrative)el("message").textContent=narrative;
  const gained=view.hero.dungeonExperience-prev.dungeonExperience;
  if(gained>0)el("message").textContent=(narrative?narrative+" ":"")+"+"+gained+" EXP";
  if(view.hero.dungeonLevel>prev.dungeonLevel){
@@ -521,7 +521,21 @@ function update(){
  if(view.encounter){clearInput();const captions=view.encounter.id==="skarmory-intro"?[tr("Skarmory bloquea el paso.","Skarmory blocks the way.","Skarmory bloqueia o caminho."),tr("Debemos rescatar a Diglett.","We must rescue Diglett.","Precisamos resgatar Diglett."),tr("¡Prepárate para combatir!","Prepare for battle!","Prepare-se para lutar!")]:[tr("Magnemite llega para ayudar.","Magnemite arrives to help.","Magnemite chega para ajudar."),tr("Diglett está a salvo.","Diglett is safe.","Diglett está a salvo."),tr("Regresemos juntos.","Let’s return together.","Vamos voltar juntos.")];el("goal").textContent=steelBossCaption()??steelAssistCaption()??(steel&&campaign&&!campaignReplay&&view.encounter.id==="skarmory-intro"?tr("Faltan diálogos originales de Skarmory.","Original Skarmory dialogue missing.","Faltam diálogos originais de Skarmory."):captions[view.encounter.step]??"");el("message").textContent=tr("Z / Enter para continuar","Z / Enter to continue","Z / Enter para continuar");stairs.textContent=tr("Continuar escena","Continue scene","Continuar cena");stairsShortcut.lastChild.textContent=stairs.textContent;}
  const focused=document.activeElement,focusedKey=focused?.dataset.commandKey;
  itemHost.replaceChildren();moveHost.replaceChildren();
+ const capacity=view.bagCapacity??8,bagCount=view.bag.reduce((n,i)=>n+i.quantity,0);
+ const underfoot=view.visibleItems.find(i=>i.x===view.hero.x&&i.y===view.hero.y);
+ const canInventory=active&&!view.encounter&&!view.recruitOffer&&view.bagCapacity===20;
+ const normalTile=view.floor.rows[view.hero.y]?.[view.hero.x]===".";
+ const capacityText=document.createElement("div");capacityText.className="menu-empty";capacityText.textContent=tr("Mochila","Toolbox","Mochila")+" · "+bagCount+"/"+capacity;itemHost.append(capacityText);
+ if(underfoot&&view.bagCapacity===20){
+   const pick=button(tr("Recoger ","Pick up ","Recolher ")+supplyName(underfoot.kind),()=>menuAct({type:"pickup-item"}),itemHost);
+   pick.dataset.commandKey="ground:pickup";pick.disabled=!canInventory||bagCount>=capacity;
+ }
  for(const item of view.bag){
+  if(view.bagCapacity===20&&item.quantity>0){
+   const swapping=!!underfoot;
+   const ground=button((swapping?tr("Cambiar por objeto del suelo: ","Swap with ground item: ","Trocar pelo item no chão: "):tr("Dejar ","Place ","Colocar "))+supplyName(item.kind),()=>menuAct({type:swapping?"swap-item":"drop-item",kind:item.kind}),itemHost);
+   ground.dataset.commandKey="ground:"+item.kind;ground.disabled=!canInventory||!normalTile||(swapping&&underfoot.kind===item.kind);
+  }
   const gid=gummiId(item.kind);
   if(gid){
    for(const role of view.teamIQ?.map(m=>m.role)??["hero","companion"]){
@@ -547,7 +561,7 @@ function update(){
     }
     if(a.heldSeed){
      const b=button(tr("Recuperar ","Take ","Retirar ")+supplyName(a.heldSeed),()=>menuAct({type:"reserve-held-seed",role:a.id,kind:""}),itemHost);
-     b.dataset.commandKey="held:"+a.id+":take";b.disabled=!active||!!view.encounter||!!view.recruitOffer||view.bag.reduce((n,i)=>n+i.quantity,0)>=8;
+     b.dataset.commandKey="held:"+a.id+":take";b.disabled=!active||!!view.encounter||!!view.recruitOffer||bagCount>=capacity;
     }
    }
   }
