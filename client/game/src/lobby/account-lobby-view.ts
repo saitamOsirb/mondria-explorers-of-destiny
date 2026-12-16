@@ -113,6 +113,24 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   content.append(make("span","mondria-dungeon__feature-eyebrow",optional?t("EXPLORACIÓN LIBRE","FREE EXPLORATION","EXPLORAÇÃO LIVRE"):t("CAMPAÑA PRINCIPAL","MAIN CAMPAIGN","CAMPANHA PRINCIPAL")),make("h3","",stageName(stage)),make("p","mondria-dungeon__feature-objective",optional?t("Explora la mazmorra, recoge objetos y encuentra el portal de salida.","Explore, collect items and find the exit portal.","Explore, recolha itens e encontre o portal de saída."):steel?t("Rescata a Diglett y derrota a Skarmory.","Rescue Diglett and defeat Skarmory.","Resgate Diglett e derrote Skarmory."):cave?t("Rescata a los dos Magnemite atrapados.","Rescue the two trapped Magnemite.","Resgate os dois Magnemite presos."):t("Encuentra y rescata a Caterpie.","Find and rescue Caterpie.","Encontre e resgate Caterpie.")));
   const badges=make("div","mondria-dungeon__feature-badges");badges.append(make("span","",steel?"9F":cave?"5F + B6F":"3F + B4F"),make("span","",optional?t("Exploración libre","Free exploration","Exploração livre"):t("Misión de rescate","Rescue mission","Missão de resgate")));content.append(badges);
   const status=make("p","account-lobby-status");status.dataset.accountLobbyStatus="true";status.setAttribute("role","status");
+  // The next story is distinct from replaying Mt. Steel. Do not advertise
+  // an unimplemented dungeon as playable.
+  if(chosen==="story"&&!o.campaignReplay&&v.dungeonId==="mt-steel"&&completed&&o.selected.steelStep===7){
+   const unlocked=o.selected.sinisterStep===6;
+   const count=o.selected.sinisterClears??0;
+   content.replaceChildren(
+    make("span","mondria-dungeon__feature-eyebrow",t("CAMPAÑA PRINCIPAL","MAIN CAMPAIGN","CAMPANHA PRINCIPAL")),
+    make("h3","",unlocked?t("Bosque Siniestro","Sinister Woods","Floresta Sinistra"):t("Días de rescate","Rescue days","Dias de resgate")),
+    make("p","mondria-dungeon__feature-objective",unlocked?t("Caterpie solicita rescatar a Metapod. La historia ya desbloqueó el destino.","Caterpie requests Metapod's rescue. The story has unlocked the destination.","Caterpie pede o resgate de Metapod. A história desbloqueou o destino."):t("Completa expediciones en destinos desbloqueados para avanzar al siguiente día.","Complete expeditions in unlocked destinations to advance to the next day.","Conclua expedições em destinos desbloqueados para avançar ao próximo dia.")),
+    status);
+   status.textContent=unlocked?t("Mazmorra todavía no integrada","Dungeon not yet integrated","Masmorra ainda não integrada"):t("Expediciones completadas","Completed expeditions","Expedições concluídas")+" · "+count+"/3";
+   // Avoid representing the previous mission art as the new destination.
+   art.replaceChildren();art.style.cssText="min-height:250px;display:grid;place-items:center;padding:24px";
+   art.append(make("span","mondria-dungeon__feature-eyebrow",unlocked?t("Próximo destino","Next destination","Próximo destino"):t("Tablón de rescates","Rescue board","Quadro de resgates")));
+   feature.append(art,content);workbench.replaceChildren(feature);
+   for(const [key,card] of cards)card.setAttribute("aria-pressed",String(key===chosen));
+   return;
+  }
   const action=campaignLobbyAction(v.status);
   if(chosen!=="story"){
    const target=chosen;
