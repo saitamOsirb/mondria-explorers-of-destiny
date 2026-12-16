@@ -566,9 +566,12 @@ function update(){
    }
   }
   if(!view.bag.length){const empty=document.createElement("div");empty.className="menu-empty";empty.textContent=label.empty;itemHost.append(empty);}
+ const linkMask=view.heroLinkMask??0;
  for(const [slot,move] of view.hero.moves.entries()){
-  const b=button("",()=>menuAct({type:"move",slot,dx:facing[0],dy:facing[1]}),moveHost);b.dataset.commandKey="move:"+slot;b.disabled=!active||move.pp<=0;
-  const name=document.createElement("span");name.textContent=moveLabel(move.name);const pp=document.createElement("span");pp.className="value";pp.textContent=move.pp+"/"+move.maxPp+" PP";b.append(name,pp);
+  if(linkMask&(1<<slot))continue;
+  const chain=[move];for(let i=slot+1;i<view.hero.moves.length&&(linkMask&(1<<i));i++)chain.push(view.hero.moves[i]);
+  const b=button("",()=>menuAct({type:"move",slot,dx:facing[0],dy:facing[1]}),moveHost);b.dataset.commandKey="move:"+slot;b.disabled=!active||chain.every(m=>m.pp<=0);
+  const name=document.createElement("span");name.textContent=chain.map(m=>moveLabel(m.name)).join(" + ");const pp=document.createElement("span");pp.className="value";pp.textContent=chain.map(m=>m.pp+"/"+m.maxPp).join(" · ")+" PP";b.append(name,pp);
  }
  // All choices come from the authenticated server projection. No local PP
  // edits or client-generated learnsets; the same revision fence covers both actors.
