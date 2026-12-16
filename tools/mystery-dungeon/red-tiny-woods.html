@@ -40,6 +40,7 @@
  <div class="party partner"><div class="party-portrait" id="partner-portrait"></div><div class="party-body"><div class="member-heading"><div class="name" id="partner-name"></div><span class="member-level" id="partner-level"></span></div><div class="statline"><span id="partner-tag"></span><span id="partner-next"></span></div><div class="meter exp" id="partner-exp-track"><b id="partner-exp"></b></div><div id="partner-hp-track" hidden><div class="statline"><span id="partner-hp-label"></span><span id="partner-hp-value"></span></div><div class="meter"><b id="partner-hp-bar"></b></div></div></div></div><div id="online-team"></div></div>
 </section>
 <aside id="right"><div class="window" id="minipanel"><div id="map-label">Map</div><canvas id="minimap" aria-label="Exploration minimap"></canvas></div></aside>
+<dialog id="recruit-dialog" class="explorers-rpg-window" aria-labelledby="recruit-title"><h2 id="recruit-title" class="rpg-title"></h2><p id="recruit-text" class="rpg-text"></p><label id="recruit-label" for="recruit-name"></label><input id="recruit-name" maxlength="10" autocomplete="off"><div class="rpg-choices"><button id="recruit-yes" class="rpg-choice" type="button"></button><button id="recruit-no" class="rpg-choice" type="button"></button></div></dialog>
 <dialog id="mission-result" class="explorers-rpg-window" aria-labelledby="mission-title" aria-describedby="mission-text"><h2 id="mission-title" class="rpg-title"></h2><div style="display:flex;gap:14px;align-items:center"><span id="mission-portrait-frame" class="rpg-portrait-frame" hidden><img id="mission-portrait" class="rpg-portrait" width="64" height="64" alt=""></span><p id="mission-text" class="rpg-text"></p></div><div class="rpg-choices"><button id="mission-return" type="button" class="rpg-choice" autofocus></button></div></dialog>
 <div id="fatal" class="window explorers-rpg-window" role="alert" hidden></div><div id="level-notice" class="window explorers-rpg-window" role="status" hidden></div>
 <div id="pad" aria-label="Direction controls"></div>
@@ -364,6 +365,7 @@ function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...vie
 function direction(dx,dy){facing=[dx,dy];directions.set("hero",facing);return act({type:"walk",dx,dy});}
 function queueDirection(dx,dy){if(performance.now()>=nextTurnAt){direction(dx,dy);queued=null;}else queued=[dx,dy];}
 function act(action){
+ if(view.recruitOffer&&action.type!=="recruit-choice")return false;
  if(view.encounter){if(action.type!=="scene-next"&&action.type!=="attack"&&action.type!=="stairs")return false;
   if(steel&&campaign&&!campaignReplay&&view.encounter.id==="skarmory-intro"){
    const w=steelBossWindow();if(!w){el("message").textContent=tr("Faltan diálogos originales de Skarmory. Reinstala Monte Acero.","Original Skarmory dialogue missing. Reinstall Mt. Steel.","Faltam diálogos originais de Skarmory. Reinstale Monte Aço.");return false;}
@@ -449,7 +451,30 @@ if(campaign)window.addEventListener("message",event=>{
  }
  applyResult(action,{...result,events:Array.isArray(result.events)?result.events:[]});
 });
+const recruitDialog=el("recruit-dialog");
+let shownRecruit="";
+function syncRecruit(){
+ const offer=view.recruitOffer;
+ if(!offer){if(recruitDialog.open)recruitDialog.close();shownRecruit="";return;}
+ clearInput();
+ if(shownRecruit!==offer.id){shownRecruit=offer.id;el("recruit-name").value="";}
+ el("recruit-title").textContent=tr("Nuevo integrante","New teammate","Novo membro");
+ el("recruit-text").textContent=offer.name+tr(" quiere unirse al equipo. ¿Lo aceptas?"," wants to join your team. Accept?"," quer entrar na equipe. Aceitar?");
+ el("recruit-label").textContent=tr("Apodo (opcional)","Nickname (optional)","Apelido (opcional)");
+ el("recruit-yes").textContent=tr("Aceptar","Accept","Aceitar");
+ el("recruit-no").textContent=tr("Rechazar","Decline","Recusar");
+ if(!recruitDialog.open){recruitDialog.showModal();el("recruit-yes").focus();}
+}
+function answerRecruit(accept){
+ const nickname=accept?el("recruit-name").value.trim():"";
+ if(!view.recruitOffer)return;
+ act({type:"recruit-choice",accept,nickname});
+}
+el("recruit-yes").onclick=()=>answerRecruit(true);
+el("recruit-no").onclick=()=>answerRecruit(false);
+recruitDialog.addEventListener("cancel",e=>e.preventDefault());
 function update(){
+ syncRecruit();
  syncSteelMusic();
  el("floor").textContent="B"+view.floorNumber+"F";el("stats").textContent=words.turn+" "+view.turn+" · "+view.floorNumber+"/"+view.totalFloors;
  el("hp-value").textContent=view.hero.hp+"/"+view.hero.maxHp;el("hp-bar").style.width=(100*view.hero.hp/view.hero.maxHp)+"%";
@@ -574,6 +599,12 @@ const keys={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[
 document.addEventListener("keydown",e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();
+ if(recruitDialog.open){
+  if(e.target===el("recruit-name"))return;
+  if(["arrowup","arrowdown","arrowleft","arrowright"].includes(k)){e.preventDefault();(document.activeElement===el("recruit-yes")?el("recruit-no"):el("recruit-yes")).focus();}
+  else if(k==="z"){e.preventDefault();if(!e.repeat)(document.activeElement===el("recruit-no")?el("recruit-no"):el("recruit-yes")).click();}
+  return;
+ }
  if(mission.open){if(["z","enter"," "].includes(k)){e.preventDefault();if(!e.repeat)returnFromMission();}return;}
  if(view.encounter&&!menu.open&&["z","enter"," "].includes(k)){e.preventDefault();if(!e.repeat)act({type:"scene-next"});return;}
  if(k==="m"||k==="escape"){e.preventDefault();if(!e.repeat){if(menu.open){if(menuPage!=="root"&&k==="escape")showPage("root");else closeMenu();}else openMenu();}return;}
@@ -635,6 +666,7 @@ function pollPad(now){
  const axis=(v)=>Math.abs(v??0)>.45?Math.sign(v):0;
  const dx=(buttons[15]?1:0)-(buttons[14]?1:0)||axis(pad.axes[0]);
  const dy=(buttons[13]?1:0)-(buttons[12]?1:0)||axis(pad.axes[1]);
+ if(recruitDialog.open){held.delete("gamepad");if(dy||dx){(dy>0||dx>0?el("recruit-no"):el("recruit-yes")).focus();}if(edge(0))(document.activeElement===el("recruit-no")?el("recruit-no"):el("recruit-yes")).click();if(edge(1))answerRecruit(false);lastPadButtons=buttons;return;}
  if(mission.open){held.delete("gamepad");if(edge(0))returnFromMission();lastPadButtons=buttons;return;}
  if(edge(9)||edge(3)){if(menu.open)closeMenu();else openMenu();}
  if(menu.open){
@@ -695,7 +727,7 @@ function draw(now){
  if(stopped)return;
  pollPad(now);
  for(const sound of soundQueue.filter(s=>s.at<=now))audio.cue(sound.cue);soundQueue=soundQueue.filter(s=>s.at>now);
- if(now>=nextTurnAt&&view.status==="active"&&!view.encounter&&!networkPending&&!el("menu").open){
+ if(now>=nextTurnAt&&view.status==="active"&&!view.encounter&&!view.recruitOffer&&!networkPending&&!el("menu").open){
   const pending=queued;queued=null;const [dx,dy]=held.size?stepInput(held):pending??[0,0];if(dx||dy)direction(dx,dy);
  }
  const primary=tinyWoodsPrimaryAction(view,facing);

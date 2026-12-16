@@ -153,6 +153,26 @@ func New() *Engine {
 		}
 		return red
 	}
+	vm.Set("nativeRedOrdinaryOffer",func(raw string)string{
+		var input struct {
+		 Admission recruitment.Admission
+		 Member recruitment.Member
+		 Eligibility recruitment.Eligibility
+		 TemporaryInArea,LeaderLevel,Roll int
+		}
+		if err:=json.Unmarshal([]byte(raw),&input);err!=nil{panic(vm.NewGoError(err))}
+		input.Member.ID=uuid.NewString()
+		offer,err:=recruitment.OfferFromDefeat(getRed(),input.Admission,input.Member,input.Eligibility,input.TemporaryInArea,input.LeaderLevel,input.Roll)
+		if err!=nil{panic(vm.NewGoError(err))}
+		return encodeJSON(offer)
+	})
+	vm.Set("nativeRedAcceptOrdinary",func(raw string,accept bool,nickname string)string{
+		var input struct{Admission recruitment.Admission;Offer recruitment.Offer}
+		if err:=json.Unmarshal([]byte(raw),&input);err!=nil{panic(vm.NewGoError(err))}
+		_,member,err:=recruitment.AcceptOffer(getRed(),input.Admission.Owned,input.Offer,accept,nickname)
+		if err!=nil{panic(vm.NewGoError(err))}
+		return encodeJSON(member)
+	})
 	vm.Set("nativeRedCatalogDigest", func() string { return getRed().Digest() })
 	vm.Set("nativeRedSpecies", func(id int, byDex bool) string {
 		p, err := getRed().Metadata(id, byDex)
@@ -428,7 +448,9 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 			if rule,ok:=recruitment.Dungeon(nativeID);ok{
 				reason:="story-locked"
 				if !rule.RecruitingEnabled{reason="dungeon-disabled"} else if save["steelStep"]==float64(7){reason="actor-support-pending"}
-				view["recruitment"]=object{"enabled":false,"reason":reason,"entryMaxMembers":rule.EntryMaxMembers}
+				enabled:=replay&&rule.RecruitingEnabled&&save["steelStep"]==float64(7)&&updated["ordinaryAdmission"]!=nil&&updated["status"]=="active"&&updated["dungeonId"]=="thunderwave-cave"
+				if enabled{reason="ordinary-pilot"}
+				view["recruitment"]=object{"enabled":enabled,"reason":reason,"entryMaxMembers":rule.EntryMaxMembers}
 			}
 		}
 	}

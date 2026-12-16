@@ -2,6 +2,9 @@ package expedition_test
 
 import (
 	"encoding/json"
+ "crypto/sha256"
+ "encoding/binary"
+ "fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -188,6 +191,7 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  call("next-expedition","","state",nil);main["status"]="cleared"
  call("next-expedition","","state",nil);main["status"]="cleared"
  p,err:=species.At(81,6);if err!=nil{t.Fatal(err)}
+ save["ordinaryAdmission"]=map[string]any{"owned":[]int{1},"free":map[int]int{1:7},"species":[]int{19,29,100}}
  save["departureMember"]=map[string]any{"id":"story-magnemite","pmdId":81,"name":"Mag","role":"recruit","iq":1,"progress":p,"moves":[]map[string]any{{"moveId":154,"pp":0,"maxPp":22}}}
  event:=call("revisit-expedition","thunderwave-cave","state",nil)
  if revisit==nil{t.Fatal("missing revisit")}
@@ -218,4 +222,32 @@ func TestMagnemiteDeploymentAndReconnect(t *testing.T){
  if call("expedition","","turn",turn)["accepted"]!=false||pp()!=float64(21){t.Fatal("stale reserve turn")}
  engine=expedition.New();call("expedition","","state",nil)
  if pp()!=float64(21){t.Fatal("reserve PP lost on reconnect")}
+ // Choose a deterministic qualifying defeat from the actual run RNG.
+ hero=revisit["hero"].(map[string]any);hero["x"],hero["y"]=float64(1),float64(1);hero["attack"]=float64(70)
+ revisit["storyCompanionPosition"]=map[string]any{"x":1,"y":2}
+ reserve()["x"],reserve()["y"]=float64(2),float64(2)
+ enemyID:=""
+ for i:=0;i<10000;i++{
+  id:=fmt.Sprintf("recruit-enemy-%d",i)
+  parts:=[]any{revisit["runId"],revisit["seed"],revisit["floorNumber"],revisit["turn"],revisit["revision"],"ordinary-recruit",id}
+  if p,ok:=revisit["redSpeedPhase"];ok{parts=append(parts,p)}
+  b,_:=json.Marshal(parts);h:=sha256.Sum256(b)
+  if binary.LittleEndian.Uint32(h[:4])%1000<125{enemyID=id;break}
+ }
+ if enemyID==""{t.Fatal("no qualifying deterministic roll")}
+ revisit["enemies"]=[]map[string]any{{"id":enemyID,"x":2,"y":1,"speciesId":19,"redPmdId":19,"redLevel":3,"hp":1,"maxHp":20,"attack":1,"defense":0,"redMoves":[]map[string]any{{"moveId":154,"pp":22,"maxPp":22}}}}
+ event=call("expedition","","turn",map[string]any{"type":"attack","dx":1,"dy":0,"expectedRevision":revisit["revision"]})
+ if event["accepted"]!=true||revisit["recruitOffer"]==nil{t.Fatal("ordinary offer not produced",event)}
+ before:=revisit["revision"]
+ engine=expedition.New();event=call("expedition","","state",nil)
+ if event["view"].(map[string]any)["recruitOffer"]==nil{t.Fatal("offer lost on reconnect")}
+ if call("expedition","","turn",map[string]any{"type":"wait","expectedRevision":before})["accepted"]!=false{t.Fatal("pending offer allowed turn")}
+ choice:=map[string]any{"type":"recruit-choice","accept":true,"nickname":"Ratta","expectedRevision":before}
+ oldTurn:=revisit["turn"]
+ event=call("expedition","","turn",choice)
+ if event["accepted"]!=true||len(actors())!=2||revisit["turn"]!=oldTurn||revisit["recruitOffer"]!=nil{t.Fatal("recruit acceptance failed",event)}
+ added:=actors()[1].(map[string]any);if added["temporary"]!=true||added["member"].(map[string]any)["name"]!="Ratta"{t.Fatal(added)}
+ if call("expedition","","turn",choice)["accepted"]!=false{t.Fatal("duplicate choice accepted")}
+ engine=expedition.New();call("expedition","","state",nil)
+ if len(actors())!=2{t.Fatal("four-member team lost")}
 }

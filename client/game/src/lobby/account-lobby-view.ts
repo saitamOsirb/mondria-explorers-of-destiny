@@ -160,7 +160,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   profile.dataset.mechanicsProfile=v.originalMovesEnabled?"gba-combat":originalProgress?"gba-progression":"legacy";
   team.append(profile);
   if(v.recruitment){
-   const text=v.recruitment.reason==="dungeon-disabled"?
+   const text=v.recruitment.enabled?t("Reclutamiento activo · piloto de Cueva Onda Trueno.","Recruitment active · Thunderwave Cave pilot.","Recrutamento ativo · piloto da Caverna Onda Trovoada.") : v.recruitment.reason==="dungeon-disabled"?
     t("Reclutamiento no permitido en esta mazmorra.","Recruitment is unavailable in this dungeon.","Recrutamento indisponível nesta masmorra."):
     v.recruitment.reason==="actor-support-pending"?
     t("Reclutamiento narrativo desbloqueado · compañeros adicionales aún en desarrollo.","Story recruitment unlocked · additional allies not yet supported.","Recrutamento narrativo desbloqueado · aliados adicionais em desenvolvimento."):
@@ -196,7 +196,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    reserve.append(items);
    if(plan){
     reserve.append(make("small","",t("Formación prevista: ","Planned formation: ","Formação prevista: ")+plan.members+"/"+plan.maxMembers+" · "+t("Tamaño corporal: ","Body size: ","Tamanho corporal: ")+plan.bodySize+"/"+plan.maxBodySize));
-    const status=make("p","account-team-plan-status",plan.combatReady?(plan.selectedId?t("Magnemite participará en la siguiente exploración.","Magnemite will join the next expedition.","Magnemite participará da próxima exploração."):t("La pareja original puede salir.","The original pair can depart.","A dupla original pode sair.")):t("Selección guardada. El tercer integrante todavía no combate; las expediciones actuales mantienen la pareja original.","Selection saved. The third member cannot fight yet; current expeditions retain the original pair.","Seleção salva. O terceiro membro ainda não combate; as expedições atuais mantêm a dupla original."));
+    const status=make("p","account-team-plan-status",plan.combatReady?(plan.selectedId?t("El integrante seleccionado participará en la siguiente exploración.","The selected member will join the next expedition.","O membro selecionado participará da próxima exploração."):t("La pareja original puede salir.","The original pair can depart.","A dupla original pode sair.")):t("Selección guardada. El tercer integrante todavía no combate; las expediciones actuales mantienen la pareja original.","Selection saved. The third member cannot fight yet; current expeditions retain the original pair.","Seleção salva. O terceiro membro ainda não combate; as expedições atuais mantêm a dupla original."));
     status.setAttribute("role","status");reserve.append(status);
    }
    team.append(reserve);

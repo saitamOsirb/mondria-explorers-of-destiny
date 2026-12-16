@@ -77,3 +77,27 @@ func TestDeparturePreparation(t *testing.T){
  p,err:=restored.Departure(c,1,4,2);if err!=nil||!reflect.DeepEqual(p,plan){t.Fatal(p,err)}
  cleared,p,err:=restored.PlanDeparture(c,1,4,2,"");if err!=nil||!p.CombatReady||cleared.DepartureReserveID!=""{t.Fatal(p,err)}
 }
+
+func TestOrdinaryAdmissionAndSettlement(t *testing.T){
+ c,moves:=storyCatalogs(t)
+ s,err:=recruitment.NewTeamState(c,1,4);if err!=nil{t.Fatal(err)}
+ for step:=0;step<3;step++{var ok bool;s,ok,err=s.AdvanceIntroduction(c,moves,1,4,step,"");if err!=nil||!ok{t.Fatal(step,err)}}
+ a,err:=s.OrdinaryAdmission(c,1,4,[]int{19,29,100,999,19});if err!=nil{t.Fatal(err)}
+ if len(a.Species)!=3||a.Free[1]!=7{t.Fatal(a)}
+ p,err:=c.At(19,3);if err!=nil{t.Fatal(err)}
+ m:=recruitment.Member{ID:"test-rattata",PMDID:19,Progress:p,Moves:[]combatdata.Slot{{MoveID:154,PP:8,MaxPP:22}}}
+ eligible:=recruitment.Eligibility{DungeonEnabled:true,StoryEnabled:true,LeaderKO:true,Adjacent:true,VisibleToTarget:true,CutsceneComplete:true,BodySizes:[]int{1,1,1},OccupiedRosterSlots:3,OccupiedEntitySlots:3}
+ offer,err:=recruitment.OfferFromDefeat(c,a,m,eligible,0,5,0)
+ if err!=nil||offer==nil||offer.Member.Name!="Rattata"{t.Fatal(offer,err)}
+ full:=a;full.Free=map[int]int{1:0}
+ if off,err:=recruitment.OfferFromDefeat(c,full,m,eligible,0,5,0);err!=nil||off!=nil{t.Fatal("full area accepted",off,err)}
+ if off,err:=recruitment.OfferFromDefeat(c,a,m,eligible,0,5,999);err!=nil||off!=nil{t.Fatal("failed roll accepted",off,err)}
+ _,member,err:=recruitment.AcceptOffer(c,a.Owned,*offer,true,"Ratta")
+ if err!=nil||member==nil||member.Name!="Ratta"{t.Fatal(member,err)}
+ next,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}})
+ if err!=nil||len(next.Reserves)!=2||next.Reserves[1].Member.Name!="Ratta"||next.Reserves[1].Member.Moves[0].PP!=22{t.Fatal(next,err)}
+ if _,err=next.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}});err==nil{t.Fatal("duplicate persisted")}
+ member.Progress.HP=0
+ fainted,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}})
+ if err!=nil||len(fainted.Reserves)!=1{t.Fatal("fainted temporary recruit persisted",err)}
+}

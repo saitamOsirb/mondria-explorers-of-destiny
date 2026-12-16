@@ -3418,19 +3418,33 @@ var rules = (() => {
   }
   function reservePosition(run, actor, others = []) {
     const blocked=[...others, ...run.storyCompanionPosition?[run.storyCompanionPosition]:[]];
-    const p=placeStoryCompanion(run,blocked) || (run.storyCompanionPosition&&placeStoryCompanion({...run,hero:run.storyCompanionPosition},[run.hero,...others]));
+    let p=placeStoryCompanion(run,blocked) || (run.storyCompanionPosition&&placeStoryCompanion({...run,hero:run.storyCompanionPosition},[run.hero,...others]));
+    if(!p){
+      const unavailable=new Set([...companionObstacles(run,blocked),run.hero,run.floor.stairs].map(key));
+      const queue=[run.hero],seen=new Set([key(run.hero)]);
+      for(let i=0;i<queue.length&&!p;i++){
+        const from=queue[i];
+        for(const d of directions){
+          if(!canWalk(run.floor,from,d.x,d.y))continue;
+          const to={x:from.x+d.x,y:from.y+d.y},k=key(to);
+          if(seen.has(k))continue;
+          seen.add(k);queue.push(to);
+          if(!unavailable.has(k)&&run.floor.rows[to.y]?.[to.x]==="."){p=to;break;}
+        }
+      }
+    }
     if(!p)throw Error("reserve-placement-unavailable");
     return {...actor,...p};
   }
   function reserveCombatActor(a, context) {
     return {...a.member.progress,...a.conditions,x:a.x,y:a.y,id:a.member.id,teamMember:true,types:context.types.byPmd(a.member.pmdId),abilityPmdId:a.member.pmdId,weightQ8:context.weights.byPmd(a.member.pmdId)};
   }
-  function reserveAct(run,actor,hero,companion,enemies,red,context,events) {
+  function reserveAct(run,actor,hero,companion,enemies,red,context,events,otherReserves=[]) {
     if(actor.member.progress.hp<=0)return actor;
     const id=actor.member.id, member={...actor.member,progress:{...actor.member.progress}}, initial={...actor.conditions,hp:member.progress.hp};
     const boundary=redStatusBoundary(initial), paralysis=redParalysisTurn(boundary.state);
     const {hp,...conditions}=paralysis.enemy; actor={...actor,member,conditions};
-    const allies=[hero,...companion?[companion]:[]], obstacles=[...allies,...enemies.filter(e=>e.hp>0)];
+    const allies=[hero,...companion?[companion]:[],...otherReserves], obstacles=[...allies,...enemies.filter(e=>e.hp>0)];
     const targets=enemies.map(e=>targetFrom(e,red,context));
     if(!boundary.asleep&&!boundary.frozen&&!boundary.confused&&!boundary.flinched&&!paralysis.blocksAttack){
       const input={actorId:id,catalog:context.moves,slots:member.moves,floor:run.floor,actor:reserveCombatActor(actor,context),targets,allies,protectedIds:enemies.filter(e=>e.boss).map(e=>e.id),hasSpeed:false,waterSport:!!run.redWaterSportTurns};
@@ -3683,14 +3697,14 @@ var rules = (() => {
     const events = [...first.events];
     const paused = () => {
       var _a;
-      return state.status !== "active" || !!pendingDungeonEncounter(state, [state.hero, ...(_a = options.encounterObservers) != null ? _a : []]);
+      return state.status !== "active" || !!state.recruitOffer || !!pendingDungeonEncounter(state, [state.hero, ...(_a = options.encounterObservers) != null ? _a : []]);
     };
     for (let n = 0; n < 24; n++) {
       if (redActorCanAct(state.redHeroConditions, phase))
         return { accepted: true, run: { ...state, redSpeedPhase: phase }, events };
       if (paused())
         return { accepted: true, run: { ...state, redSpeedPhase: redNextActorPhase(state.redHeroConditions, phase) }, events };
-      const hasActor = !!state.storyCompanionPosition && redActorCanAct(state.redCompanionConditions, phase) || state.enemies.some((e) => redActorCanAct(e, phase));
+      const hasActor = (state.reserveActors??[]).some(a=>a.member.progress.hp>0&&redActorCanAct(a.conditions,phase)) || !!state.storyCompanionPosition && redActorCanAct(state.redCompanionConditions, phase) || state.enemies.some((e) => redActorCanAct(e, phase));
       if (hasActor) {
         const result = stepSkyDungeonPhase({ ...state, redSpeedPhase: phase }, { type: "wait", expectedRevision: state.revision }, options, false);
         if (!result.accepted)
@@ -3828,7 +3842,10 @@ var rules = (() => {
       };
       const prepared = ((_r = next2.redMovePilot) == null ? void 0 : _r.enemyMovesEnabled) && options.redMoveCombat ? initializeRedEnemySlots(next2, options.redMoveCombat) : next2;
       const placed = companion !== void 0 ? { ...prepared, storyCompanionPosition: placeStoryCompanion(prepared, options.occupiedAllies) } : prepared;
-      if(run.reserveActors)placed.reserveActors=reserveActors.map(a=>a.member.progress.hp>0?reservePosition(placed,{...a,conditions:{}}):a);
+      if(run.reserveActors){
+        placed.reserveActors=[];
+        for(const a of reserveActors)placed.reserveActors.push(a.member.progress.hp>0?reservePosition(placed,{...a,conditions:{}},placed.reserveActors.filter(b=>b.member.progress.hp>0)):a);
+      }
       return { accepted: true, run: placed, events: [{ type: "floor-changed", value: floor.number }] };
     }
     if (action.type === "walk" || action.type === "attack" || action.type === "move") {
@@ -4054,6 +4071,16 @@ var rules = (() => {
         };
       }
     }
+    // Attribute only a direct leader damage KO, before any allied or
+    // residual turn can claim the defeat. No offer on a remote or boss kill.
+    let recruitOffer=run.recruitOffer;
+    if(!recruitOffer&&run.ordinaryAdmission&&run.dungeonId==="thunderwave-cave"&&heroActs&&hero.hp>0&&companionVitals?.hp>0&&companion){
+      const killed=enemies.filter(a=>a.hp===0&&run.enemies.some(b=>b.id===a.id&&b.hp>0)&&events.some(ev=>ev.type==="hit"&&ev.entityId===a.id&&ev.amount>0));
+      for(const a of killed){
+        recruitOffer=ordinaryDefeatOffer(run,a,hero,reserveActors,red);
+        if(recruitOffer)break;
+      }
+    }
     let companionProgress = run.companionProgress;
     const tacticPolicy=options.campaignTactics&&red&&companionProgress&&companionVitals?
       JSON.parse(nativeRedTacticPolicy(campaignTactic(run),companionProgress.dungeonLevel,companionVitals.hp,companionVitals.maxHp)):
@@ -4107,7 +4134,10 @@ var rules = (() => {
       }
     }
     if(reserveActors.length&&red&&options.redMoveCombat&&hero.hp>0&&!pendingDungeonEncounter({...run,hero,enemies},observers(hero)))
-      reserveActors=reserveActors.map(a=>reserveAct(run,a,hero,companion,enemies,red,options.redMoveCombat,events));
+      for(let i=0;i<reserveActors.length;i++){
+        const a=reserveActors[i];
+        if(redActorCanAct(a.conditions,phase))reserveActors[i]=reserveAct(run,a,hero,companion,enemies,red,options.redMoveCombat,events,reserveActors.filter((b,k)=>i!==k&&b.member.progress.hp>0));
+      }
     const companionAttacked = events.some((e) => e.type === "companion-hit" || e.type === "companion-move");
     const survivors = [];
     let gained = 0;
@@ -4343,7 +4373,8 @@ var rules = (() => {
       events.push({ type: "fainted", value: run.turn + (heroActs ? 1 : 0) });
     const next = {
       ...run,
-      ...run.reserveActors?{reserveActors}:{},
+      ...run.reserveActors||reserveActors.length?{reserveActors:reserveActors.filter(a=>!a.temporary||a.member.progress.hp>0)}:{},
+      ...recruitOffer&&status==="active"?{recruitOffer}:{},
       ...movePilot ? { redMovePilot: movePilot } : {},
       ...iqState ? { redIQ: iqState,redHungerQuarterCarry:hungerCarry } : {},
       ...heroCharge !== void 0 ? { redHeroCharge: status === "active" ? heroCharge : null } : {},
@@ -4418,7 +4449,8 @@ var rules = (() => {
       ...run.companionProgress ? { teamProgress: [{ role: "companion", ...run.companionProgress, ...run.storyCompanionVitals ? { hp: run.storyCompanionVitals.hp, maxHp: run.storyCompanionVitals.maxHp } : {} }] } : {},
       ...run.storyCompanionPosition !== void 0 ? { companionPosition: run.storyCompanionPosition && actorVisible(run.storyCompanionPosition) ? { ...run.storyCompanionPosition } : null } : {},
       floor: { width: run.floor.width, height: run.floor.height, rows },
-      ...run.reserveActors?{reserveActors:run.reserveActors.map(a=>({id:a.member.id,name:a.member.name,speciesId:81,dungeonLevel:a.member.progress.level,dungeonExperience:a.member.progress.experience,hp:a.member.progress.hp,maxHp:a.member.progress.maxHp,position:a.member.progress.hp>0&&actorVisible(a)?{x:a.x,y:a.y}:null,moves:a.member.moves.map(s=>({moveId:s.moveId,pp:s.pp,maxPp:s.maxPp}))}))}:{},
+      ...run.reserveActors?{reserveActors:run.reserveActors.map(a=>({id:a.member.id,name:a.member.name,speciesId:a.dexId??81,dungeonLevel:a.member.progress.level,dungeonExperience:a.member.progress.experience,hp:a.member.progress.hp,maxHp:a.member.progress.maxHp,position:a.member.progress.hp>0&&actorVisible(a)?{x:a.x,y:a.y}:null,moves:a.member.moves.map(s=>({moveId:s.moveId,pp:s.pp,maxPp:s.maxPp}))}))}:{},
+      ...run.recruitOffer?{recruitOffer:{id:run.recruitOffer.offer.member.id,name:run.recruitOffer.offer.member.name,speciesId:run.recruitOffer.dexId}}:{},
       visibleEnemies: run.enemies.filter((enemy) => actorVisible(enemy)).map((enemy) => ({
         id: enemy.id,
         x: enemy.x,
@@ -4607,6 +4639,44 @@ var rules = (() => {
     const iq=campaignIQView(run);
     return {...view,...learning?{moveLearning:learning}:{},...tactics?{companionTactics:tactics}:{},...iq?{teamIQ:iq}:{}};
   }
+  function ordinaryDefeatOffer(run,enemy,hero,actors,red){
+    if(!red||enemy.boss||!run.ordinaryAdmission.species.includes(enemy.redPmdId)||enemy.redLevel===undefined||!Array.isArray(enemy.redMoves))return null;
+    const profile=red.byPmd(enemy.redPmdId);
+    const active=actors.filter(a=>a.member.progress.hp>0);
+    // Dead permanent residents retain their slot in this transitional pilot.
+    if(actors.length>=2)return null;
+    const sizes=[red.byDex(hero.speciesId).bodySize,red.byDex(run.companionProgress.speciesId).bodySize,...active.map(a=>red.byPmd(a.member.pmdId).bodySize)];
+    const temporaryInArea=active.filter(a=>a.temporary&&red.byPmd(a.member.pmdId).friendArea===profile.friendArea).length;
+    const adjacent=Math.max(Math.abs(enemy.x-hero.x),Math.abs(enemy.y-hero.y))===1;
+    if(!adjacent||!canSeeDungeonPosition(run.floor,enemy,hero)||!isWalkable(run.floor,enemy))return null;
+    const progress=redProgressAt(profile,enemy.redLevel);
+    // Original join snapshot retains the level, experience, moves and base
+    // stats of the defeated entity. Enemy move support is still a subset.
+    const offer=JSON.parse(nativeRedOrdinaryOffer(JSON.stringify({
+      admission:run.ordinaryAdmission,
+      member:{pmdId:enemy.redPmdId,progress:{...progress,hp:progress.maxHp},moves:enemy.redMoves.map(m=>({...m,pp:m.maxPp}))},
+      eligibility:{dungeonEnabled:true,storyEnabled:true,leaderKO:true,adjacent,visibleToTarget:true,cutsceneComplete:true,bodySizes:sizes,occupiedRosterSlots:sizes.length,occupiedEntitySlots:sizes.length},
+      temporaryInArea,leaderLevel:hero.dungeonLevel,roll:redPilotRoll(run,"ordinary-recruit",enemy.id,1000)
+    })));
+    return offer?{offer,dexId:profile.dexId,x:enemy.x,y:enemy.y}:null;
+  }
+  function decideOrdinaryRecruit(run,turn){
+    if(!run.recruitOffer||run.status!=="active"||run.revision!==turn.expectedRevision)return fail(run,"stale");
+    const pending=run.recruitOffer;
+    const member=JSON.parse(nativeRedAcceptOrdinary(JSON.stringify({admission:run.ordinaryAdmission,offer:pending.offer}),turn.accept,turn.nickname));
+    const next={...run,revision:run.revision+1};delete next.recruitOffer;
+    if(member){
+      const actors=(run.reserveActors??[]).slice();
+      if(actors.length>=2)return fail(run,"blocked");
+      const occupied=[run.hero,...run.storyCompanionPosition?[run.storyCompanionPosition]:[],...actors.filter(a=>a.member.progress.hp>0),...run.enemies.filter(e=>e.hp>0)];
+      let actor={member,dexId:pending.dexId,temporary:true,x:pending.x,y:pending.y,conditions:{}};
+      if(occupied.some(p=>samePoint(p,actor))||!isWalkable(run.floor,actor)){
+        try{actor=reservePosition(run,actor,actors.filter(a=>a.member.progress.hp>0));}catch{return fail(run,"blocked");}
+      }
+      actors.push(actor);next.reserveActors=actors;
+    }
+    return {accepted:true,run:next,events:[{type:member?"recruit-joined":"recruit-declined",entityId:pending.offer.member.id}]};
+  }
   function applyCampaignExpedition(run, command) {
     const requestId = command.requestId;
     const context = campaignCombatContext(run);
@@ -4619,7 +4689,7 @@ var rules = (() => {
       const next = { ...run, status: "abandoned", revision: run.revision + 1 };
       return { run: next, event: { version: 1, kind: "abandon", requestId, status: "abandoned", revision: next.revision } };
     }
-    const result = command.turn.type==="iq-skill" ? setCampaignIQ(run,command.turn) : command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
+    const result = command.turn.type==="recruit-choice" ? decideOrdinaryRecruit(run,command.turn) : run.recruitOffer ? fail(run,"blocked") : command.turn.type==="iq-skill" ? setCampaignIQ(run,command.turn) : command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
     return { run: result.run, event: {
       version: 1,
       kind: "turn",
@@ -4648,10 +4718,11 @@ var rules = (() => {
     const next = beginSkyDungeon({ runId, seed, stageId: stage, pokemon: { individualId: save.id, speciesId: save.hero } }, prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0);
     const prepared = ensureStoryCompanionCombat({ ...next, campaignRevisit: true, totalFloors: stage === "tiny-woods" ? 4 : stage === "thunderwave-cave" ? 6 : 9, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
     const ready=prior.redMovePilot ? prepareCampaignCombat(prepared,prior) : carryCampaignIQ(carryCampaignTactic(prepared,prior),prior);
+    if(save.ordinaryAdmission&&ready.redMovePilot&&stage==="thunderwave-cave")ready.ordinaryAdmission=save.ordinaryAdmission;
     if(save.departureMember){
-      if(!ready.redMovePilot||!ready.storyCompanionPosition||save.departureMember.pmdId!==81)throw Error("reserve-combat-profile-required");
+      if(!ready.redMovePilot||!ready.storyCompanionPosition||![19,29,81,100].includes(save.departureMember.pmdId))throw Error("reserve-combat-profile-required");
       const m=save.departureMember;
-      ready.reserveActors=[reservePosition(ready,{member:{...m,progress:{...m.progress,hp:m.progress.maxHp},moves:m.moves.map(s=>({...s,pp:s.maxPp}))},conditions:{}})];
+      ready.reserveActors=[reservePosition(ready,{dexId:m.pmdId,member:{...m,progress:{...m.progress,hp:m.progress.maxHp},moves:m.moves.map(s=>({...s,pp:s.maxPp}))},conditions:{}})];
     }
     return ready;
   }

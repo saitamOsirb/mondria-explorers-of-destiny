@@ -208,6 +208,14 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 		if path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");path!="" {
 			catalog,err:=progression.Shared(path);if err!=nil{return nil,err}
 			state,h,p,err:=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);if err!=nil{return nil,err}
+			// Presentation readiness is only a restrictive allowlist; it never grants
+			// species, areas, stats or a successful recruitment roll.
+			assets:=[]int{}
+			if raw,ok:=cmd["recruitAssets"].([]any);ok&&len(raw)<=3{
+				for _,v:=range raw{if n,ok:=v.(float64);ok&&(n==19||n==29||n==100){assets=append(assets,int(n))}}
+			}
+			admission,err:=state.OrdinaryAdmission(catalog,h,p,assets);if err!=nil{return nil,err}
+			if len(admission.Species)>0&&main["redMovePilot"]!=nil{save["ordinaryAdmission"]=admission}
 			if state.DepartureReserveID!=""{
 				plan,err:=state.Departure(catalog,h,p,map[string]int{"tiny-woods":0,"thunderwave-cave":1,"mt-steel":2}[protocol.Str(cmd,"stage")]);if err!=nil||!plan.CombatReady||main["redMovePilot"]==nil{return protocol.Failure("TEAM_PLAN_REJECTED"),nil}
 				for _,row:=range state.Reserves{if row.Member.ID==state.DepartureReserveID{save["departureMember"]=row.Member}}

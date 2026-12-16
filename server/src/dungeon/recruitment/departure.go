@@ -47,9 +47,9 @@ func (s TeamState) departure(c *progression.Catalog,selected string,dungeonID in
   }
  }
  if !found{return DeparturePlan{},fmt.Errorf("departure-reserve-not-found")}
- // The currently integrated extra combat profile is Magnemite (PMD 81).
+ // The combat pilot accepts only species with an integrated PMD profile.
  out.CombatReady=selected==""
- if selected!=""{for _,r:=range s.Reserves{if r.Member.ID==selected&&r.Member.PMDID==81{out.CombatReady=true}}}
+ if selected!=""{for _,r:=range s.Reserves{if r.Member.ID==selected&&SupportedDeparture(r.Member.PMDID){out.CombatReady=true}}}
  return out,nil
 }
 

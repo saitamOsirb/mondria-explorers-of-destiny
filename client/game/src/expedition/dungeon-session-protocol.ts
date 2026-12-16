@@ -14,7 +14,7 @@ export interface DungeonView {
   readonly originalMovesEnabled?:true;
   readonly steelBossRetry?:true;
   readonly steelBossBattle?:true;
-  readonly recruitment?:{readonly enabled:false;readonly reason:"story-locked"|"dungeon-disabled"|"actor-support-pending";readonly entryMaxMembers:1|3|4};
+  readonly recruitment?:{readonly enabled:boolean;readonly reason:"story-locked"|"dungeon-disabled"|"actor-support-pending"|"ordinary-pilot";readonly entryMaxMembers:1|3|4};
   readonly moveLearning?:readonly DungeonLearningMember[];
   readonly teamIQ?: readonly {readonly role:"hero"|"companion";readonly points:number;readonly skills:readonly {readonly id:number;readonly required:number;readonly group:number;readonly symbol:string;readonly enabled:boolean;readonly integrated:boolean}[]}[];
   readonly companionTactics?:{readonly selected:number;readonly available:readonly {readonly id:number;readonly level:number;readonly targetsLeader:boolean}[]};
@@ -33,6 +33,7 @@ export interface DungeonView {
     readonly moves: readonly { readonly name: string; readonly pp: number;
       readonly maxPp: number }[] };
   readonly teamProgress?:readonly DungeonTeamMember[];
+  readonly recruitOffer?:{readonly id:string;readonly name:string;readonly speciesId:number};
   readonly reserveActors?:readonly {readonly id:string;readonly name:string;readonly speciesId:number;readonly dungeonLevel:number;readonly dungeonExperience:number;readonly hp:number;readonly maxHp:number;readonly position:{readonly x:number;readonly y:number}|null;readonly moves:readonly {readonly moveId:number;readonly pp:number;readonly maxPp:number}[]}[];
   readonly companionPosition?:{readonly x:number;readonly y:number}|null;
   readonly floor: { readonly width: number; readonly height: number;
@@ -80,6 +81,7 @@ export type DungeonGameEvent =
       readonly code: string };
 
 export type DungeonUiAction =
+  | {readonly type:"recruit-choice";readonly accept:boolean;readonly nickname:string;readonly expectedRevision:number}
   | {readonly type:"iq-skill";readonly role:"hero"|"companion";readonly skillId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"eat-gummi";readonly role:"hero"|"companion";readonly itemId:number;readonly expectedRevision:number}
   | {readonly type:"companion-tactic";readonly tacticId:number;readonly expectedRevision:number}
@@ -158,13 +160,17 @@ function parseView(input: unknown): DungeonView | null {
         typeof i.kind === "string" && SUPPLIES.has(i.kind) &&
         int(i.quantity, 0, 999); })) return null;
   if(v.reserveActors!==undefined){
-    if(!Array.isArray(v.reserveActors)||v.reserveActors.length>1||!v.reserveActors.every(raw=>{
-      const a=obj(raw);return a&&a.id==="story-magnemite"&&typeof a.name==="string"&&a.name.length<=20&&a.speciesId===81&&int(a.dungeonLevel,1,100)&&int(a.dungeonExperience,0,9_999_999)&&int(a.maxHp,1,999)&&int(a.hp,0,a.maxHp)&& (a.position===null||position(a.position,floor.width as number,floor.height as number))&&Array.isArray(a.moves)&&a.moves.length<=4&&a.moves.every(raw=>{const m=obj(raw);return m&&int(m.moveId,1,412)&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);});
+    if(!Array.isArray(v.reserveActors)||v.reserveActors.length>2||!v.reserveActors.every(raw=>{
+      const a=obj(raw);return a&&(a.id==="story-magnemite"||typeof a.id==="string"&&UUID.test(a.id))&&typeof a.name==="string"&&a.name.length<=20&&[19,29,81,100].includes(Number(a.speciesId))&&int(a.dungeonLevel,1,100)&&int(a.dungeonExperience,0,9_999_999)&&int(a.maxHp,1,999)&&int(a.hp,0,a.maxHp)&& (a.position===null||position(a.position,floor.width as number,floor.height as number))&&Array.isArray(a.moves)&&a.moves.length<=4&&a.moves.every(raw=>{const m=obj(raw);return m&&int(m.moveId,1,412)&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);});
     }))return null;
+  }
+  if(v.recruitOffer!==undefined){
+    const a=obj(v.recruitOffer);
+    if(!a||typeof a.id!=="string"||!UUID.test(a.id)||typeof a.name!=="string"||a.name.length<1||a.name.length>20||![19,29,100].includes(Number(a.speciesId))||v.status!=="active")return null;
   }
   if(v.recruitment!==undefined){
     const r=obj(v.recruitment);
-    if(!r||r.enabled!==false||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled"&&r.reason!=="actor-support-pending")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
+    if(!r||typeof r.enabled!=="boolean"||r.enabled!==(r.reason==="ordinary-pilot")||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled"&&r.reason!=="actor-support-pending"&&r.reason!=="ordinary-pilot")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
   }
   if(v.teamIQ!==undefined){
     if(!Array.isArray(v.teamIQ)||v.teamIQ.length!==2||!Array.isArray(v.teamProgress)||!v.teamProgress.some(m=>obj(m)?.role==="companion"))return null;

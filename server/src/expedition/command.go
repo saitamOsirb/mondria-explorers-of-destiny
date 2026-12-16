@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"unicode/utf16"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/recruitment"
 )
 
 var expeditionRequestID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,48}$`)
@@ -43,6 +44,10 @@ func validExpeditionTurn(turn object) bool {
 		return false
 	}
 	switch protocol.Str(turn, "type") {
+	case "recruit-choice":
+		accept,ok:=turn["accept"].(bool)
+		name,valid:=turn["nickname"].(string)
+		return len(turn)==4&&ok&&valid&&(accept||name=="")&&(name==""||recruitment.ValidNickname(name))
 	case "wait", "stairs":
 		return len(turn) == 2
 	case "scene-next":

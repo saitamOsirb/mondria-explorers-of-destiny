@@ -90,3 +90,7 @@ El cargador PMD resuelve cadenas `CopyOf` explícitas y rechaza ciclos o destino
 ### Magnemite (0081) como tercer integrante
 
 `npm run gba:magnemite:install-local` descarga XML, créditos, licencia, Idle/Walk/Attack/Hurt y sombras de SpriteCollab fijado, comprueba hashes y dimensiones y ejecuta el reparador local. No existe Faint en su XML; al caer se retira el actor, sin inventar un alias. No toca partidas. Seleccionar a Magnemite en el tablón y elegir una revisita con combate GBA activo; la admisión desde UI exige metadatos Attack/Hurt.
+
+### Reclutamiento ordinario inicial
+
+Ejecutar `npm run gba:recruitment:install-local` para adquirir y verificar los recursos PMD fijados de Rattata (0019), Nidoran♀ (0029) y Voltorb (0100) con créditos/licencia. Se reparan únicamente esas tres especies; Voltorb tiene Faint, las otras dos no lo declaran. La revisita de Cueva Onda Trueno posterior a Wigglytuff admite ofertas solo de especies con arte instalado y espacio en un área propia. El apodo se valida en Go, y el recluta sobrevive al volver con éxito. El piloto aún no incluye liberación por exceso de capacidad.

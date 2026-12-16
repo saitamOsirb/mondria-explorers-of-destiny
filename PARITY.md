@@ -496,6 +496,11 @@ El propietario confirmó 37/37 Node y suites Go en 2c18c8225. Se conecta la sele
 
 Se añade prueba real Engine.Expedition de admisión, colisión, consumo de PP, rechazo de revisión obsoleta y reconexión, y prueba de animación del tercer actor. Se sincronizan los módulos fuente y servidos para reimportación. No se han ejecutado las nuevas pruebas completas aquí.
 
+## Reclutamiento ordinario — piloto de Cueva Onda Trueno
+
+El propietario confirmó 38/38 Node, instalación PMD 0081 y build/suites Go en c45800339. Primer ciclo de reclutamiento integrado en revisitas de Cueva Onda Trueno para Rattata (19), Nidoran♀ (29), Voltorb (100), nativos de la tabla de aparición. En pret/pmd-red@69fd3c11 monster_data.json constan tasas 95/133/81 por mil, áreas 12/15/41 y tamaño 1; se usa el catálogo y Evaluate/MakeOffer de Go, no tasas codificadas. Solo derrotas directas del líder adyacente, con visibilidad del objetivo, área propia y capacidad; no aliados, residual ni jefes. La oferta persistida bloquea turnos y se resuelve con revisión y apodo opcional. El recluta entra como actor temporal y comparte el motor existente de IA/HP/PP/EXP; se admiten dos reservas simultáneas, con colisión mutua y reposición secuencial al cambiar piso. Se consolida únicamente al salir vivo y con éxito, en la misma transacción que la revisita, reservando slots de los iniciales. Las partidas anteriores sin snapshot no cambian. Adaptaciones temporales: prevalidar espacio en vez del diálogo nativo de overflow; diálogo web posterior al turno, RNG determinista existente, PP restaurados, IA/estados/animación parcial; no Friend Bow, excepciones, otros Pokémon ni liberación. Se exige instalación local de recursos PMD para activar especies en UI. No se certifica paridad de ROM.
+
+Se añade instalador de las tres especies con hashes Git fijados y validación de dimensiones desde sus XML (Faint solo para 0100), prueba de reglas Go de oferta y consolidación y extensión de la prueba de expedición para KO elegible, oferta pendiente, reconexión, bloqueo de turnos, aceptación, revisión duplicada y cuatro integrantes. No se han ejecutado las nuevas suites completas en este entorno.
 
 ## Mecánicas Go — Superguarda
 
