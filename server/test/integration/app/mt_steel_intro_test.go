@@ -82,4 +82,26 @@ func TestMtSteelIntroductionSession(t *testing.T) {
  state,_,_,err=persistence.EnsureTeamAreas(ctx,tx,owner,id,catalog)
  if err!=nil||len(state.Reserves)!=0||state.DepartureReserveID!=""||!state.Owned.Has(41){t.Fatal(state,err)}
  if err=tx.Commit(ctx);err!=nil{t.Fatal(err)}
+ // Exercise the real session's new story gate and persisted checkpoints.
+ // The fixture has no real dungeon layout, so the clear counter is seeded
+ // after validating that a client cannot increment it or skip the scenes.
+ prelude:=func(expected any,want,clears int){
+  t.Helper()
+  cmd:=protocol.Object{"kind":"sinister-prelude"}
+  if expected!=nil{cmd["expectedStep"]=expected}
+  result,err:=s.Handle(ctx,cmd)
+  if err!=nil||result["kind"]!="sinister-prelude"||result["step"]!=want||result["clears"]!=clears{t.Fatal(result,err)}
+ }
+ prelude(nil,0,0);prelude(float64(5),0,0);prelude(float64(0),1,0)
+ prelude(float64(1),1,0)
+ result,err:=s.Handle(ctx,protocol.Object{"kind":"sinister-prelude","expectedStep":float64(1),"clears":float64(3)})
+ if err!=nil||result["kind"]!="error"{t.Fatal("client-provided clear counter",result,err)}
+ // Simulate the three already settled outings in the disposable fixture.
+ if _,err=db.Exec(ctx,"UPDATE mondria_explorers_campaigns SET sinister_step=2,sinister_clears=3 WHERE id=$1",id);err!=nil{t.Fatal(err)}
+ s=connect();prelude(nil,2,3);prelude(float64(3),2,3)
+ prelude(float64(2),3,3);prelude(float64(3),4,3)
+ s=connect();prelude(nil,4,3);prelude(float64(3),4,3)
+ prelude(float64(4),5,3);prelude(float64(5),6,3);prelude(float64(5),6,3)
+ s=connect();prelude(nil,6,3)
+
 }
