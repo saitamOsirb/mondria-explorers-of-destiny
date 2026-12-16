@@ -54,7 +54,7 @@ func TestRoughSkinInCampaign(t *testing.T){
    if e["type"]=="residual-damage"&&e["status"]=="rough-skin"&&e["entityId"]==hero["individualId"]{recoil+=int(e["amount"].(float64))}
   }
   if hit<2{t.Fatal("fixture did not land a damaging move",event)}
-  want:=hit/2;if sleeping{want=0}
+  want:=min(hit/2,int(hero["hp"].(float64)));if sleeping{want=0}
   if recoil!=want{t.Fatal("rough skin contact damage",sleeping,hit,recoil,want,event)}
  }
 }
