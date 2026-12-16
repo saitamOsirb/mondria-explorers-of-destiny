@@ -5,7 +5,7 @@ export interface DungeonTeamMember {
 }
 export interface DungeonLearningMove {readonly moveId:number;readonly name:string;readonly pp:number;readonly maxPp:number;readonly enabled?:boolean}
 export interface DungeonLearningMember {
- readonly role:"hero"|"companion";readonly slots:readonly DungeonLearningMove[];
+ readonly role:string;readonly slots:readonly DungeonLearningMove[];
  readonly pendingCount:number;readonly deferredCount:number;readonly offer?:DungeonLearningMove;
 }
 export interface DungeonView {
@@ -87,8 +87,9 @@ export type DungeonUiAction =
   | {readonly type:"eat-gummi";readonly role:string;readonly itemId:number;readonly expectedRevision:number}
   | {readonly type:"reserve-tactic";readonly role:string;readonly tacticId:number;readonly expectedRevision:number}
   | {readonly type:"companion-tactic";readonly tacticId:number;readonly expectedRevision:number}
+  | {readonly type:"reserve-move-enabled";readonly role:string;readonly moveId:number;readonly enabled:boolean;readonly expectedRevision:number}
   | {readonly type:"companion-move-enabled";readonly moveId:number;readonly enabled:boolean;readonly expectedRevision:number}
-  | {readonly type:"learn-move";readonly role:"hero"|"companion";readonly moveId:number;readonly replaceSlot:number;readonly expectedRevision:number}
+  | {readonly type:"learn-move";readonly role:string;readonly moveId:number;readonly replaceSlot:number;readonly expectedRevision:number}
   | { readonly type: "scene-next"; readonly expectedStep: number; readonly expectedRevision: number }
   | { readonly type: "walk" | "attack"; readonly dx: number; readonly dy: number;
       readonly expectedRevision: number }
@@ -228,18 +229,19 @@ function parseView(input: unknown): DungeonView | null {
     if(v.reserveActors.some(raw=>{const a=obj(raw);return a&&typeof a.hp==="number"&&a.hp>0&&typeof a.id==="string"&&!roles.has(a.id);}))return null;
   }
   if(v.moveLearning!==undefined){
-    if(v.originalMovesEnabled!==true||!Array.isArray(v.moveLearning)||v.moveLearning.length<1||v.moveLearning.length>2)return null;
+    if(v.originalMovesEnabled!==true||!Array.isArray(v.moveLearning)||v.moveLearning.length<1||v.moveLearning.length>4)return null;
     const roles=new Set<string>();
     const validMove=(raw:unknown):boolean=>{const m=obj(raw);return !!m&&int(m.moveId,1,412)&&typeof m.name==="string"&&m.name.length>0&&m.name.length<=80&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);};
     for(const raw of v.moveLearning){
       const m=obj(raw);
-      if(!m||(m.role!=="hero"&&m.role!=="companion")||roles.has(m.role)||!Array.isArray(m.slots)||m.slots.length>4||
-       !m.slots.every(validMove)||m.slots.some(slot=>m.role==="companion"?typeof obj(slot)!.enabled!=="boolean":obj(slot)!.enabled!==undefined)||new Set(m.slots.map(slot=>obj(slot)!.moveId)).size!==m.slots.length||
+      if(!m||typeof m.role!=="string"||roles.has(m.role)||!Array.isArray(m.slots)||m.slots.length>4||
+       !m.slots.every(validMove)||m.slots.some(slot=>m.role!=="hero"?typeof obj(slot)!.enabled!=="boolean":obj(slot)!.enabled!==undefined)||new Set(m.slots.map(slot=>obj(slot)!.moveId)).size!==m.slots.length||
        !int(m.pendingCount,0,412)||!int(m.deferredCount,0,412)||
        (m.offer!==undefined&&(!validMove(m.offer)||m.pendingCount===0||m.slots.some(slot=>obj(slot)!.moveId===obj(m.offer)!.moveId))))return null;
+      if(m.role!=="hero"&&m.role!=="companion"&&(!Array.isArray(v.reserveActors)||!v.reserveActors.some(raw=>{const a=obj(raw);return a?.id===m.role&&typeof a.hp==="number"&&a.hp>0;})))return null;
       roles.add(m.role);
     }
-    if(!roles.has("hero"))return null;
+    if(!roles.has("hero")||(Array.isArray(v.reserveActors)&&v.reserveActors.some(raw=>{const a=obj(raw);return a&&typeof a.hp==="number"&&a.hp>0&&typeof a.id==="string"&&!roles.has(a.id);})))return null;
   }
   const interiorWall=(p:Record<string,unknown>)=>v.wallActorsEnabled===true&&Number(p.x)>0&&Number(p.y)>0&&Number(p.x)<Number(floor.width)-1&&Number(p.y)<Number(floor.height)-1;
   for(const raw of v.visibleEnemies as unknown[]){const p=obj(raw)!;const tile=(floor.rows as string[])[p.y as number]?.[p.x as number];if(tile==="#"&&!interiorWall(p))return null;}
@@ -422,6 +424,8 @@ export function dungeonUiCommand(
     throw new Error("dungeon-ui-command-encounter-conflict");
   if(action.type==="iq-skill"&&!view.teamIQ?.some(m=>m.role===action.role&&m.skills.some(s=>s.id===action.skillId)))throw new Error("dungeon-ui-iq-locked");
   if(action.type==="eat-gummi"&&(!view.originalMovesEnabled||!view.teamIQ?.some(m=>m.role===action.role)||!view.bag.some(i=>i.kind==="gummi-"+action.itemId)))throw new Error("dungeon-ui-gummi-unavailable");
+  if(action.type==="reserve-move-enabled"&&!view.moveLearning?.some(m=>m.role===action.role&&m.slots.some(s=>s.moveId===action.moveId)))throw new Error("dungeon-ui-move-locked");
+  if(action.type==="learn-move"&&!view.moveLearning?.some(m=>m.role===action.role&&m.offer?.moveId===action.moveId&&action.replaceSlot>=-1&&action.replaceSlot<m.slots.length))throw new Error("dungeon-ui-learning-locked");
   if(action.type==="reserve-tactic"&&!view.reserveTactics?.some(m=>m.role===action.role&&m.available.some(t=>t.id===action.tacticId)))throw new Error("dungeon-ui-tactic-locked");
   if(action.type==="companion-tactic"&&!view.companionTactics?.available.some(t=>t.id===action.tacticId))throw new Error("dungeon-ui-tactic-locked");
   // No trainer or run identity is ever echoed to the server.
