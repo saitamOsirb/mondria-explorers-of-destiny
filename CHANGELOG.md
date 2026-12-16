@@ -1,3 +1,7 @@
+## 2026-12-16 — Corregir regresión de prueba del renderer
+
+- Sustituir la aserción textual obsoleta por una regresión de comportamiento del bloqueo de movimiento y acciones con una oferta de reclutamiento pendiente. Conservar comprobaciones de sincronización y hash.
+
 ## 2026-12-16 — Superguarda
 
 - Superguarda: PMD ID 317, fuente pret/pmd-red@69fd3c11 dungeon_damage.c. Bloqueo de daño de movimientos tipados no supereficaces, sin bloquear TYPE_NONE; rama Magnitude integrada provisionalmente. Ataques básicos de líder, compañero y reserva contra enemigos con la habilidad infligen 1 PS si no estaban bloqueados. Pendiente ataque básico enemigo contra miembros con la habilidad, daño fijo adicional, efectos secundarios, supresión, mensajes y cotejo ROM. Sintaxis JS comprobada, pruebas Go añadidas no ejecutadas.

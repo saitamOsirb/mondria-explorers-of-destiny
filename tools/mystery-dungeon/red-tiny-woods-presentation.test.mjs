@@ -181,5 +181,34 @@ test("incoming damage identifies every attacker, including partner hits", async(
  const manifest=JSON.parse(await readFile(new URL("manifest.json",base),"utf8"));
  assert.deepEqual(manifest.files["tiny-woods.html"],{bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")});
  const html=bytes.toString("utf8");
- for(const marker of ['"tiny-woods","thunderwave-cave","mt-steel"','steelAtlas(view.floorNumber)','drawSteelSummit(now)','steelAssistError||!steelSummit','if(!range)return false','graphicsMonitor.tick','!view.encounter&&!networkPending'])assert.ok(html.includes(marker),marker);
+ for(const marker of ['"tiny-woods","thunderwave-cave","mt-steel"','steelAtlas(view.floorNumber)','drawSteelSummit(now)','steelAssistError||!steelSummit','if(!range)return false','graphicsMonitor.tick'])assert.ok(html.includes(marker),marker);
  });
+
+test("automatic movement and manual actions respect the pending recruit modal",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const base=new URL("../../client/public/dungeon/awakening/",import.meta.url);
+ // Exercise the actual production guards, not a duplicate condition in a fixture.
+ for(const path of [new URL("tiny-woods.html",base),new URL("./red-tiny-woods.html",import.meta.url)]){
+  const html=await readFile(path,"utf8");
+  const movement=html.match(/function draw\(now\)\{[\s\S]*?if\((now>=nextTurnAt[^\n]+)\)\{/);
+  assert.ok(movement,"missing automatic movement guard");
+  const canMove=new Function("now","nextTurnAt","view","networkPending","el","return ("+movement[1]+");");
+  const active={status:"active"};
+  const allowed=(v=active,pending=null,menu=false,now=200)=>canMove(now,100,v,pending,()=>({open:menu}));
+  assert.equal(allowed(),true);
+  assert.equal(allowed({...active,status:"cleared"}),false);
+  assert.equal(allowed({...active,encounter:{id:"skarmory-intro"}}),false);
+  assert.equal(allowed({...active,recruitOffer:{id:"pending-recruit"}}),false);
+  assert.equal(allowed(active,{requestId:"tw_1"}),false);
+  assert.equal(allowed(active,null,true),false);
+  assert.equal(allowed(active,null,false,99),false);
+  const manual=html.match(/function act\(action\)\{\s*if\(([^\n]+)\)return false;/);
+  assert.ok(manual,"missing manual action guard");
+  const blocked=new Function("view","action","return Boolean("+manual[1]+");");
+  for(const type of ["walk","attack","move","wait","stairs","use-item","scene-next"]){
+   assert.equal(blocked({...active,recruitOffer:{id:"pending-recruit"}},{type}),true,type);
+   assert.equal(blocked(active,{type}),false,type);
+  }
+  assert.equal(blocked({...active,recruitOffer:{id:"pending-recruit"}},{type:"recruit-choice"}),false);
+ }
+});
