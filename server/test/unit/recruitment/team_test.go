@@ -113,3 +113,17 @@ func TestOrdinaryDungeonIdentity(t *testing.T){
  if name,ok:=recruitment.OrdinarySpecies(261);!ok||name!="Tyrogue"{t.Fatal("native ID confused with Dex",name)}
  if name,ok:=recruitment.OrdinarySpecies(286);!ok||name!="Poochyena"{t.Fatal("native ID confused with Dex",name)}
 }
+
+func TestReleaseResident(t *testing.T){
+ c,moves:=storyCatalogs(t)
+ s,err:=recruitment.NewTeamState(c,1,4);if err!=nil{t.Fatal(err)}
+ if _,_,err=s.ReleaseResident(c,1,4,"story-magnemite");err==nil{t.Fatal("release before introduction")}
+ for i:=0;i<3;i++{var changed bool;s,changed,err=s.AdvanceIntroduction(c,moves,1,4,i,"");if err!=nil||!changed{t.Fatal(i,err)}}
+ s,_,err=s.PlanDeparture(c,1,4,2,"story-magnemite");if err!=nil{t.Fatal(err)}
+ next,changed,err:=s.ReleaseResident(c,1,4,"story-magnemite")
+ if err!=nil||!changed||len(next.Reserves)!=0||next.DepartureReserveID!=""||!next.Owned.Has(41)||len(next.Starters)!=2{t.Fatal(next,err)}
+ if len(s.Reserves)!=1||s.DepartureReserveID!="story-magnemite"{t.Fatal("mutated original roster")}
+ if _,changed,err=next.ReleaseResident(c,1,4,"story-magnemite");err!=nil||changed{t.Fatal("duplicate release",err)}
+ if _,changed,err=next.ReleaseResident(c,1,4,"foreign-id");err!=nil||changed{t.Fatal("foreign resident",err)}
+ if err=next.Validate(c,1,4);err!=nil{t.Fatal(err)}
+}
