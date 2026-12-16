@@ -43,9 +43,23 @@ export function fitNativeStoryCamera(viewWidth:number,viewHeight:number,dpr:numb
  const scale=available>=1?Math.floor(available):Math.max(.01,available);
  return {width,height,scale,left:Math.max(0,Math.min(mapWidth-width,Math.round(cx-width/2))),top:Math.max(0,Math.min(mapHeight-height,Math.round(cy-height/2))),cssWidth:width*scale/ratio,cssHeight:height*scale/ratio,cssLeft:(viewWidth-width*scale/ratio)/2,cssTop:(viewHeight-height*scale/ratio)/2};
 }
-export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival",take:number,hero:number,partner:number):Shot|null{
+export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival"|"sinister-prelude",take:number,hero:number,partner:number):Shot|null{
  // GS182 g1/g2: relative approach, surprise, Dugtrio departure, then entry.
  // Coordinates and durations are representative web staging, not decoded waypoints.
+ // GS12 g3/g23/g24 and GS9 g30/g31: representative poses based
+ // on native station links 26, 28, 30, 33, 36, 39 (not cue playback).
+ if(beat==="sinister-prelude"){
+  if(take===700)return {map:"inside",cx:240,cy:276,actors:[]};
+  if(take===701)return {map:"inside",cx:240,cy:276,actors:[point(hero,30,29,0,false)],holdMs:500};
+  const team=[point(hero,34,28,0,true),point(partner,34,32,4,true)];
+  const villains=[point(94,34,39,4,true),point(23,37,39,4,true),point(308,31,39,4,true)];
+  if(take===710||take===720)return {map:"outside",cx:276,cy:276,actors:team};
+  if(take===711||take===722)return {map:"outside",cx:276,cy:296,actors:[...team,...villains,...(take===722?[point(10,31,34,6,true)]:[])]};
+  if(take===712)return {map:"outside",cx:276,cy:276,actors:team};
+  if(take===713)return {map:"outside",cx:264,cy:272,actors:[...team,point(279,31,35,0,true)]};
+  if(take===721)return {map:"outside",cx:276,cy:276,actors:[...team,point(10,31,34,6,true)]};
+  return null;
+ }
  if(beat==="mt-steel-arrival"){
   // GS162 g2 uses the same cyan map as GS162 g1. GS12 g20
   // places hero at (30,29) and Dugtrio at (30,35), half-tile.
@@ -156,7 +170,7 @@ export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"||shot.map==="mt-steel-entry"||shot.map==="wigglytuff-square"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
 export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
-export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
+export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival"|"sinister-prelude",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
  const ctx=canvas.getContext("2d"),win=doc.defaultView!;
  canvas.width=WIDTH;canvas.height=HEIGHT;
  let active=true,generation=0,raf=0;
@@ -188,6 +202,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
    const actors=await Promise.all(shot.actors.map(async original=>{
     const actor=shot.centered?{...original,x:original.x+cx,y:original.y+cy,...(original.fromX===undefined?{}:{fromX:original.fromX+cx}),...(original.fromY===undefined?{}:{fromY:original.fromY+cy}),...(original.toY===undefined?{}:{toY:original.toY+cy})}:original;
     const native=data.storyActorSprites?.[actor.id];
+    if(beat==="sinister-prelude"&&(native?.source??data.storyActorSources?.[actor.id]?.source)!=="local-pmdo")throw Error("Missing PMD story actor "+actor.id+"; run gba:sinister:actors");
     const meta=native?.idle??data.wakeSprites?.[actor.id];
     if(!meta?.width||!meta.height||!meta.durations?.length)throw Error(ROOT+"quiz.json: wakeSprites["+actor.id+"]");
     const idle=await image(ROOT+(native?"story-actors/idle/":"awakening-sprite/")+actor.id+".webp");
@@ -231,7 +246,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     const changed=viewportDirty||ratio!==lastRatio||!camera||filter!==lastFilter||desiredScale!==lastScale||lastMapRevision!==remasteredMapRevision();
     if(changed){
      const rect=canvas.parentElement!.getBoundingClientRect();
-     camera=(beat==="magnemite-return"||beat==="thunderwave-arrival"||beat==="thunderwave-retry"||beat==="post-thunderwave-base"||beat==="mt-steel-arrival"?fitNativeStoryCamera:fitAccountGroundCamera)(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
+     camera=(beat==="magnemite-return"||beat==="thunderwave-arrival"||beat==="thunderwave-retry"||beat==="post-thunderwave-base"||beat==="mt-steel-arrival"||beat==="sinister-prelude"?fitNativeStoryCamera:fitAccountGroundCamera)(rect.width,rect.height,ratio,bg.naturalWidth,bg.naturalHeight,cx,cy);
      lastFilter=filter;
      Object.assign(canvas.style,{width:camera.cssWidth+"px",height:camera.cssHeight+"px",left:camera.cssLeft+"px",top:camera.cssTop+"px"});
      viewportDirty=false;lastRatio=ratio;
