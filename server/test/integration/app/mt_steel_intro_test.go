@@ -69,4 +69,17 @@ func TestMtSteelIntroductionSession(t *testing.T) {
  shop,err:=persistence.TeamAreaShop(ctx,tx,owner,id,catalog,8)
  if err!=nil||shop.Outcome!="purchased"||shop.Money!=370{t.Fatal(shop,err)}
  if err=tx.Commit(ctx);err!=nil{t.Fatal(err)}
+ event,err=s.Handle(ctx,protocol.Object{"kind":"team-release","reserveId":"story-magnemite","confirmed":false})
+ if err!=nil||event["kind"]!="error"{t.Fatal(event,err)}
+ event,err=s.Handle(ctx,protocol.Object{"kind":"team-release","reserveId":"foreign-id","confirmed":true})
+ if err!=nil||event["kind"]!="team-release"||event["released"]!=false{t.Fatal(event,err)}
+ event,err=s.Handle(ctx,protocol.Object{"kind":"team-release","reserveId":"story-magnemite","confirmed":true})
+ if err!=nil||event["kind"]!="team-release"||event["released"]!=true{t.Fatal(event,err)}
+ s=connect()
+ event,err=s.Handle(ctx,protocol.Object{"kind":"team-release","reserveId":"story-magnemite","confirmed":true})
+ if err!=nil||event["kind"]!="team-release"||event["released"]!=false{t.Fatal(event,err)}
+ tx,err=db.Begin(ctx);if err!=nil{t.Fatal(err)};defer tx.Rollback(ctx)
+ state,_,_,err=persistence.EnsureTeamAreas(ctx,tx,owner,id,catalog)
+ if err!=nil||len(state.Reserves)!=0||state.DepartureReserveID!=""||!state.Owned.Has(41){t.Fatal(state,err)}
+ if err=tx.Commit(ctx);err!=nil{t.Fatal(err)}
 }
