@@ -414,6 +414,7 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 	event := result["event"].(object)
 	event["campaignReplay"] = replay
 	event["revisitStages"] = stages
+	if replay && updated["status"]=="cleared" && updated["reserveActors"]!=nil {event["reserveResult"]=updated["reserveActors"]}
 	// Distinguish the native story unlock from the still-unimplemented
 	// additional combat actors. Never offer a recruit that cannot join the run.
 	if view,ok:=event["view"].(object);ok {

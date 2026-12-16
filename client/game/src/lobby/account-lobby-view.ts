@@ -196,7 +196,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    reserve.append(items);
    if(plan){
     reserve.append(make("small","",t("Formación prevista: ","Planned formation: ","Formação prevista: ")+plan.members+"/"+plan.maxMembers+" · "+t("Tamaño corporal: ","Body size: ","Tamanho corporal: ")+plan.bodySize+"/"+plan.maxBodySize));
-    const status=make("p","account-team-plan-status",plan.combatReady?t("La pareja original puede salir.","The original pair can depart.","A dupla original pode sair."):t("Selección guardada. El tercer integrante todavía no combate; las expediciones actuales mantienen la pareja original.","Selection saved. The third member cannot fight yet; current expeditions retain the original pair.","Seleção salva. O terceiro membro ainda não combate; as expedições atuais mantêm a dupla original."));
+    const status=make("p","account-team-plan-status",plan.combatReady?(plan.selectedId?t("Magnemite participará en la siguiente exploración.","Magnemite will join the next expedition.","Magnemite participará da próxima exploração."):t("La pareja original puede salir.","The original pair can depart.","A dupla original pode sair.")):t("Selección guardada. El tercer integrante todavía no combate; las expediciones actuales mantienen la pareja original.","Selection saved. The third member cannot fight yet; current expeditions retain the original pair.","Seleção salva. O terceiro membro ainda não combate; as expedições atuais mantêm a dupla original."));
     status.setAttribute("role","status");reserve.append(status);
    }
    team.append(reserve);

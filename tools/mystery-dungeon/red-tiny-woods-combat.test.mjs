@@ -46,3 +46,11 @@ test("summit music replaces dungeon track once, and respects mute",async()=>{
  assert.deepEqual(played,["/audio/120.webm","/audio/114.webm"]);assert.equal(voices[0].paused,true);assert.equal(voices[1].paused,false);
  a.toggle();a.setMusic(120);assert.equal(played.length,2);a.toggle();await Promise.resolve();assert.equal(played.at(-1),"/audio/120.webm");a.stop();
 });
+
+test("third ally uses its own attack and hurt poses",()=>{
+ const mag={kind:"reserve",entityId:"story-magnemite",id:81,x:2,y:3};
+ const plan=combatPlan({type:"wait"},[{type:"reserve-move",actorId:mag.entityId,dx:1,dy:-1},{type:"reserve-hit",actorId:mag.entityId,entityId:"e",amount:4},{type:"enemy-hit-reserve",entityId:"e",targetId:mag.entityId,amount:2}],[hero,mag,enemy],[hero,mag,enemy],0);
+ assert.ok(plan.poses.some(p=>p.key==="reserve:story-magnemite"&&p.motion==="Attack"));
+ assert.ok(plan.poses.some(p=>p.key==="reserve:story-magnemite"&&p.motion==="Hurt"));
+ assert.ok(!plan.poses.some(p=>p.key==="partner"||p.key==="hero"));
+});

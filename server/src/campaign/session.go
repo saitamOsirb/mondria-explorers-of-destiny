@@ -203,12 +203,26 @@ func (person *Session) Handle(ctx context.Context, cmd object) (object, error) {
 		}
 		return object{"kind":"reunion-storage","claimed":claimed,"reunionReward":result,"thunderwaveReward":caveResult,"teamMoney":save["teamMoney"]},tx.Commit(ctx)
 	}
+	// Load only the owner-locked roster; the client cannot supply combat stats.
+	if kind=="revisit-expedition" && save["steelStep"]==float64(7) && revisit["status"]!="active" {
+		if path:=os.Getenv("MONDRIA_PMD_SPECIES_JSON");path!="" {
+			catalog,err:=progression.Shared(path);if err!=nil{return nil,err}
+			state,h,p,err:=persistence.EnsureTeamAreas(ctx,tx,person.Owner,id,catalog);if err!=nil{return nil,err}
+			if state.DepartureReserveID!=""{
+				plan,err:=state.Departure(catalog,h,p,map[string]int{"tiny-woods":0,"thunderwave-cave":1,"mt-steel":2}[protocol.Str(cmd,"stage")]);if err!=nil||!plan.CombatReady||main["redMovePilot"]==nil{return protocol.Failure("TEAM_PLAN_REJECTED"),nil}
+				for _,row:=range state.Reserves{if row.Member.ID==state.DepartureReserveID{save["departureMember"]=row.Member}}
+			}
+		}
+	}
 	if person.engine == nil {
 		person.engine = expedition.New()
 	}
 	event, main, first, revisit, err := person.engine.Expedition(save, cmd, main, first, revisit)
 	if err != nil || main == nil {
 		return event, err
+	}
+	if detail,ok:=event["event"].(object);ok&&detail["reserveResult"]!=nil{
+		if err=settleDepartureReserve(ctx,tx,person.Owner,id,detail);err!=nil{return nil,err}
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO mondria_explorers_campaign_expeditions(campaign_id,run_json,first_rescue_json,revisit_json) VALUES($1,$2,$3,$4) ON CONFLICT(campaign_id) DO UPDATE SET run_json=excluded.run_json,first_rescue_json=excluded.first_rescue_json,revisit_json=excluded.revisit_json,updated_at=now()`, id, main, first, revisit)
 	if err != nil {

@@ -86,3 +86,7 @@ El cargador PMD resuelve cadenas `CopyOf` explícitas y rechaza ciclos o destino
 ### Wigglytuff (0040) ausente de PMDO local
 
 `npm run gba:wigglytuff:install-local` descarga explícitamente solo XML, Idle/Walk, sombras, créditos y licencia de SpriteCollab@1ba5fbb1, verifica los siete hashes Git y las dimensiones antes de invocar el reparador de GS1 g9. La caché separada bajo local-rom-assets no sobrescribe la biblioteca existente; no se publica arte ni se usa la ROM como fallback. Si la caché fue alterada, revisar y mover manualmente la carpeta indicada en el error. Se conserva la alternativa offline `node tools/mystery-dungeon/repair-explorers-story-assets.mjs --wigglytuff-intro --assets <biblioteca>`.
+
+### Magnemite (0081) como tercer integrante
+
+`npm run gba:magnemite:install-local` descarga XML, créditos, licencia, Idle/Walk/Attack/Hurt y sombras de SpriteCollab fijado, comprueba hashes y dimensiones y ejecuta el reparador local. No existe Faint en su XML; al caer se retira el actor, sin inventar un alias. No toca partidas. Seleccionar a Magnemite en el tablón y elegir una revisita con combate GBA activo; la admisión desde UI exige metadatos Attack/Hurt.

@@ -79,7 +79,7 @@ export function forestBackdropSource(x,y){
  const wrap=n=>((n%count)+count)%count*FOREST_BACKDROP_TILE;
  return {sx:wrap(x),sy:wrap(y),sw:FOREST_BACKDROP_TILE,sh:FOREST_BACKDROP_TILE};
 }
-export function actorKey(a){return a.kind==="enemy"?"enemy:"+a.entityId:a.kind;}
+export function actorKey(a){return (a.kind==="enemy"||a.kind==="reserve")?a.kind+":"+a.entityId:a.kind;}
 export function stepInput(held){
  let x=0,y=0;
  for(const [dx,dy] of held.values()){x+=dx;y+=dy;}
@@ -124,6 +124,8 @@ export function formatDungeonEvents(events,locale=false,supplyName=kind=>kind){
   switch(e.type){
    case "hit":lines.push(tr("¡Impacto! "+amount+" PS de daño.","Hit! "+amount+" HP damage.","Acertou! "+amount+" PS de dano."));break;
    case "enemy-hit":lines.push(attacker?tr(attacker+" te golpeó: "+amount+" PS de daño.",attacker+" hit you: "+amount+" HP damage.",attacker+" atingiu você: "+amount+" PS de dano."):tr("¡Recibiste "+amount+" PS de daño!","Took "+amount+" HP damage!","Você recebeu "+amount+" PS de dano!"));break;
+   case "reserve-hit":lines.push(tr("Un aliado causó "+amount+" PS de daño.","An ally dealt "+amount+" HP damage.","Um aliado causou "+amount+" PS de dano."));break;
+   case "enemy-hit-reserve":lines.push(tr("Un aliado recibió "+amount+" PS de daño.","An ally took "+amount+" HP damage.","Um aliado recebeu "+amount+" PS de dano."));break;
    case "companion-hit":lines.push(tr("Tu compañero causó "+amount+" PS de daño.","Your partner dealt "+amount+" HP damage.","Seu parceiro causou "+amount+" PS de dano."));break;
    case "enemy-hit-companion":lines.push(attacker?tr(attacker+" golpeó a tu compañero: "+amount+" PS de daño.",attacker+" hit your partner: "+amount+" HP damage.",attacker+" atingiu seu parceiro: "+amount+" PS de dano."):tr("Tu compañero recibió "+amount+" PS de daño.","Your partner took "+amount+" HP damage.","Seu parceiro recebeu "+amount+" PS de dano."));break;
    case "companion-fainted":lines.push(tr("¡Tu compañero se debilitó!","Your partner fainted!","Seu parceiro desmaiou!"));break;

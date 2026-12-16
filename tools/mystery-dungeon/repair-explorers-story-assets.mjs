@@ -160,7 +160,7 @@ try{
   for(const motion of ["Attack","Hurt","Faint"]){
    const table=quiz.combatSprites[motion]??={};
    try{const sheet=await load(motion);await image("tiny-woods-motion/"+motion+"/"+id+".webp",sheet.png);if(sheet.shadowPng)await image("tiny-woods-shadow/"+motion+"/"+id+".webp",sheet.shadowPng);table[id]=sheet.meta;}
-   catch(error){if(error.code!=="ENOENT")throw error;delete table[id];console.warn("PMD "+motion+" unavailable for "+id+"; runtime uses Idle");}
+   catch(error){if(error.code!=="ENOENT"||forceMagnemite&&motion!=="Faint")throw error;delete table[id];console.warn("PMD "+motion+" unavailable for "+id+(forceMagnemite?"; no Faint entry in source XML":"; runtime uses Idle"));}
   }
   for(const face of ["Normal.png","Happy.png"])try{await image("portrait/"+id+".webp",await readFile(join(assets,"Portrait",String(id).padStart(4,"0"),face)));break;}catch(error){if(error.code!=="ENOENT")throw error;}
   console.log("PMD actor "+id+": "+assets);

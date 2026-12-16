@@ -160,3 +160,62 @@ func TestOriginalMovesInCampaign(t *testing.T) {
 	if gate["enabled"]!=false||gate["reason"]!="story-locked"{t.Fatal("recruitment unlocked too soon",gate)}
 	if run["dungeonId"]!="thunderwave-cave"||pp()!=float64(22)||run["redMovePilot"]==nil||points("hero")!=float64(7)||points("companion")!=float64(4){t.Fatal("combat state not carried into next mission")}
 }
+
+func TestMagnemiteDeploymentAndReconnect(t *testing.T){
+ raw:=fixture.Catalog()
+ species,err:=progression.Parse(raw);if err!=nil{t.Fatal(err)}
+ m,ty,w:=fixture.Combat(species)
+ dir:=t.TempDir()
+ for key,data:=range map[string][]byte{"SPECIES":raw,"MOVES":m,"COMBAT_TYPES":ty,"COMBAT_WEIGHTS":w}{
+  path:=filepath.Join(dir,key+".json");if err=os.WriteFile(path,data,0600);err!=nil{t.Fatal(err)};t.Setenv("MONDRIA_PMD_"+key+"_JSON",path)
+ }
+ t.Setenv("MONDRIA_PMD_MOVEMENT_JSON","")
+ save:=map[string]any{"id":uuid.NewString(),"hero":float64(1),"partner":float64(4),"story":float64(11),"teamName":"Test","cave":float64(5),"steelStep":float64(7)}
+ engine:=expedition.New()
+ var main,first,revisit map[string]any
+ call:=func(kind,stage,action string,turn map[string]any)map[string]any{
+  t.Helper()
+  run:=main;if revisit!=nil{run=revisit}
+  cmd:=map[string]any{"kind":kind,"stage":stage,"runId":run["runId"],"requestId":"reserve-test"}
+  req:=map[string]any{"kind":"expedition","version":1,"requestId":"reserve-test","action":action};if turn!=nil{req["turn"]=turn}
+  b,_:=json.Marshal(req);cmd["command"]=string(b)
+  response,next,prior,replay,err:=engine.Expedition(save,cmd,main,first,revisit)
+  if err!=nil||next==nil{t.Fatalf("reserve expedition: %v %+v",err,response)}
+  main,first,revisit=next,prior,replay
+  return response["event"].(map[string]any)
+ }
+ call("expedition","","state",nil);main["status"]="cleared"
+ call("next-expedition","","state",nil);main["status"]="cleared"
+ call("next-expedition","","state",nil);main["status"]="cleared"
+ p,err:=species.At(81,6);if err!=nil{t.Fatal(err)}
+ save["departureMember"]=map[string]any{"id":"story-magnemite","pmdId":81,"name":"Mag","role":"recruit","iq":1,"progress":p,"moves":[]map[string]any{{"moveId":154,"pp":0,"maxPp":22}}}
+ event:=call("revisit-expedition","thunderwave-cave","state",nil)
+ if revisit==nil{t.Fatal("missing revisit")}
+ actors:=func()[]any{return revisit["reserveActors"].([]any)}
+ if len(actors())!=1||len(event["view"].(map[string]any)["reserveActors"].([]any))!=1{t.Fatal("missing reserve projection")}
+ reserve:=func()map[string]any{return actors()[0].(map[string]any)}
+ member:=func()map[string]any{return reserve()["member"].(map[string]any)}
+ pp:=func()any{return member()["moves"].([]any)[0].(map[string]any)["pp"]}
+ if pp()!=float64(22){t.Fatal("reserve PP not restored",pp())}
+ delete(save,"departureMember")
+ engine=expedition.New()
+ call("expedition","","state",nil)
+ if pp()!=float64(22){t.Fatal("reserve not restored")}
+ revisit["floor"]=map[string]any{"dungeonId":"thunderwave-cave","number":1,"width":6,"height":6,"rows":[]string{"######","#....#","#....#","#....#","#...>#","######"},"rooms":[]map[string]any{{"id":0,"x":1,"y":1,"width":4,"height":4}},"spawn":map[string]any{"x":1,"y":1},"stairs":map[string]any{"x":4,"y":4}}
+ hero:=revisit["hero"].(map[string]any);hero["x"],hero["y"]=float64(1),float64(1)
+ revisit["storyCompanionPosition"]=map[string]any{"x":1,"y":2}
+ reserve()["x"],reserve()["y"]=float64(2),float64(2)
+ revisit["enemies"]=[]map[string]any{{"id":"enemy","x":3,"y":2,"speciesId":19,"redPmdId":19,"redLevel":3,"hp":100,"maxHp":100,"attack":1,"defense":0,"redMoves":[]map[string]any{{"moveId":154,"pp":22,"maxPp":22}}}}
+ revisit["groundItems"]=[]any{};revisit["traps"]=[]any{}
+ turn:=map[string]any{"type":"walk","dx":1,"dy":1,"expectedRevision":revisit["revision"]}
+ if call("expedition","","turn",turn)["accepted"]!=false{t.Fatal("reserve collision not enforced")}
+ turn=map[string]any{"type":"wait","expectedRevision":revisit["revision"]}
+ event=call("expedition","","turn",turn)
+ if event["accepted"]!=true{t.Fatal("reserve turn rejected",event)}
+ found:=false
+ for _,raw:=range event["events"].([]any){if raw.(map[string]any)["type"]=="reserve-move"{found=true}}
+ if !found||pp()!=float64(21){t.Fatal("reserve did not attack",event,pp())}
+ if call("expedition","","turn",turn)["accepted"]!=false||pp()!=float64(21){t.Fatal("stale reserve turn")}
+ engine=expedition.New();call("expedition","","state",nil)
+ if pp()!=float64(21){t.Fatal("reserve PP lost on reconnect")}
+}

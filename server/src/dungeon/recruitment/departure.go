@@ -47,8 +47,9 @@ func (s TeamState) departure(c *progression.Catalog,selected string,dungeonID in
   }
  }
  if !found{return DeparturePlan{},fmt.Errorf("departure-reserve-not-found")}
- // Duo remains playable; a planned recruit is never silently presented as deployed.
+ // The currently integrated extra combat profile is Magnemite (PMD 81).
  out.CombatReady=selected==""
+ if selected!=""{for _,r:=range s.Reserves{if r.Member.ID==selected&&r.Member.PMDID==81{out.CombatReady=true}}}
  return out,nil
 }
 

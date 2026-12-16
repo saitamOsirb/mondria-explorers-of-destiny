@@ -360,7 +360,7 @@ function unlockSound(){if(view.status==="active"&&audio.enabled)audio.playMusic(
 function syncSteelMusic(){if(steel&&campaign&&!campaignReplay&&view.status==="active")audio.setMusic(view.encounter?.id==="magnemite-assist"||view.encounter?.id==="skarmory-intro"?114:view.steelBossBattle===true?11:view.floorNumber===9?114:120);}
 
 document.addEventListener("pointerdown",unlockSound,{capture:true});document.addEventListener("keydown",unlockSound,{capture:true});unlockSound();
-function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...view.visibleEnemies.map(e=>({...e,entityId:e.id,id:e.speciesId,kind:"enemy"})),...(partner?[{...partner,id:selection.partner,kind:"partner"}]:[]),...(view.rescueTarget?[{...view.rescueTarget,id:view.rescueTarget.speciesId,kind:"rescue"}]:[]),...(view.rescueAssistant?[{...view.rescueAssistant,id:view.rescueAssistant.speciesId,kind:"rescue"}]:[])];}
+function allActors(){return [{...view.hero,id:selection.hero,kind:"hero"},...view.visibleEnemies.map(e=>({...e,entityId:e.id,id:e.speciesId,kind:"enemy"})),...(partner?[{...partner,id:selection.partner,kind:"partner"}]:[]),...(view.reserveActors??[]).filter(a=>a.position&&a.hp>0).map(a=>({...a.position,id:a.speciesId,entityId:a.id,kind:"reserve"})),...(view.rescueTarget?[{...view.rescueTarget,id:view.rescueTarget.speciesId,kind:"rescue"}]:[]),...(view.rescueAssistant?[{...view.rescueAssistant,id:view.rescueAssistant.speciesId,kind:"rescue"}]:[])];}
 function direction(dx,dy){facing=[dx,dy];directions.set("hero",facing);return act({type:"walk",dx,dy});}
 function queueDirection(dx,dy){if(performance.now()>=nextTurnAt){direction(dx,dy);queued=null;}else queued=[dx,dy];}
 function act(action){
@@ -463,6 +463,15 @@ function update(){
  if(showPartnerHp){el("partner-hp-label").textContent=tr("PS","HP","PS");el("partner-hp-value").textContent=companion.hp+"/"+companion.maxHp;el("partner-hp-bar").style.width=(100*companion.hp/companion.maxHp)+"%";}
  el("partner-level").textContent=cp?tr("Nv. ","Lv. ","Nv. ")+cp.level:"—";el("partner-next").textContent=cp?cp.remaining+" EXP":"—";el("partner-exp-track").hidden=!cp;if(cp)el("partner-exp").style.width=cp.percent+"%";
  const online=el("online-team");online.replaceChildren();
+ for(const a of view.reserveActors??[]){
+  const row=document.createElement("div");row.className="party partner";
+  const portrait=document.createElement("div");portrait.className="party-portrait";portrait.append(portraitFrame({id:a.speciesId,name:a.name,idle:quiz.wakeSprites[a.speciesId]}));
+  const body=document.createElement("div");body.className="party-body";
+  const title=document.createElement("div");title.className="member-heading";title.textContent=a.name+" · "+tr("Nv. ","Lv. ","Nv. ")+a.dungeonLevel;
+  const stats=document.createElement("div");stats.className="statline";stats.textContent=words.hp+" "+a.hp+"/"+a.maxHp+" · "+a.dungeonExperience+" EXP";
+  const pp=document.createElement("div");pp.className="statline";pp.textContent="PP "+a.moves.map(m=>m.pp+"/"+m.maxPp).join(" · ");
+  body.append(title,stats,pp);row.append(portrait,body);online.append(row);
+ }
  for(const m of view.teamProgress??[]){
   if(m.role!=="player")continue;
   const mp=expeditionProgress(m),row=document.createElement("div");row.className="party partner";
@@ -595,6 +604,7 @@ function drawMinimap(){
  }
  ctx.fillStyle="#f8db73";ctx.fillRect(view.hero.x*scale,view.hero.y*scale,scale,scale);
  if(partner&&view.floor.rows[partner.y]?.[partner.x]!== "?"){ctx.fillStyle="#8edaa1";ctx.fillRect(partner.x*scale,partner.y*scale,scale,scale);}
+ for(const a of view.reserveActors??[])if(a.position){ctx.fillStyle="#80df9b";ctx.fillRect(a.position.x*scale,a.position.y*scale,scale,scale);}
  for(const e of view.visibleEnemies){ctx.fillStyle="#e57970";ctx.fillRect(e.x*scale,e.y*scale,scale,scale);}
 }
 function visual(a,now){const leg=legs.get(actorKey(a));return leg?dungeonWalkPosition(leg.from,leg.to,now-leg.startedAt):a;}

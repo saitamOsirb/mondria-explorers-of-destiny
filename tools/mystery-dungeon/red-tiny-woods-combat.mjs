@@ -33,7 +33,17 @@ export function combatPlan(action,events,before,after,now){
   addPose("enemy:"+e.entityId,fainted?"Faint":"Hurt",partnerDelay+140,310,0,0,fainted?enemy:null);
   hit(enemy,partnerDelay+140,e.amount,fainted);sound("hit",partnerDelay+140);
  }
- const enemyDelay=partnerHits.length?partnerDelay+340:outgoing.length?340:action.type==="walk"?210:30;
+ const reserveDelay=partnerHits.length?partnerDelay+340:outgoing.length?340:action.type==="walk"?210:30;
+ const reserveActions=events.filter(e=>e.type==="reserve-move"||e.type==="reserve-hit");
+ for(const e of reserveActions){
+  const ally=after.find(a=>a.kind==="reserve"&&a.entityId===e.actorId)??before.find(a=>a.kind==="reserve"&&a.entityId===e.actorId),enemy=actors.get(e.entityId);
+  if(!ally)continue;
+  if(e.type==="reserve-move"||!reserveActions.some(x=>x.type==="reserve-move"&&x.actorId===e.actorId)){
+   addPose("reserve:"+e.actorId,"Attack",reserveDelay,300,e.dx??Math.sign((enemy?.x??ally.x)-ally.x),e.dy??Math.sign((enemy?.y??ally.y)-ally.y));sound("attack",reserveDelay);
+  }
+  if(enemy){const fainted=events.some(x=>x.type==="enemy-fainted"&&x.entityId===e.entityId);addPose("enemy:"+e.entityId,fainted?"Faint":"Hurt",reserveDelay+140,310,0,0,fainted?enemy:null);hit(enemy,reserveDelay+140,e.amount,fainted);}
+ }
+ const enemyDelay=reserveActions.length?reserveDelay+340:reserveDelay;
  let counter=false;
  for(const e of events){
   if(e.type==="enemy-hit"&&newHero){
@@ -41,6 +51,9 @@ export function combatPlan(action,events,before,after,now){
    if(enemy){addPose("enemy:"+e.entityId,"Attack",enemyDelay,240,Math.sign(newHero.x-enemy.x),Math.sign(newHero.y-enemy.y));counter=true;}
    addPose("hero","Hurt",enemyDelay+110,230);
    hit(newHero,enemyDelay+110,e.amount);sound("hurt",enemyDelay+110);
+  }else if(e.type==="enemy-hit-reserve"){
+   const ally=after.find(a=>a.kind==="reserve"&&a.entityId===e.targetId)??before.find(a=>a.kind==="reserve"&&a.entityId===e.targetId),enemy=actors.get(e.entityId);
+   if(ally){if(enemy)addPose("enemy:"+e.entityId,"Attack",enemyDelay,240,Math.sign(ally.x-enemy.x),Math.sign(ally.y-enemy.y));addPose("reserve:"+e.targetId,"Hurt",enemyDelay+110,230);hit(ally,enemyDelay+110,e.amount);sound("hurt",enemyDelay+110);}
   }else if(e.type==="enemy-hit-companion"){
    const enemy=actors.get(e.entityId);
    if(partner){

@@ -249,6 +249,16 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
   },
   onRevisit:stage=>{
    if(pending||campaignReplay)return;
+   if(selected?.departure?.selectedId){
+    const current=selected,revision=view.revision;
+    void fetch("/dungeon/awakening/quiz.json",{cache:"no-cache"}).then(async res=>{
+     if(!res.ok)throw Error("missing sprite metadata");const q=await res.json();
+     if(!q.wakeSprites?.[81]||!q.walkSprites?.[81]||!q.combatSprites?.Attack?.[81]||!q.combatSprites?.Hurt?.[81])throw Error("missing PMD 0081 combat sprites");
+     if(selected!==current||lastView?.revision!==revision||pending)return;
+     if(send("revisit-expedition",{runId:view.runId,stage})){autoEnter=true;loadingLobby(tr("Preparando exploración…","Preparing exploration…","Preparando exploração…"));}
+    }).catch(()=>{const status=root.querySelector<HTMLElement>(".account-team-plan-status");if(status)status.textContent=tr("Faltan sprites PMD 0081. Ejecuta npm run gba:magnemite:install-local.","Missing PMD 0081 sprites. Run npm run gba:magnemite:install-local.","Faltam sprites PMD 0081. Execute npm run gba:magnemite:install-local.");});
+    return;
+   }
    if(send("revisit-expedition",{runId:view.runId,stage})){autoEnter=true;loadingLobby(tr("Preparando exploración…","Preparing exploration…","Preparando exploração…"));}
   },
   onLeaveRevisit:()=>{
@@ -435,6 +445,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
     }
     else if(expeditionFrame){
      if(event.kind==="turn")lastView=event.view;
+     if(selected&&Array.isArray(d.event.reserves))selected.reserves=d.event.reserves;
      postExpedition("mondria-tiny-woods-result",{result:{...event,events:Array.isArray(d.event.events)?d.event.events:[]}});
     }
    }

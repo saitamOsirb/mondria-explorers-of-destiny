@@ -68,7 +68,7 @@ func TestDeparturePreparation(t *testing.T){
  for i:=0;i<3;i++{var changed bool;s,changed,err=s.AdvanceIntroduction(c,moves,1,4,i,"");if err!=nil||!changed{t.Fatal(i,err)}}
  before,err:=s.Departure(c,1,4,2);if err!=nil||before.Members!=2||!before.CombatReady||len(before.Candidates)!=1{t.Fatal(before,err)}
  next,plan,err:=s.PlanDeparture(c,1,4,2,"story-magnemite")
- if err!=nil||plan.Members!=3||plan.CombatReady||plan.SelectedID!="story-magnemite"||s.DepartureReserveID!=""{t.Fatal(plan,err)}
+ if err!=nil||plan.Members!=3||!plan.CombatReady||plan.SelectedID!="story-magnemite"||s.DepartureReserveID!=""{t.Fatal(plan,err)}
  if _,_,err=next.PlanDeparture(c,1,4,2,"foreign-id");err==nil{t.Fatal("foreign member accepted")}
  if _,err=next.Departure(c,1,4,21);err==nil{t.Fatal("one-member dungeon accepted")}
  raw,err:=json.Marshal(next);if err!=nil{t.Fatal(err)}
