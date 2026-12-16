@@ -2339,6 +2339,25 @@ var rules = (() => {
   }
 
   // expeditions/engine/red-companion-ai.js
+  function aiLinkMask(learning){
+    const mask=learning.linkMask??0;
+    if(!Number.isInteger(mask)||mask<0||mask>14||!nativeRedValidLinks(JSON.stringify(learning.slots.map(s=>s.moveId)),mask))throw Error("invalid-ai-link-mask");
+    return mask;
+  }
+  function linkHead(mask,slot){while(slot>0&&(mask&(1<<slot)))slot--;return slot;}
+  function aiLinkedSlots(slots,mask,slot){
+    return JSON.parse(nativeRedLinkChain(JSON.stringify(slots.map(s=>s.moveId)),mask,linkHead(mask,slot)));
+  }
+  function retainedAILinks(learning,slots){
+    const mask=aiLinkMask(learning);
+    let next=mask;
+    for(let head=0;head<learning.slots.length;){
+      const chain=aiLinkedSlots(learning.slots,mask,head);
+      if(chain.some(i=>slots[i]?.moveId!==learning.slots[i].moveId))for(const i of chain)next&=~(1<<i);
+      head+=chain.length;
+    }
+    return next;
+  }
   function chooseRedCompanionMove(input) {
     var _a, _b, _c, _d, _e;
     const visible = input.targets.filter((t) => t.hp > 0 && !input.protectedIds.includes(t.id) && canSeeDungeonPosition(input.floor, input.actor, t));
@@ -2347,6 +2366,8 @@ var rules = (() => {
     const ids = new Set(visible.map((t) => t.id)), candidates = [];
     for (let slot = 0; slot < input.slots.length; slot++) {
       const moveSlot = input.slots[slot];
+      const chain=input.linkMask?aiLinkedSlots(input.slots,input.linkMask,slot):[slot];
+      if(chain.some(i=>input.disabledMoveIds?.includes(input.slots[i].moveId))||input.ppChecker&&chain.length>1&&chain.some(i=>input.slots[i].pp<=1))continue;
       if (moveSlot.pp <= 0 || input.disabledMoveIds?.includes(moveSlot.moveId))
         continue;
       const charge = redChargeProfile(moveSlot.moveId);
@@ -2860,27 +2881,38 @@ var rules = (() => {
     const actor = { ...position, ...stats, ...offense, ...run.redCompanionConditions, hp: run.storyCompanionVitals?.hp ?? stats.hp, maxHp: run.storyCompanionVitals?.maxHp ?? stats.maxHp, level: partner.dungeonLevel, teamMember: true, types: context.types.byPmd(profile2.pmdId), abilityPmdId: profile2.pmdId };
     const targets = enemies.map((e) => targetFrom(e, red, context));
     const input = { actorId: "story-companion", catalog: context.moves, slots: learning.slots, floor: run.floor, actor, targets, wallAttacker: !!context.wallActorsEnabled && redWallCombatAllowed(run.floor, (_a = context.terrainMovement) == null ? void 0 : _a.byPmd(profile2.pmdId)), allies: [hero, ...allies], protectedIds, ...forcedDirection ? { forcedDirection } : {}, companion: { ...hero, ...run.redHeroOffense, id: hero.individualId }, hasSpeed: !!context.speedClockEnabled, speedAllies: [{ ...hero, ...run.redHeroConditions, id: hero.individualId }], waterSport };
-    const choice = chooseRedCompanionMove({ ...input, disabledMoveIds: companionDisabledMoves(learning), ...(companionIQ ? { elementalPreference: iqEnabled(companionIQ,11), statusChecker: iqEnabled(companionIQ,8) } : {}), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
+    const mask=aiLinkMask(learning);
+    const choice = chooseRedCompanionMove({ ...input, linkMask:mask, ppChecker:!!companionIQ&&iqEnabled(companionIQ,6), disabledMoveIds: companionDisabledMoves(learning), ...(companionIQ ? { elementalPreference: iqEnabled(companionIQ,11), statusChecker: iqEnabled(companionIQ,8) } : {}), roll: (upper) => redPilotRoll(run, "ai-choice", "story-companion", upper) });
     if (!choice)
       return void 0;
-    const execution = executeRedMove({ ...input, slot: choice.slot, dx: choice.dx, dy: choice.dy, roll: (kind, id, upper) => redPilotRoll(run, kind, JSON.stringify(["story-companion", id]), upper) });
-    if (!execution.accepted)
-      throw Error("red-companion-plan-execution-mismatch");
-    const floor = execution.outcomes.find((o) => o.kind === "floor-effect"), boost = execution.outcomes.find((o) => o.kind === "ally-boost");
-    const vitals = run.storyCompanionVitals;
-    const healing = vitals ? redMoveHealing(execution, vitals.hp, vitals.maxHp) : 0;
-    const events = [{ type: "companion-move", moveId: execution.moveId, slot: choice.slot, targetIds: choice.plan.targetIds }, ...redExecutionEvents(execution, "companion", "story-companion", healing)];
-    return {
-      healing,
-      selfStages: redSelfStagePatch(execution),
-      selfConditions: redSelfConditionPatch(execution),
-      speedPatches: redSpeedPatches(execution),
-      pilot: { ...pilot, companionLearning: { ...learning, slots: execution.slots } },
-      enemies: mergeRedMoveTargets(enemies, execution),
-      events,
-      ...floor ? { waterSportTurns: floor.turns } : {},
-      ...boost ? { heroOffense: { attackStage: boost.attackStage, specialAttackStage: boost.specialAttackStage } } : {}
-    };
+    const chain=aiLinkedSlots(learning.slots,mask,choice.slot), linked=chain.length>1;
+    let current=actor, slots=learning.slots, nextEnemies=enemies, healing=0, selfStages={},selfConditions={},speedPatches={allies:[]},floor,boost;
+    const events=[];
+    for(const slot of chain){
+      if(slots[slot].pp<=0)continue;
+      const stepInput={...input,actor:current,slots,targets:nextEnemies.map(e=>targetFrom(e,red,context)),slot,dx:choice.dx,dy:choice.dy,allowEmptyTarget:linked,waterSport:floor?true:waterSport};
+      const plan=planRedMove({...stepInput,enemies:stepInput.targets});
+      if(!plan.accepted||plan.targetIds.some(id=>protectedIds.includes(id)))continue;
+      const execution=executeRedMove({...stepInput,roll:(kind,id,upper)=>redPilotRoll(run,kind,JSON.stringify(linked?["story-companion",slot,id]:["story-companion",id]),upper)});
+      if(!execution.accepted)continue;
+      slots=execution.slots;
+      const delta=redMoveHealing(execution,current.hp,current.maxHp);
+      healing+=delta;
+      const stages=redSelfStagePatch(execution),conditions=redSelfConditionPatch(execution),speed=redSpeedPatches(execution);
+      selfStages={...selfStages,...stages};selfConditions={...selfConditions,...conditions};
+      speedPatches={self:speed.self??speedPatches.self,allies:[...speedPatches.allies,...speed.allies]};
+      current={...current,...stages,...conditions,...speed.self?{redSpeed:speed.self}:{},hp:current.hp+delta};
+      nextEnemies=mergeRedMoveTargets(nextEnemies,execution).map(e=>linked&&execution.outcomes.some(o=>o.targetId===e.id&&o.kind!=="miss"&&o.kind!=="status-blocked")?{...e,redLinkedHit:true}:e);
+      floor=execution.outcomes.find(o=>o.kind==="floor-effect")??floor;
+      boost=execution.outcomes.find(o=>o.kind==="ally-boost")??boost;
+      events.push({type:"companion-move",moveId:execution.moveId,slot,targetIds:plan.targetIds},...redExecutionEvents(execution,"companion","story-companion",delta));
+    }
+    if(!events.length)return;
+    return {healing,selfStages,selfConditions,speedPatches,
+      pilot:{...pilot,companionLearning:{...learning,slots,...learning.linkMask!==undefined?{linkMask:nativeRedPruneLinks(JSON.stringify(slots),mask)}:{}}},
+      enemies:nextEnemies,events,
+      ...floor?{waterSportTurns:floor.turns}:{},
+      ...boost?{heroOffense:{attackStage:boost.attackStage,specialAttackStage:boost.specialAttackStage}}:{}};
   }
   var emptyQueue = () => ({ pending: [], deferred: [] });
   function heroLearningState(pilot, hero) {
@@ -2939,7 +2971,7 @@ var rules = (() => {
           hasWeights,
           hasSpeed: !!context.speedClockEnabled
         });
-        pilot = { ...pilot, companionLearning: { speciesId: companion.speciesId, ...learned.state, disabledMoveIds: old ? companionDisabledMoves(old).filter(id=>learned.state.slots.some(s=>s.moveId===id)) : [] } };
+        pilot = { ...pilot, companionLearning: { speciesId: companion.speciesId, ...learned.state, ...old?.linkMask!==undefined?{linkMask:retainedAILinks(old,learned.state.slots)}:{}, disabledMoveIds: old ? companionDisabledMoves(old).filter(id=>learned.state.slots.some(s=>s.moveId===id)) : [] } };
         events.push(...learned.changes.map((c) => learningEvent("companion", c)));
       }
     }
@@ -4712,7 +4744,7 @@ var rules = (() => {
       validateRedLearning(context.moves,state,true);
       const id=state.pending[0];
       const disabled=role==="companion"?companionDisabledMoves(run.redMovePilot.companionLearning):[];
-      rows.push({role,slots:state.slots.map(s=>({...displayMove(context,s.moveId,s.pp,s.maxPp),moveId:s.moveId,...role==="companion"?{enabled:!disabled.includes(s.moveId)}:{}})),
+      rows.push({role,...role==="companion"?{linkMask:aiLinkMask(run.redMovePilot.companionLearning)}:{},slots:state.slots.map(s=>({...displayMove(context,s.moveId,s.pp,s.maxPp),moveId:s.moveId,...role==="companion"?{enabled:!disabled.includes(s.moveId)}:{}})),
         pendingCount:state.pending.length,deferredCount:state.deferred.length,
         ...(id!==void 0&&redCanEquip(context.moves,id,true)?{offer:{moveId:id,...displayMove(context,id,context.moves.move(id).basePP,context.moves.move(id).basePP)}}:{})});
     }
@@ -4750,7 +4782,7 @@ var rules = (() => {
     if(!decision.accepted)return fail(run,"invalid");
     const state=decision.state,pilot=run.redMovePilot;
     const updated=action.role==="hero"?applyHeroLearning(run.hero,pilot,state,context):
-      {hero:run.hero,pilot:{...pilot,companionLearning:{speciesId:entry.actor.speciesId,...state,disabledMoveIds:companionDisabledMoves(pilot.companionLearning).filter(id=>state.slots.some(s=>s.moveId===id))}}};
+      {hero:run.hero,pilot:{...pilot,companionLearning:{speciesId:entry.actor.speciesId,...state,...pilot.companionLearning.linkMask!==undefined?{linkMask:retainedAILinks(pilot.companionLearning,state.slots)}:{},disabledMoveIds:companionDisabledMoves(pilot.companionLearning).filter(id=>state.slots.some(s=>s.moveId===id))}}};
     return {accepted:true,run:{...run,hero:updated.hero,redMovePilot:updated.pilot,revision:run.revision+1},
       events:[{type:"move-learning",role:action.role,moveId:action.moveId,outcome:action.replaceSlot<0?"declined":"replaced"}]};
   }
@@ -4760,9 +4792,14 @@ var rules = (() => {
     const learning=run.redMovePilot?.companionLearning;
     if(!learning||typeof action.enabled!=="boolean"||!Number.isInteger(action.moveId))return fail(run,"invalid");
     validateRedLearning(context.moves,learning,true);
-    const result=JSON.parse(nativeRedSetAIEnabled(JSON.stringify(learning.slots),JSON.stringify(companionDisabledMoves(learning)),action.moveId,action.enabled));
-    if(!result.accepted)return fail(run,"invalid");
-    const next={...run,revision:run.revision+1,redMovePilot:{...run.redMovePilot,companionLearning:{...learning,disabledMoveIds:result.disabled}}};
+    const slot=learning.slots.findIndex(s=>s.moveId===action.moveId);
+    if(slot<0)return fail(run,"invalid");
+    const group=aiLinkedSlots(learning.slots,aiLinkMask(learning),slot).map(i=>learning.slots[i].moveId);
+    let disabled=companionDisabledMoves(learning);
+    let changed=false;
+    for(const id of group){const result=JSON.parse(nativeRedSetAIEnabled(JSON.stringify(learning.slots),JSON.stringify(disabled),id,action.enabled));if(result.accepted){disabled=result.disabled;changed=true;}}
+    if(!changed)return fail(run,"invalid");
+    const next={...run,revision:run.revision+1,redMovePilot:{...run.redMovePilot,companionLearning:{...learning,disabledMoveIds:disabled}}};
     return {accepted:true,run:next,events:[{type:"companion-move-enabled",moveId:action.moveId,enabled:action.enabled}]};
   }
   function setReserveMoveEnabled(run,action,context){
