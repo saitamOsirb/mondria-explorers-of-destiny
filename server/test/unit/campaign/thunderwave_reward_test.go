@@ -7,7 +7,7 @@ import (
 )
 
 func TestThunderwaveRewardDelivery(t *testing.T) {
- run := map[string]any{"bag": []any{map[string]any{"kind":"ration","quantity":float64(7)}}, "revision":float64(3)}
+ run := map[string]any{"bag": []any{map[string]any{"kind":"ration","quantity":float64(19)}}, "revision":float64(3)}
  old := map[string]any{"poke":float64(500)}
  next, receipt, changed := campaign.GrantThunderwaveReward(run,old)
  if !changed || receipt["poke"] != 500 || next["revision"] != float64(4) { t.Fatal(next,receipt) }
