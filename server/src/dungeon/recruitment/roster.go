@@ -11,6 +11,7 @@ import (
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/friendarea"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/iq"
 	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
+	"github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/tactics"
 )
 
 // Member captures permanent identity and combat data; a wild actor is not a
@@ -23,6 +24,7 @@ type Member struct {
 	Progress progression.Progress `json:"progress"`
 	Moves []combatdata.Slot `json:"moves"`
 	IQ int `json:"iq"`
+	Tactic tactics.ID `json:"tactic,omitempty"` // zero is Together for historical residents
 	IQFlags *uint32 `json:"iqFlags,omitempty"` // optional for existing residents
 	Role string `json:"role"`
 }
@@ -69,6 +71,7 @@ func validateMember(c *progression.Catalog,m Member)(progression.Species,error){
 	p,err:=c.Metadata(m.PMDID,false);if err!=nil{return p,err}
 	if _,ok:=friendarea.Lookup(p.FriendArea);!ok{return p,fmt.Errorf("unknown-recruit-friend-area")}
 	v:=m.Progress
+	if !tactics.Allowed(m.Tactic,v.Level){return p,fmt.Errorf("invalid-resident-tactic")}
 	if v.Level<1||v.Level>100||v.Experience<0||v.Experience>progression.ExperienceCap||
 		v.MaxHP<1||v.MaxHP>999||v.HP<0||v.HP>v.MaxHP||
 		v.Attack<0||v.Attack>255||v.Defense<0||v.Defense>255||
