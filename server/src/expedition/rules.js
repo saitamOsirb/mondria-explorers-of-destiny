@@ -2167,7 +2167,7 @@ var rules = (() => {
         const contact=damage>0&&damaged.hp>0&&!target2.sleepTurns&&!redIsFrozen(target2)&&!target2.activeChargeMoveId&&Math.max(Math.abs(actor.x-target2.x),Math.abs(actor.y-target2.y))===1;
         if(contact){
           const pmd=target2.abilityPmdId??0;
-          const recoil=nativeRoughSkinDamage(pmd,result.damage,true);
+          const recoil=Math.min(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp),nativeRoughSkinDamage(pmd,result.damage,true));
           if(recoil>0)outcomes.push({kind:"self-damage",amount:recoil,status:"rough-skin"});
           if(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)<=0)break chainLoop;
           contactFlags|=nativeContactFlags(pmd,true,redIsPhysical(move.type),roll("contact-static",rollId,100),roll("contact-poison",rollId,100),roll("contact-spore",rollId,100),roll("contact-spore-kind",rollId,3),roll("contact-flame",rollId,100));
@@ -2217,7 +2217,7 @@ var rules = (() => {
         }
         if (plan.effect === "drain" && damage > 0) {
           const amount = Math.max(1, Math.floor(result.damage / 2));
-          outcomes.push(nativeHasLiquidOoze(target2.abilityPmdId ?? 0)?{kind:"self-damage",amount,status:"liquid-ooze"}:{kind:"heal",amount});
+          outcomes.push(nativeHasLiquidOoze(target2.abilityPmdId ?? 0)?{kind:"self-damage",amount:Math.min(amount,actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)),status:"liquid-ooze"}:{kind:"heal",amount});
         }
         if ((plan.effect === "damage-flinch" || plan.effect === "damage-constriction") && damage > 0 && damaged.hp > 0) {
           const chance = plan.effect === "damage-constriction" ? 10 : move.symbol === "MOVE_FAKE_OUT" ? 35 : move.symbol === "MOVE_TWISTER" ? 15 : move.symbol === "MOVE_HEADBUTT" ? 25 : move.symbol === "MOVE_ROCK_SLIDE" || move.symbol === "MOVE_ASTONISH" ? 30 : move.symbol === "MOVE_HYPER_FANG" || move.symbol === "MOVE_BONE_CLUB" ? 10 : 20;
@@ -4440,6 +4440,11 @@ var rules = (() => {
       hero = result.hero;
       if (companionVitals && result.companionHp !== void 0)
         companionVitals = { ...companionVitals, hp: result.companionHp };
+      // Counter damage and Liquid Ooze may defeat a hostile during its own
+      // action. Remove it before projecting the floor or linked effects.
+      for(let i=survivors.length-1;i>=0;i--)if(survivors[i].hp<=0){
+        events.push({type:"enemy-fainted",entityId:survivors[i].id});survivors.splice(i,1);
+      }
     }
     if (movePilot == null ? void 0 : movePilot.enemyMovesEnabled) {
       if (heroActs) {
