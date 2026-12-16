@@ -1,3 +1,7 @@
+## 2026-12-16 — Gulpin y movimientos enlazados del líder
+
+- Activar el servicio Gulpin en plaza de campaña después de la introducción de Monte Acero: editar combinaciones con saldo autoritativo, revisión, cobro de 150 Poké al añadir enlaces y retirada gratuita. Ejecutar combinaciones en un turno, consumir PP de cada técnica, romper grupos agotados y aplicar EXP enlazada; menú agrupado y persistencia sin migración SQL. Pruebas de reglas, motor y transacción publicadas; validación local pendiente.
+
 ## 2026-12-16 — Mochila y objetos del suelo
 
 - Capacidad original de 20 unidades, recogida manual, depósito e intercambio con objetos en suelo, incluso intercambio con mochila llena. Reutilizar reglas Go para recogida al caminar, equipamiento y recompensas narrativas; mostrar contador en menú y conservar partidas. Pruebas nuevas de conservación, revisión, reconexión y capacidad; validación local pendiente.
