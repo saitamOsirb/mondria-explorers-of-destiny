@@ -334,6 +334,13 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 		if caveDone && (main["dungeonId"] == "thunderwave-cave" || main["dungeonId"] == "mt-steel") && main["status"] == "cleared" {
 			stages = append(stages, "thunderwave-cave")
 		}
+		if main["dungeonId"] == "mt-steel" && main["status"] == "cleared" {
+			if save["steelStep"] == float64(7) {
+				stages = append(stages, "mt-steel")
+			} else {
+				stages = []string{}
+			}
+		}
 	}
 	var err error
 	switch kind {
@@ -404,8 +411,8 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 	event := result["event"].(object)
 	event["campaignReplay"] = replay
 	event["revisitStages"] = stages
-	// Current campaign ends before the original (5,1) unlock. Surface the
-	// native dungeon-specific rule without treating a clear as the story receipt.
+	// Distinguish the native story unlock from the still-unimplemented
+	// additional combat actors. Never offer a recruit that cannot join the run.
 	if view,ok:=event["view"].(object);ok {
 		if updated["dungeonId"] == "mt-steel" {
 			if updated["steelBossRetry"] == true { view["steelBossRetry"] = true }
@@ -414,7 +421,7 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 		if nativeID,ok:=map[string]int{"tiny-woods":0,"thunderwave-cave":1,"mt-steel":2}[protocol.Str(updated,"dungeonId")];ok {
 			if rule,ok:=recruitment.Dungeon(nativeID);ok{
 				reason:="story-locked"
-				if !rule.RecruitingEnabled{reason="dungeon-disabled"}
+				if !rule.RecruitingEnabled{reason="dungeon-disabled"} else if save["steelStep"]==float64(7){reason="actor-support-pending"}
 				view["recruitment"]=object{"enabled":false,"reason":reason,"entryMaxMembers":rule.EntryMaxMembers}
 			}
 		}

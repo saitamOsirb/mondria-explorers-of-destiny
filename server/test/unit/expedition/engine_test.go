@@ -67,3 +67,50 @@ func TestExpeditionCommandValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestMtSteelPoststoryRevisit(t *testing.T) {
+ t.Setenv("MONDRIA_PMD_SPECIES_JSON","")
+ id:=uuid.NewString()
+ save:=map[string]any{"id":id,"hero":float64(7),"partner":float64(255),"story":float64(11),"teamName":"Team","cave":float64(5),"steelStep":float64(6)}
+ runtime:=expedition.New()
+ _,main,_,_,err:=runtime.Expedition(save,map[string]any{"kind":"expedition","command":`{"kind":"expedition","version":1,"requestId":"test","action":"state"}`},nil,nil,nil)
+ if err!=nil{t.Fatal(err)}
+ first:=main
+ main["status"]="cleared"
+ _,cave,_,_,err:=runtime.Expedition(save,map[string]any{"kind":"next-expedition","runId":main["runId"],"requestId":"test"},main,first,nil)
+ if err!=nil{t.Fatal(err)}
+ cave["status"]="cleared"
+ _,main,_,_,err=runtime.Expedition(save,map[string]any{"kind":"next-expedition","runId":cave["runId"],"requestId":"test"},cave,first,nil)
+ if err!=nil{t.Fatal(err)}
+ main["status"]="cleared"
+ cmd:=map[string]any{"kind":"revisit-expedition","stage":"mt-steel","runId":main["runId"],"requestId":"test"}
+ denied,_,_,_,err:=runtime.Expedition(save,cmd,main,first,nil)
+ if err!=nil||denied["kind"]!="error"{t.Fatal("premature revisit",denied,err)}
+ save["steelStep"]=float64(7)
+ response,kept,_,run,err:=runtime.Expedition(save,cmd,main,first,nil)
+ if err!=nil||run==nil||run["dungeonId"]!="mt-steel"||run["totalFloors"]!=float64(9)||kept["runId"]!=main["runId"]{t.Fatal(response,err)}
+ gate:=response["event"].(map[string]any)["view"].(map[string]any)["recruitment"].(map[string]any)
+ if gate["enabled"]!=false||gate["reason"]!="actor-support-pending"{t.Fatal(gate)}
+ // Walk the actual stairs reducer without synthetic combat turns.
+ for floor:=1;floor<=9;floor++{
+  layout:=run["floor"].(map[string]any)
+  stairs:=layout["stairs"].(map[string]any)
+  hero:=run["hero"].(map[string]any);hero["x"]=stairs["x"];hero["y"]=stairs["y"]
+  run["enemies"]=[]any{}
+  if floor==9&&run["encounter"]!=nil{t.Fatal("poststory triggered boss",run["encounter"])}
+  raw,_:=json.Marshal(map[string]any{"kind":"expedition","version":1,"requestId":"test","action":"turn","turn":map[string]any{"type":"stairs","expectedRevision":run["revision"]}})
+  event,next,_,revisit,err:=runtime.Expedition(save,map[string]any{"kind":"expedition","runId":run["runId"],"command":string(raw)},kept,first,run)
+  if err!=nil{t.Fatal(floor,err)}
+  e:=event["event"].(map[string]any)
+  if e["accepted"]!=true{t.Fatal(floor,e)}
+  if floor==9{
+   if revisit!=nil||next["status"]!="cleared"||next["runId"]!=main["runId"]{t.Fatal("main story overwritten",next,revisit)}
+  }else{
+   if revisit==nil||revisit["floorNumber"]!=float64(floor+1){t.Fatal("wrong floor",floor)}
+   if floor==8{
+    if len(revisit["enemies"].([]any))!=0||revisit["encounter"]!=nil{t.Fatal("summit repeated actors")}
+   }
+   kept=next;run=revisit
+  }
+ }
+}

@@ -589,7 +589,7 @@ var rules = (() => {
 
   // expeditions/engine/narrative-encounter.js
   function dungeonEncounterDefinition(run) {
-    return dungeonBossEncounter(run.dungeonId, run.floorNumber, run.totalFloors);
+    return run.campaignRevisit ? null : dungeonBossEncounter(run.dungeonId, run.floorNumber, run.totalFloors);
   }
   function isNarrativeGuardian(run, enemy) {
     const definition = dungeonEncounterDefinition(run);
@@ -3729,7 +3729,7 @@ var rules = (() => {
         const target2 = dungeonRescueTarget(run);
         if (!run.campaignRevisit && isDungeonRescueStage(run.dungeonId) && (!target2 || !canRescueDungeonTarget(run) && !speakingToCaterpie))
           return fail(run, "blocked");
-        if (run.dungeonId === "mt-steel" && ((_j = run.encounter) == null ? void 0 : _j.id) !== "magnemite-assist" || run.dungeonId === "silent-chasm" && ((_k = run.encounter) == null ? void 0 : _k.id) !== "zapdos-abduction" || run.dungeonId === "mt-thunder-peak" && ((_l = run.encounter) == null ? void 0 : _l.id) !== "alakazam-intervention" || run.dungeonId === "great-canyon" && ((_m = run.encounter) == null ? void 0 : _m.id) !== "xatu-revelation" || run.dungeonId === "mt-blaze-peak" && ((_n = run.encounter) == null ? void 0 : _n.id) !== "moltres-truce" || run.dungeonId === "frosty-grotto" && ((_o = run.encounter) == null ? void 0 : _o.id) !== "articuno-truce") {
+        if (!run.campaignRevisit && (run.dungeonId === "mt-steel" && ((_j = run.encounter) == null ? void 0 : _j.id) !== "magnemite-assist" || run.dungeonId === "silent-chasm" && ((_k = run.encounter) == null ? void 0 : _k.id) !== "zapdos-abduction" || run.dungeonId === "mt-thunder-peak" && ((_l = run.encounter) == null ? void 0 : _l.id) !== "alakazam-intervention" || run.dungeonId === "great-canyon" && ((_m = run.encounter) == null ? void 0 : _m.id) !== "xatu-revelation" || run.dungeonId === "mt-blaze-peak" && ((_n = run.encounter) == null ? void 0 : _n.id) !== "moltres-truce" || run.dungeonId === "frosty-grotto" && ((_o = run.encounter) == null ? void 0 : _o.id) !== "articuno-truce")) {
           const encounter2 = beginRescueExitEncounter(run, options.occupiedAllies);
           if (!encounter2)
             return fail(run, "blocked");
@@ -3744,10 +3744,13 @@ var rules = (() => {
       const tinyChamber = rescueRules && run.dungeonId === "tiny-woods" && run.totalFloors === 4 && run.floorNumber === 3;
       const thunderChamber = rescueRules && run.dungeonId === "thunderwave-cave" && run.totalFloors === 6 && run.floorNumber === 5;
       const rescueChamber = tinyChamber || thunderChamber;
+      // CUTSCENE_MT_STEEL_POSTSTORY removes both Diglett and Skarmory.
+      // Keep the existing generated summit projection; no second boss or rescue.
+      const steelRevisitSummit = run.campaignRevisit && run.dungeonId==="mt-steel" && run.floorNumber+1===run.totalFloors;
       const generatedFloor = thunderChamber ? { ...generateTinyWoodsRescueChamber(), dungeonId: run.dungeonId, number: 6 } : tinyChamber ? generateTinyWoodsRescueChamber() : generateRedRescueInspiredFloor(run.seed, run.floorNumber + 1, run.dungeonId);
       const baseFloor = run.campaignRevisit && generatedFloor.number === run.totalFloors ? withDungeonExitTile(generatedFloor) : generatedFloor;
       const floor = ((_p = run.redMovePilot) == null ? void 0 : _p.terrainMovementDigest) !== void 0 ? attachRedTerrain(baseFloor, run.seed, !!run.redMovePilot.waterTraversalEnabled, !!run.redMovePilot.lavaTraversalEnabled, !!run.redMovePilot.leaderWallTraversalEnabled, !!run.redMovePilot.wallCombatEnabled, !!run.redMovePilot.wallActorsEnabled) : baseFloor;
-      const features = rescueChamber ? { groundItems: [], traps: [] } : safeDungeonFeatures(floor, run.seed, run.totalFloors,!!options.campaignTactics&&!!run.redMovePilot);
+      const features = rescueChamber || steelRevisitSummit ? { groundItems: [], traps: [] } : safeDungeonFeatures(floor, run.seed, run.totalFloors,!!options.campaignTactics&&!!run.redMovePilot);
       hero = { ...hero, ...floor.spawn };
       const next2 = {
         ...run,
@@ -3757,7 +3760,7 @@ var rules = (() => {
         floor,
         floorNumber: floor.number,
         hero,
-        enemies: rescueChamber ? [] : spawnEnemies(floor, run.totalFloors, red, run.seed),
+        enemies: rescueChamber || steelRevisitSummit ? [] : spawnEnemies(floor, run.totalFloors, red, run.seed),
         groundItems: features.groundItems,
         traps: features.traps,
         revision: run.revision + 1,
@@ -4560,11 +4563,11 @@ var rules = (() => {
     return stages;
   }
   function beginCampaignRevisit(save, main, stage, seed = randomInt2(0, 2147483647), runId = randomUUID2()) {
-    if (main.hero.individualId !== save.id || main.hero.speciesId !== save.hero || !["tiny-woods", "thunderwave-cave"].includes(stage))
+    if (main.hero.individualId !== save.id || main.hero.speciesId !== save.hero || !["tiny-woods", "thunderwave-cave", "mt-steel"].includes(stage))
       throw Error("invalid-revisit-identity");
     const prior = withStoryCompanion(main, save.partner);
     const next = beginSkyDungeon({ runId, seed, stageId: stage, pokemon: { individualId: save.id, speciesId: save.hero } }, prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0);
-    const prepared = ensureStoryCompanionCombat({ ...next, campaignRevisit: true, totalFloors: stage === "tiny-woods" ? 4 : 6, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
+    const prepared = ensureStoryCompanionCombat({ ...next, campaignRevisit: true, totalFloors: stage === "tiny-woods" ? 4 : stage === "thunderwave-cave" ? 6 : 9, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
     return prior.redMovePilot ? prepareCampaignCombat(prepared,prior) : carryCampaignIQ(carryCampaignTactic(prepared,prior),prior);
   }
   function finishCampaignRevisit(main, revisit) {

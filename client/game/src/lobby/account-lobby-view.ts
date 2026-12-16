@@ -11,7 +11,7 @@ export function campaignLobbyAction(status:DungeonView["status"]):"resume"|"retr
 interface Options {
  language:string;selected:AccountCampaignSave;view:DungeonView;
  onExit:()=>void;onBack:()=>void;onPlay:()=>void;onRefuge?:()=>void;onSettings?:()=>void;
- campaignReplay?:boolean;revisitStages?:readonly ("tiny-woods"|"thunderwave-cave")[];onRevisit?:(stage:"tiny-woods"|"thunderwave-cave")=>void;onLeaveRevisit?:()=>void;
+ campaignReplay?:boolean;revisitStages?:readonly ("tiny-woods"|"thunderwave-cave"|"mt-steel")[];onRevisit?:(stage:"tiny-woods"|"thunderwave-cave"|"mt-steel")=>void;onLeaveRevisit?:()=>void;
 }
 // Original skin expects these base flex primitives from DungeonHub's stylesheet.
 // Scoped to the adapter, so the awakening and expedition iframe are untouched.
@@ -101,7 +101,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   img.src=stageArt[stage];
  }
  const workbench=make("div","mondria-dungeon__stage-workbench");board.append(workbench);
- let chosen:"tiny-woods"|"thunderwave-cave"|"story"="story";
+ let chosen:"tiny-woods"|"thunderwave-cave"|"mt-steel"|"story"="story";
  const cards=new Map<Stage|"story",HTMLButtonElement>();
  function renderFeature(){
   const optional=chosen!=="story"||o.campaignReplay===true;
@@ -123,7 +123,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
    content.append(status);
    if(action!=="complete")content.append(button(action==="resume"?t("Continuar expedición","Continue expedition","Continuar expedição"):t("Reintentar rescate","Retry rescue","Tentar resgate novamente"),"mondria-dungeon__start",o.onPlay));
    else if(v.dungeonId==="tiny-woods"||v.dungeonId==="thunderwave-cave")content.append(button(t("Iniciar rescate","Start rescue","Iniciar resgate"),"mondria-dungeon__start",o.onPlay));
-   else content.append(make("p","mondria-dungeon__feature-footnote",t("Diglett está a salvo. La siguiente escena todavía no está integrada.","Diglett is safe. The next scene is not yet integrated.","Diglett está a salvo. A próxima cena ainda não está integrada.")));
+   else content.append(make("p","mondria-dungeon__feature-footnote",t("Diglett está a salvo. Explora los destinos desbloqueados; el siguiente rescate aún no está integrado.","Diglett is safe. Explore unlocked destinations; the next rescue is not yet integrated.","Diglett está a salvo. Explore os destinos desbloqueados; o próximo resgate ainda não está integrado.")));
    if(o.campaignReplay){
     content.append(make("p","mondria-dungeon__feature-footnote",t("Tu misión principal está guardada.","Your main mission is saved.","Sua missão principal está salva.")));
     if(o.onLeaveRevisit)content.append(button(t("Salir de exploración y volver a campaña","Leave exploration and return to story","Sair da exploração e voltar à campanha"),"mondria-dungeon__rescue-secondary",o.onLeaveRevisit));
@@ -134,7 +134,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
  }
  if(!o.campaignReplay&&o.revisitStages?.length&&o.onRevisit){
   const label=make("h3","account-stage-heading",t("Destinos desbloqueados","Unlocked destinations","Destinos desbloqueados")),sections=make("section","account-revisit-list");sections.dataset.accountRevisitList="true";
-  const addCard=(key:"tiny-woods"|"thunderwave-cave"|"story",stage:Stage,title:string,subtitle:string)=>{
+  const addCard=(key:"tiny-woods"|"thunderwave-cave"|"mt-steel"|"story",stage:Stage,title:string,subtitle:string)=>{
    const card=button("","account-stage-card",()=>{chosen=key;renderFeature();});
    card.dataset.revisitStage=key;const preview=make("img");setStageArt(preview,stage,true);
    const copy=make("span");copy.append(make("strong","",title),make("small","",subtitle));card.append(preview,copy);cards.set(key,card);sections.append(card);
@@ -162,6 +162,8 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   if(v.recruitment){
    const text=v.recruitment.reason==="dungeon-disabled"?
     t("Reclutamiento no permitido en esta mazmorra.","Recruitment is unavailable in this dungeon.","Recrutamento indisponível nesta masmorra."):
+    v.recruitment.reason==="actor-support-pending"?
+    t("Reclutamiento narrativo desbloqueado · compañeros adicionales aún en desarrollo.","Story recruitment unlocked · additional allies not yet supported.","Recrutamento narrativo desbloqueado · aliados adicionais em desenvolvimento."):
     t("Reclutamiento bloqueado por la historia.","Recruitment locked by story progression.","Recrutamento bloqueado pela história.");
    const status=make("small","account-recruitment-status",text);
    team.append(status);

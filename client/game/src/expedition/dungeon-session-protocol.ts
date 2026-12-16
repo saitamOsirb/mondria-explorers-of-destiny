@@ -14,7 +14,7 @@ export interface DungeonView {
   readonly originalMovesEnabled?:true;
   readonly steelBossRetry?:true;
   readonly steelBossBattle?:true;
-  readonly recruitment?:{readonly enabled:false;readonly reason:"story-locked"|"dungeon-disabled";readonly entryMaxMembers:1|3|4};
+  readonly recruitment?:{readonly enabled:false;readonly reason:"story-locked"|"dungeon-disabled"|"actor-support-pending";readonly entryMaxMembers:1|3|4};
   readonly moveLearning?:readonly DungeonLearningMember[];
   readonly teamIQ?: readonly {readonly role:"hero"|"companion";readonly points:number;readonly skills:readonly {readonly id:number;readonly required:number;readonly group:number;readonly symbol:string;readonly enabled:boolean;readonly integrated:boolean}[]}[];
   readonly companionTactics?:{readonly selected:number;readonly available:readonly {readonly id:number;readonly level:number;readonly targetsLeader:boolean}[]};
@@ -158,7 +158,7 @@ function parseView(input: unknown): DungeonView | null {
         int(i.quantity, 0, 999); })) return null;
   if(v.recruitment!==undefined){
     const r=obj(v.recruitment);
-    if(!r||r.enabled!==false||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
+    if(!r||r.enabled!==false||(r.reason!=="story-locked"&&r.reason!=="dungeon-disabled"&&r.reason!=="actor-support-pending")||(r.entryMaxMembers!==1&&r.entryMaxMembers!==3&&r.entryMaxMembers!==4))return null;
   }
   if(v.teamIQ!==undefined){
     if(!Array.isArray(v.teamIQ)||v.teamIQ.length!==2||!Array.isArray(v.teamProgress)||!v.teamProgress.some(m=>obj(m)?.role==="companion"))return null;

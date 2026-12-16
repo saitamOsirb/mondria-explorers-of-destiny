@@ -33,7 +33,7 @@ export function accountCampaignError(code:unknown,language:string):string{
  return values[language==="es"?0:language==="pt-BR"?2:1];
 }
 type Save=AccountCampaignSave;
-type RevisitStage="tiny-woods"|"thunderwave-cave";
+type RevisitStage="tiny-woods"|"thunderwave-cave"|"mt-steel";
 // randomUUID is unavailable on plain HTTP LAN; getRandomValues remains available.
 export function campaignUuid():string{
  const bytes=crypto.getRandomValues(new Uint8Array(16));
@@ -410,7 +410,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
    else if(d.kind==="reunion-storage"&&requested==="claim-reunion-storage"&&selected){selected.reunionReward=d.reunionReward;selected.thunderwaveReward=d.thunderwaveReward;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;showExpeditionResult(true);const status=root.querySelector<HTMLElement>(".refuge-hint");if(status)status.textContent=d.claimed>0?tr("Objetos recuperados: ","Items retrieved: ","Itens recuperados: ")+d.claimed:tr("No hay espacio o recompensas pendientes.","No space or pending rewards.","Sem espaço ou recompensas pendentes.");}
    else if(d.kind==="mt-steel-story"&&requested==="mt-steel-story"&&selected&&lastView?.dungeonId==="mt-steel"&&lastView.status==="cleared"){
     if(!Number.isInteger(d.step)||d.step<0||d.step>7){fail("Invalid Mt. Steel story");return;}selected.steelStep=d.step;selected.steelReward=d.reward;if(Array.isArray(d.reserves))selected.reserves=d.reserves;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;
-    if(d.step===7){showExpeditionResult(true);return;}const current=selected,step=d.step,runId=lastView.runId;clear();root.style.padding="0";setMenuMusic(false);steelArrival=mountMtSteelArrival(root,current,language,false,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,nickname=>lastView?.runId===runId&&send("mt-steel-story",{expectedStep:step,...(nickname===undefined?{}:{nickname})}),()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},step);
+    if(d.step===7){revisitStages=["tiny-woods","thunderwave-cave","mt-steel"];showExpeditionResult(true);return;}const current=selected,step=d.step,runId=lastView.runId;clear();root.style.padding="0";setMenuMusic(false);steelArrival=mountMtSteelArrival(root,current,language,false,settings?.().musicVolume??.7,settings?.().effectsVolume??.85,nickname=>lastView?.runId===runId&&send("mt-steel-story",{expectedStep:step,...(nickname===undefined?{}:{nickname})}),()=>{if(send("list"))loadingLobby(tr("Cargando partidas…","Loading saves…","Carregando partidas…"));},step);
    }
    else if(d.kind==="thunderwave-story"&&requested==="thunderwave-story"&&selected){selected.thunderwaveReward=d.reward;if(Number.isSafeInteger(d.teamMoney)&&d.teamMoney>=0&&d.teamMoney<=99999)selected.teamMoney=d.teamMoney;showStory(d.step,true);}
    else if(d.kind==="expedition"&&(requested==="expedition"||requested==="retry-expedition"||requested==="next-expedition"||requested==="revisit-expedition")){
@@ -419,7 +419,7 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
     if(event.kind==="session"){
      lastView=event.view;
      campaignReplay=d.event.campaignReplay===true;
-     revisitStages=Array.isArray(d.event.revisitStages)?d.event.revisitStages.filter((stage:unknown):stage is RevisitStage=>stage==="tiny-woods"||stage==="thunderwave-cave"):[];
+     revisitStages=Array.isArray(d.event.revisitStages)?d.event.revisitStages.filter((stage:unknown):stage is RevisitStage=>stage==="tiny-woods"||stage==="thunderwave-cave"||stage==="mt-steel"):[];
      const enter=autoEnter||requested==="retry-expedition"||requested==="revisit-expedition";autoEnter=false;
      const board=returnToBoard;returnToBoard=false;
      if(enter&&event.view.status==="active")renderExpedition(event.view);else if(board&&!campaignReplay)showExpeditionResult(true,true);else showExpeditionResult();
