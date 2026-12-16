@@ -85,6 +85,10 @@ func New() *Engine {
 	vm.Set("nativeWonderGuardBlocks", mechanics.WonderGuardBlocks)
 	vm.Set("nativeWonderGuardRegularDamage", mechanics.WonderGuardRegularDamage)
 	vm.Set("nativePreventsCritical", mechanics.PreventsCritical)
+	vm.Set("nativeOffensiveStat", mechanics.OffensiveStat)
+	vm.Set("nativeHustleEvasion", mechanics.HustleEvasion)
+	vm.Set("nativeHasPowerAbility", mechanics.HasPowerAbility)
+	vm.Set("nativeHasLiquidOoze", mechanics.HasLiquidOoze)
 	vm.Set("nativeAbsorbsElement", mechanics.AbsorbsElement)
 	vm.Set("nativeBlocksSoundMove", mechanics.BlocksSoundMove)
 	vm.Set("nativeStatusDuration", func(status string, roll int) int {

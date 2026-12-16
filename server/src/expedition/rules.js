@@ -1278,7 +1278,9 @@ var rules = (() => {
     const rawDef = physical ? target2.defense : target2.specialDefense;
     const atkStage = (_a = physical ? attacker.attackStage : attacker.specialAttackStage) != null ? _a : 10;
     const defStage = (_b = physical ? target2.defenseStage : target2.specialDefenseStage) != null ? _b : 10;
-    const atk = Math.min(999, redScaledStat(rawAtk + power, "attack", atkStage, (_c = physical ? attacker.attackMultiplierQ8 : attacker.specialAttackMultiplierQ8) != null ? _c : 256));
+    const scaledAtk = Math.min(999, redScaledStat(rawAtk + power, "attack", atkStage, (_c = physical ? attacker.attackMultiplierQ8 : attacker.specialAttackMultiplierQ8) != null ? _c : 256));
+    const negative = Boolean(attacker.residualStatus || attacker.paralysisTurns || attacker.sleepTurns || attacker.frozenTurns || attacker.confusionTurns || attacker.flinchTurns || attacker.constrictionTurns || attacker.immobilizedTurns || attacker.leechSeed || attacker.exposed || attacker.redSpeed?.down?.some?.(n=>n>0));
+    const atk = nativeOffensiveStat(attacker.abilityPmdId ?? 0, scaledAtk, physical, negative, input.abilityRoll ?? 99);
     const def = redScaledStat(rawDef, "defense", defStage, (_d = physical ? target2.defenseMultiplierQ8 : target2.specialDefenseMultiplierQ8) != null ? _d : 256);
     const type = redTypeEffect(moveType, target2.types, input.targetExposed);
     const stab = moveType !== "TYPE_NONE" && attacker.types.includes(moveType);
@@ -1300,7 +1302,7 @@ var rules = (() => {
     const roll = integer2(input.roll, 0, 99, "accuracy-roll");
     const a = redStageMultiplierQ8("accuracy", input.accuracyStage);
     integer2(input.evasionStage, 0, 20, "stage");
-    const e = redStageMultiplierQ8("evasion", input.targetExposed ? 10 : input.evasionStage);
+    const e = redStageMultiplierQ8("evasion", nativeHustleEvasion(input.attackerPmdId ?? 0, input.targetExposed ? 10 : input.evasionStage, Boolean(input.physical)));
     return nativeAccuracyCheck(accuracy, roll, a, e);
   }
   function redScaledStat(value, kind, stage = 10, multiplierQ8 = 256) {
@@ -1994,6 +1996,7 @@ var rules = (() => {
       var _a2, _b2;
       return redAccuracyCheck({
         accuracy: check === 1 ? move.accuracy1 : move.accuracy2,
+        attackerPmdId: actor.abilityPmdId ?? 0, physical: redIsPhysical(move.type),
         quickDodger:!!t.iqFlags&&!!(t.iqFlags&(1<<5)),
         accuracyStage: (_a2 = actor.accuracyStage) != null ? _a2 : 10,
         evasionStage: (_b2 = t.evasionStage) != null ? _b2 : 10,
@@ -2125,6 +2128,7 @@ var rules = (() => {
           power: move.basePower,
           critChance: (_g = move.critChance) != null ? _g : 0,
           critRoll: roll("critical", rollId, 100),
+          abilityRoll: nativeHasPowerAbility(actor.abilityPmdId ?? 0) && redIsPhysical(move.type) ? roll("ability-power", rollId, 100) : 99,
           varianceRoll: roll("variance", rollId, 16384),
           ...target2.exposed !== void 0 ? { targetExposed: target2.exposed } : {},
           moveModifierQ8: Math.floor((charge ? redChargeReleaseMultiplierQ8(charge.kind, (_h = input.chargeWeather) != null ? _h : "clear") : chain ? redChainModifierQ8(chain, index) : plan.effect === "weight-damage" ? target2.weightQ8 : 256) * incomingCharge.multiplierQ8 / 256),
@@ -2200,8 +2204,10 @@ var rules = (() => {
               applyExtra(damaged, "flinch");
           }
         }
-        if (plan.effect === "drain" && damage > 0)
-          outcomes.push({ kind: "heal", amount: Math.max(1, Math.floor(result.damage / 2)) });
+        if (plan.effect === "drain" && damage > 0) {
+          const amount = Math.max(1, Math.floor(result.damage / 2));
+          outcomes.push({ kind: nativeHasLiquidOoze(target2.abilityPmdId ?? 0) ? "self-damage" : "heal", amount });
+        }
         if ((plan.effect === "damage-flinch" || plan.effect === "damage-constriction") && damage > 0 && damaged.hp > 0) {
           const chance = plan.effect === "damage-constriction" ? 10 : move.symbol === "MOVE_FAKE_OUT" ? 35 : move.symbol === "MOVE_TWISTER" ? 15 : move.symbol === "MOVE_HEADBUTT" ? 25 : move.symbol === "MOVE_ROCK_SLIDE" || move.symbol === "MOVE_ASTONISH" ? 30 : move.symbol === "MOVE_HYPER_FANG" || move.symbol === "MOVE_BONE_CLUB" ? 10 : 20;
           const n = roll("secondary", rollId, 100);
@@ -2236,7 +2242,12 @@ var rules = (() => {
     }), outcomes };
   }
   function redMoveHealing(execution, hp, maxHp) {
-    return nativeBoundedHealing(hp, maxHp, execution.outcomes.reduce((sum, o) => sum + (o.kind === "heal" ? o.amount : 0), 0));
+    let current = hp;
+    for (const o of execution.outcomes) {
+      if (o.kind === "heal" && current > 0) current += nativeBoundedHealing(current, maxHp, o.amount);
+      if (o.kind === "self-damage") current = Math.max(0, current - o.amount);
+    }
+    return current - hp;
   }
   function redSelfStagePatch(execution) {
     const patch = {};
@@ -2589,7 +2600,9 @@ var rules = (() => {
     const healing = redMoveHealing(result, enemy.hp, enemy.maxHp);
     const events = [{ type: "enemy-move", entityId: enemy.id, moveId: result.moveId, slot: choice.slot, targetIds: nextCharge ? [] : pending ? [...new Set(result.outcomes.flatMap((o) => "targetId" in o ? [o.targetId] : []))] : "plan" in choice ? choice.plan.targetIds : [] }];
     for (const o of result.outcomes) {
-      if (o.kind === "target-heal") {
+      if (o.kind === "self-damage") {
+        continue;
+      } else if (o.kind === "target-heal") {
         if (o.amount > 0) events.push({ type: "move-heal", entityId: o.targetId, moveId: result.moveId, amount: o.amount });
       } else if (o.kind === "heal") {
         if (healing > 0)
@@ -2836,6 +2849,7 @@ var rules = (() => {
   }
   function redExecutionEvents(execution, role, actorId, healing) {
     return execution.outcomes.flatMap((o) => {
+      if (o.kind === "self-damage") return [];
       if (o.kind === "target-heal")
         return o.amount > 0 ? [{ type: "move-heal", entityId: o.targetId, moveId: execution.moveId, amount: o.amount }] : [];
       if (o.kind === "heal")

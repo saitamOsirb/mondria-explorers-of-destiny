@@ -1,3 +1,7 @@
+## 2026-12-16 — Lote ofensivo y reactivo
+
+- Lote ofensivo: Potencia y Energía Pura (33%, x1.5 físico), Agallas (x2 con estados negativos representados), Entusiasmo (x1.5 físico, +2 etapas evasión objetivo), Viscosecreción (drenaje directo invertido en cambio neto de PS del usuario). Integración productiva de movimientos soportados; no cubre ataques básicos, todos los estados originales, drenaje residual ni mensajes de daño propio. Identidades Go y pruebas para Piel Tosca, Estática, Cuerpo Llama, Punto Tóxico, Efecto Espora, Gran Encanto y Sincronía, aún sin disparadores productivos. Referencia pret/pmd-red@69fd3c11 dungeon_damage.c, dungeon_logic.c, dungeon_move_util.c y move_orb_actions_2.c. Sintaxis JS comprobada; pruebas Go y cotejo ROM pendientes.
+
 ## 2026-12-16 — Enlaces del compañero
 
 - Gulpin permite editar los movimientos enlazados del compañero con saldo compartido y revisión transaccional. La IA ejecuta el grupo en orden, usa PP independientes, respeta PP Checker y permite activar/desactivar grupos; conserva máscaras en la campaña y muestra combinaciones en el menú. Corregida la conservación de enlaces del líder durante el turno del compañero. Pruebas de motor y persistencia añadidas, validación local pendiente.
