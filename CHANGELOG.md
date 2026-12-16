@@ -1,3 +1,8 @@
+## 2026-12-16 — Corrección de instalación de Wigglytuff
+
+- Cargar BPA de los mapas de destino por slot original (T01P011 para Pokémon Square); validar dimensiones y detectar archivos faltantes sin sustituir arte.
+- Incluir regresión de exportación local en test:gba:mt-steel. Sin cambios de partidas ni servidor.
+
 ## 2026-12-16 — Residentes permanentes y regresión de campaña
 
 - Mostrar residentes permanentes en el tablón y añadir prueba transaccional de introducción, reanudación, idempotencia y compra posterior (requiere PostgreSQL desechable).
