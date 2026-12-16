@@ -9,7 +9,7 @@ import (
  "github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/protocol"
 )
 
-func (p *Plaza) leaderLinkShop(ctx context.Context,person *Participant,mask,revision int)(object,error){
+func (p *Plaza) leaderLinkShop(ctx context.Context,person *Participant,role string,mask,revision int)(object,error){
  p.Lock()
  v:=p.visitors[person.Owner]
  allowed:=v!=nil&&v.person==person&&time.Since(v.seen)<=25*time.Second&&p.NearestInteraction(v.x,v.y)["id"]=="gulpin"
@@ -21,7 +21,7 @@ func (p *Plaza) leaderLinkShop(ctx context.Context,person *Participant,mask,revi
  c,err:=progression.Shared(path);if err!=nil{return nil,err}
  tx,err:=person.DB.Begin(ctx);if err!=nil{return nil,err}
  defer tx.Rollback(context.Background())
- view,err:=persistence.LeaderLinkShop(ctx,tx,person.Owner,person.Selected,c,mask,revision)
+ view,err:=persistence.TeamLinkShop(ctx,tx,person.Owner,person.Selected,c,role,mask,revision)
  if err!=nil{return nil,err}
  if err=tx.Commit(ctx);err!=nil{return nil,err}
  p.Lock()
