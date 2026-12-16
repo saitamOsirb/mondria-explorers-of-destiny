@@ -101,3 +101,15 @@ func TestOrdinaryAdmissionAndSettlement(t *testing.T){
  fainted,err:=s.SettleExpedition(c,1,4,[]recruitment.ExpeditionResident{{Member:*member,Temporary:true}})
  if err!=nil||len(fainted.Reserves)!=1{t.Fatal("fainted temporary recruit persisted",err)}
 }
+
+func TestOrdinaryDungeonIdentity(t *testing.T){
+ assets:=[]int{19,29,100,261,239,311,312,21,263,304,343,74,236,307,374,127,999,261}
+ for _,row:=range []struct{dungeon int;want []int}{
+  {0,[]int{}},{1,[]int{19,29,100,286,264,336,337}},{2,[]int{21,288,329,368,74,261,332,402,127}},
+ }{
+  if got:=recruitment.OrdinaryAssets(row.dungeon,assets);!reflect.DeepEqual(got,row.want){t.Fatal(row.dungeon,got,row.want)}
+  for _,id:=range row.want{if !recruitment.SupportedDeparture(id){t.Fatal("unsupported departure",id)}}
+ }
+ if name,ok:=recruitment.OrdinarySpecies(261);!ok||name!="Tyrogue"{t.Fatal("native ID confused with Dex",name)}
+ if name,ok:=recruitment.OrdinarySpecies(286);!ok||name!="Poochyena"{t.Fatal("native ID confused with Dex",name)}
+}

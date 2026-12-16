@@ -94,3 +94,7 @@ El cargador PMD resuelve cadenas `CopyOf` explícitas y rechaza ciclos o destino
 ### Reclutamiento ordinario inicial
 
 Ejecutar `npm run gba:recruitment:install-local` para adquirir y verificar los recursos PMD fijados de Rattata (0019), Nidoran♀ (0029) y Voltorb (0100) con créditos/licencia. Se reparan únicamente esas tres especies; Voltorb tiene Faint, las otras dos no lo declaran. La revisita de Cueva Onda Trueno posterior a Wigglytuff admite ofertas solo de especies con arte instalado y espacio en un área propia. El apodo se valida en Go, y el recluta sobrevive al volver con éxito. El piloto aún no incluye liberación por exceso de capacidad.
+
+### Ampliación de reclutamiento de Cueva Onda Trueno y Monte Acero
+
+Con el piloto anterior instalado, ejecutar `npm run gba:recruitment:expand-local` para descargar las 13 especies restantes. Consulta los hashes de blobs en los directorios de la revisión fija de SpriteCollab mediante GitHub API (sin token), contrasta los 13 hashes de XML fijados y valida dimensiones, sombras, créditos y licencia antes de reparar recursos. Reutiliza caché validada en ejecuciones posteriores. Mantiene intactos los tres recursos previos y los guardados. Si falta un archivo o GitHub limita la consulta, detiene la instalación con la ruta exacta. El servidor diferencia Dex y PMD y solo permite las especies de la mazmorra elegida con recursos declarados por el cliente. No agrega spawns nuevos ni cambia las tablas existentes.

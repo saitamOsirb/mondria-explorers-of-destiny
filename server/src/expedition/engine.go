@@ -451,7 +451,7 @@ func (runtime *Engine) Expedition(save, cmd, main, first, revisit object) (objec
 			if rule,ok:=recruitment.Dungeon(nativeID);ok{
 				reason:="story-locked"
 				if !rule.RecruitingEnabled{reason="dungeon-disabled"} else if save["steelStep"]==float64(7){reason="actor-support-pending"}
-				enabled:=replay&&rule.RecruitingEnabled&&save["steelStep"]==float64(7)&&updated["ordinaryAdmission"]!=nil&&updated["status"]=="active"&&updated["dungeonId"]=="thunderwave-cave"
+				enabled:=replay&&rule.RecruitingEnabled&&save["steelStep"]==float64(7)&&updated["ordinaryAdmission"]!=nil&&updated["status"]=="active"&&(updated["dungeonId"]=="thunderwave-cave"||updated["dungeonId"]=="mt-steel")
 				if enabled{reason="ordinary-pilot"}
 				view["recruitment"]=object{"enabled":enabled,"reason":reason,"entryMaxMembers":rule.EntryMaxMembers}
 			}

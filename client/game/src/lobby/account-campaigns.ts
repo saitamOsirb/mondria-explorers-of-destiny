@@ -254,12 +254,13 @@ export function openAccountCampaigns(language:string,onExit:()=>void,settings?:(
     void fetch("/dungeon/awakening/quiz.json",{cache:"no-cache"}).then(async res=>{
      if(!res.ok)throw Error("missing sprite metadata");const q=await res.json();
      const ready=(id:number)=>!!(q.wakeSprites?.[id]&&q.walkSprites?.[id]&&q.combatSprites?.Attack?.[id]&&q.combatSprites?.Hurt?.[id]);
-     const recruitAssets=stage==="thunderwave-cave"?[19,29,100].filter(id=>ready(id)&&q.storyActorSources?.[id]?.source==="local-pmdo"):[];
+     const candidates=stage==="thunderwave-cave"?[19,29,100,261,239,311,312]:stage==="mt-steel"?[21,263,304,343,74,236,307,374,127]:[];
+     const recruitAssets=candidates.filter(id=>ready(id)&&q.storyActorSources?.[id]?.source==="local-pmdo");
      const candidate=current.departure?.candidates.find(c=>c.id===current.departure?.selectedId);
      if(candidate&&(!ready(candidate.dexId)||q.storyActorSources?.[candidate.dexId]?.source!=="local-pmdo"))throw Error("missing PMD combat sprites "+candidate.dexId);
      if(selected!==current||lastView?.revision!==revision||pending)return;
      if(send("revisit-expedition",{runId:view.runId,stage,recruitAssets})){autoEnter=true;loadingLobby(tr("Preparando exploración…","Preparing exploration…","Preparando exploração…"));}
-    }).catch(()=>{const status=root.querySelector<HTMLElement>(".account-team-plan-status");if(status)status.textContent=tr("Faltan sprites PMD. Ejecuta npm run gba:magnemite:install-local o npm run gba:recruitment:install-local.","Missing PMD sprites. Run the Magnemite installer or npm run gba:recruitment:install-local.","Faltam sprites PMD. Execute o instalador Magnemite ou npm run gba:recruitment:install-local.");});
+    }).catch(()=>{const status=root.querySelector<HTMLElement>(".account-team-plan-status");if(status)status.textContent=tr("Faltan sprites PMD. Ejecuta npm run gba:magnemite:install-local o npm run gba:recruitment:expand-local.","Missing PMD sprites. Run the Magnemite installer or npm run gba:recruitment:expand-local.","Faltam sprites PMD. Execute o instalador Magnemite ou npm run gba:recruitment:expand-local.");});
     return;
    }
    if(send("revisit-expedition",{runId:view.runId,stage})){autoEnter=true;loadingLobby(tr("Preparando exploración…","Preparing exploration…","Preparando exploração…"));}

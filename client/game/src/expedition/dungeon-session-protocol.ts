@@ -161,12 +161,12 @@ function parseView(input: unknown): DungeonView | null {
         int(i.quantity, 0, 999); })) return null;
   if(v.reserveActors!==undefined){
     if(!Array.isArray(v.reserveActors)||v.reserveActors.length>2||!v.reserveActors.every(raw=>{
-      const a=obj(raw);return a&&(a.id==="story-magnemite"||typeof a.id==="string"&&UUID.test(a.id))&&typeof a.name==="string"&&a.name.length<=20&&[19,29,81,100].includes(Number(a.speciesId))&&int(a.dungeonLevel,1,100)&&int(a.dungeonExperience,0,9_999_999)&&int(a.maxHp,1,999)&&int(a.hp,0,a.maxHp)&& (a.position===null||position(a.position,floor.width as number,floor.height as number))&&Array.isArray(a.moves)&&a.moves.length<=4&&a.moves.every(raw=>{const m=obj(raw);return m&&int(m.moveId,1,412)&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);});
+      const a=obj(raw);return a&&(a.id==="story-magnemite"||typeof a.id==="string"&&UUID.test(a.id))&&typeof a.name==="string"&&a.name.length<=20&&[81,19,29,100,261,239,311,312,21,263,304,343,74,236,307,374,127].includes(Number(a.speciesId))&&int(a.dungeonLevel,1,100)&&int(a.dungeonExperience,0,9_999_999)&&int(a.maxHp,1,999)&&int(a.hp,0,a.maxHp)&& (a.position===null||position(a.position,floor.width as number,floor.height as number))&&Array.isArray(a.moves)&&a.moves.length<=4&&a.moves.every(raw=>{const m=obj(raw);return m&&int(m.moveId,1,412)&&int(m.maxPp,1,99)&&int(m.pp,0,m.maxPp);});
     }))return null;
   }
   if(v.recruitOffer!==undefined){
     const a=obj(v.recruitOffer);
-    if(!a||typeof a.id!=="string"||!UUID.test(a.id)||typeof a.name!=="string"||a.name.length<1||a.name.length>20||![19,29,100].includes(Number(a.speciesId))||v.status!=="active")return null;
+    if(!a||typeof a.id!=="string"||!UUID.test(a.id)||typeof a.name!=="string"||a.name.length<1||a.name.length>20||![19,29,100,261,239,311,312,21,263,304,343,74,236,307,374,127].includes(Number(a.speciesId))||v.status!=="active")return null;
   }
   if(v.recruitment!==undefined){
     const r=obj(v.recruitment);

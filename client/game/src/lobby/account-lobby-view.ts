@@ -160,7 +160,7 @@ export function renderAccountLobby(host:HTMLElement,o:Options):void{
   profile.dataset.mechanicsProfile=v.originalMovesEnabled?"gba-combat":originalProgress?"gba-progression":"legacy";
   team.append(profile);
   if(v.recruitment){
-   const text=v.recruitment.enabled?t("Reclutamiento activo · piloto de Cueva Onda Trueno.","Recruitment active · Thunderwave Cave pilot.","Recrutamento ativo · piloto da Caverna Onda Trovoada.") : v.recruitment.reason==="dungeon-disabled"?
+   const text=v.recruitment.enabled?t("Reclutamiento activo · especies con recursos PMD instalados.","Recruitment active · species with installed PMD assets.","Recrutamento ativo · espécies com recursos PMD instalados.") : v.recruitment.reason==="dungeon-disabled"?
     t("Reclutamiento no permitido en esta mazmorra.","Recruitment is unavailable in this dungeon.","Recrutamento indisponível nesta masmorra."):
     v.recruitment.reason==="actor-support-pending"?
     t("Reclutamiento narrativo desbloqueado · compañeros adicionales aún en desarrollo.","Story recruitment unlocked · additional allies not yet supported.","Recrutamento narrativo desbloqueado · aliados adicionais em desenvolvimento."):

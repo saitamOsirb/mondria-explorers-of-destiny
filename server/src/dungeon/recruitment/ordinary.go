@@ -6,13 +6,42 @@ import (
  "github.com/saitamOsirb/mondria-explorers-of-destiny/server/src/dungeon/progression"
 )
 
-// Ordinary pilot: verified native spawns in Thunderwave Cave, with existing
-// PMD animation sheets. Magnemite remains the scripted resident. No invented
-// spawn table or recruitment rates. Source: pret/pmd-red@69fd3c11,
-// monster_data.json, dungeon_damage.c, dungeon_mon_recruit.c.
+// Ordinary spawns in Thunderwave Cave and Mt Steel. PMD species identity
+// is the index of monster_data.json, NOT dexInternal[1] (nor National Dex).
+// Source: pret/pmd-red@69fd3c11, monster_data.json and the original spawn
+// tables integrated in rules.js. Rates and areas are read from the catalog.
+type ordinaryProfile struct{pmd,dex,dungeon int;name string}
+var ordinaryProfiles=[]ordinaryProfile{
+ {19,19,1,"Rattata"},
+ {29,29,1,"Nidoran♀"},
+ {100,100,1,"Voltorb"},
+ {286,261,1,"Poochyena"},
+ {264,239,1,"Elekid"},
+ {336,311,1,"Plusle"},
+ {337,312,1,"Minun"},
+ {21,21,2,"Spearow"},
+ {288,263,2,"Zigzagoon"},
+ {329,304,2,"Aron"},
+ {368,343,2,"Baltoy"},
+ {74,74,2,"Geodude"},
+ {261,236,2,"Tyrogue"},
+ {332,307,2,"Meditite"},
+ {402,374,2,"Beldum"},
+ {127,127,2,"Pinsir"},
+}
 func OrdinarySpecies(id int) (string,bool) {
- switch id {case 19:return "Rattata",true;case 29:return "Nidoran♀",true;case 100:return "Voltorb",true}
+ for _,p:=range ordinaryProfiles{if p.pmd==id{return p.name,true}}
  return "",false
+}
+// OrdinaryAssets translates the restrictive client asset allowlist from
+// National Dex to native PMD identities and limits it to the entered dungeon.
+func OrdinaryAssets(dungeonID int,dexIDs []int)[]int{
+ out:=[]int{}
+ for _,p:=range ordinaryProfiles{
+  if p.dungeon!=dungeonID{continue}
+  for _,id:=range dexIDs{if p.dex==id{out=append(out,p.pmd);break}}
+ }
+ return out
 }
 func SupportedDeparture(id int)bool{_,ok:=OrdinarySpecies(id);return id==81||ok}
 
@@ -31,8 +60,8 @@ func (s TeamState) OrdinaryAdmission(c *progression.Catalog,hero,partner int,ass
  for _,id:=range s.Owned{a,_:=friendarea.Lookup(id);out.Free[id]=a.Capacity}
  for _,m:=range s.Starters{out.Free[m.AreaID]--}
  for _,r:=range s.Reserves{p,err:=c.Metadata(r.Member.PMDID,false);if err!=nil{return Admission{},err};out.Free[p.FriendArea]--}
- for _,id:=range []int{19,29,100}{
-  for _,v:=range assets{if v==id{out.Species=append(out.Species,id);break}}
+ for _,p:=range ordinaryProfiles{
+  for _,v:=range assets{if v==p.pmd{out.Species=append(out.Species,p.pmd);break}}
  }
  return out,nil
 }

@@ -48,10 +48,11 @@
     "assets:pmd:audit": "node tools/assets/optimize-pmd-atlases.mjs",
     "assets:pmd:optimize": "node tools/assets/optimize-pmd-atlases.mjs --apply",
     "update:git": "node tools/mystery-dungeon/update-from-git.mjs",
+    "gba:recruitment:expand-local": "node tools/mystery-dungeon/install-recruitment-expansion-local.mjs",
     "gba:recruitment:install-local": "node tools/mystery-dungeon/install-recruitment-local.mjs",
     "gba:magnemite:install-local": "node tools/mystery-dungeon/install-magnemite-local.mjs",
     "gba:wigglytuff:install-local": "node tools/mystery-dungeon/install-wigglytuff-local.mjs",
-    "test:gba:mt-steel": "node --test tools/mystery-dungeon/install-wigglytuff-local.test.mjs tools/mystery-dungeon/compile-mt-steel-runtime.test.mjs tools/mystery-dungeon/red-account-story-maps.test.mjs tools/mystery-dungeon/red-tiny-woods-presentation.test.mjs tools/mystery-dungeon/red-tiny-woods-combat.test.mjs",
+    "test:gba:mt-steel": "node --test tools/mystery-dungeon/install-wigglytuff-local.test.mjs tools/mystery-dungeon/install-recruitment-expansion-local.test.mjs tools/mystery-dungeon/compile-mt-steel-runtime.test.mjs tools/mystery-dungeon/red-account-story-maps.test.mjs tools/mystery-dungeon/red-tiny-woods-presentation.test.mjs tools/mystery-dungeon/red-tiny-woods-combat.test.mjs",
     "gba:mt-steel:install-local": "node tools/mystery-dungeon/compile-mt-steel-runtime.mjs --install"
   }
 }

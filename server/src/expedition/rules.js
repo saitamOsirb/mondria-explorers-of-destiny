@@ -4089,7 +4089,7 @@ var rules = (() => {
     // Attribute only a direct leader damage KO, before any allied or
     // residual turn can claim the defeat. No offer on a remote or boss kill.
     let recruitOffer=run.recruitOffer;
-    if(!recruitOffer&&run.ordinaryAdmission&&run.dungeonId==="thunderwave-cave"&&heroActs&&hero.hp>0&&companionVitals?.hp>0&&companion){
+    if(!recruitOffer&&run.ordinaryAdmission&&["thunderwave-cave","mt-steel"].includes(run.dungeonId)&&heroActs&&hero.hp>0&&companionVitals?.hp>0&&companion){
       const killed=enemies.filter(a=>a.hp===0&&run.enemies.some(b=>b.id===a.id&&b.hp>0)&&events.some(ev=>ev.type==="hit"&&ev.entityId===a.id&&ev.amount>0));
       for(const a of killed){
         recruitOffer=ordinaryDefeatOffer(run,a,hero,reserveActors,red);
@@ -4657,6 +4657,7 @@ var rules = (() => {
   function ordinaryDefeatOffer(run,enemy,hero,actors,red){
     if(!red||enemy.boss||!run.ordinaryAdmission.species.includes(enemy.redPmdId)||enemy.redLevel===undefined||!Array.isArray(enemy.redMoves))return null;
     const profile=red.byPmd(enemy.redPmdId);
+    if(profile.dexId!==enemy.speciesId)return null;
     const active=actors.filter(a=>a.member.progress.hp>0);
     // Dead permanent residents retain their slot in this transitional pilot.
     if(actors.length>=2)return null;
@@ -4733,11 +4734,11 @@ var rules = (() => {
     const next = beginSkyDungeon({ runId, seed, stageId: stage, pokemon: { individualId: save.id, speciesId: save.hero } }, prior.redProgression ? requireRedCatalog(prior.redProgression) : void 0);
     const prepared = ensureStoryCompanionCombat({ ...next, campaignRevisit: true, totalFloors: stage === "tiny-woods" ? 4 : stage === "thunderwave-cave" ? 6 : 9, hero: { ...prior.hero, x: next.hero.x, y: next.hero.y, hp: prior.hero.maxHp, moves: prior.hero.moves.map((move) => ({ ...move, pp: move.maxPp })) }, bag: prior.bag, ...prior.companionProgress ? { companionProgress: prior.companionProgress } : {} }, next.redProgression ? requireRedCatalog(next.redProgression) : void 0);
     const ready=prior.redMovePilot ? prepareCampaignCombat(prepared,prior) : carryCampaignIQ(carryCampaignTactic(prepared,prior),prior);
-    if(save.ordinaryAdmission&&ready.redMovePilot&&stage==="thunderwave-cave")ready.ordinaryAdmission=save.ordinaryAdmission;
+    if(save.ordinaryAdmission&&ready.redMovePilot&&["thunderwave-cave","mt-steel"].includes(stage))ready.ordinaryAdmission=save.ordinaryAdmission;
     if(save.departureMember){
-      if(!ready.redMovePilot||!ready.storyCompanionPosition||![19,29,81,100].includes(save.departureMember.pmdId))throw Error("reserve-combat-profile-required");
+      if(!ready.redMovePilot||!ready.storyCompanionPosition||![81,19,29,100,286,264,336,337,21,288,329,368,74,261,332,402,127].includes(save.departureMember.pmdId))throw Error("reserve-combat-profile-required");
       const m=save.departureMember;
-      ready.reserveActors=[reservePosition(ready,{dexId:m.pmdId,member:{...m,progress:{...m.progress,hp:m.progress.maxHp},moves:m.moves.map(s=>({...s,pp:s.maxPp}))},conditions:{}})];
+      ready.reserveActors=[reservePosition(ready,{dexId:requireRedCatalog(ready.redProgression).byPmd(m.pmdId).dexId,member:{...m,progress:{...m.progress,hp:m.progress.maxHp},moves:m.moves.map(s=>({...s,pp:s.maxPp}))},conditions:{}})];
     }
     return ready;
   }
