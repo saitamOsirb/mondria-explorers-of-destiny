@@ -116,7 +116,7 @@ func (s TeamState) SettleExpedition(c *progression.Catalog,hero,partner int,acto
   found:=false
   for i,row:=range s.Reserves{
    if row.Member.ID!=m.ID{continue}
-   if m.ID!=s.DepartureReserveID||m.PMDID!=row.Member.PMDID||m.Name!=row.Member.Name||m.IQ!=row.Member.IQ||m.Progress.Level<row.Member.Progress.Level||m.Progress.Experience<row.Member.Progress.Experience{return s,fmt.Errorf("invalid-departure-identity")}
+   if m.ID!=s.DepartureReserveID||m.PMDID!=row.Member.PMDID||m.Name!=row.Member.Name||m.IQ<row.Member.IQ||m.Progress.Level<row.Member.Progress.Level||m.Progress.Experience<row.Member.Progress.Experience{return s,fmt.Errorf("invalid-departure-identity")}
    next.Reserves[i].Member=m;found=true;break
   }
   if !found{return s,fmt.Errorf("departure-resident-not-found")}
