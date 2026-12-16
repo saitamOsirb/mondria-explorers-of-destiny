@@ -2301,14 +2301,14 @@ var rules = (() => {
     const maxPp = catalog.move(id).basePP;
     return { moveId: id, pp: maxPp, maxPp };
   }
-  function validateRedLearning(catalog, state, hasWeights, hasSpeed = false, hasLeaderCharge = false, hasLeaderRoom = false, hasLeaderNature = false, hasTerrainCharge = false) {
+  function validateRedLearning(catalog, state, hasWeights, hasSpeed = false, hasLeaderCharge = false, hasLeaderRoom = false, hasLeaderNature = false, hasTerrainCharge = false, allowUnsupportedExisting = false) {
     const ids = [...state.slots.map((s) => s.moveId), ...state.pending, ...state.deferred];
-    if (state.slots.length > 4 || new Set(ids).size !== ids.length || ids.some((id) => !validId(id)) || state.slots.some((s) => s.maxPp !== catalog.move(s.moveId).basePP || !Number.isInteger(s.pp) || s.pp < 0 || s.pp > s.maxPp || !redCanEquip(catalog, s.moveId, hasWeights, hasSpeed, hasLeaderCharge, hasLeaderRoom, hasLeaderNature, hasTerrainCharge)))
+    if (state.slots.length > 4 || new Set(ids).size !== ids.length || ids.some((id) => !validId(id)) || state.slots.some((s) => s.maxPp !== catalog.move(s.moveId).basePP || !Number.isInteger(s.pp) || s.pp < 0 || s.pp > s.maxPp || !allowUnsupportedExisting && !redCanEquip(catalog, s.moveId, hasWeights, hasSpeed, hasLeaderCharge, hasLeaderRoom, hasLeaderNature, hasTerrainCharge)))
       throw Error("invalid-red-learning-state");
   }
   function advanceRedMoveLearning(input) {
     const { catalog, pmdId, state, fromLevel, toLevel, hasWeights } = input;
-    validateRedLearning(catalog, state, hasWeights, input.hasSpeed, input.hasLeaderCharge, input.hasLeaderRoom, input.hasLeaderNature, input.hasTerrainCharge);
+    validateRedLearning(catalog, state, hasWeights, input.hasSpeed, input.hasLeaderCharge, input.hasLeaderRoom, input.hasLeaderNature, input.hasTerrainCharge, input.allowUnsupportedExisting);
     const slots = [...state.slots], pending = [...state.pending], deferred = [...state.deferred], changes = [];
     const seen = /* @__PURE__ */ new Set([...slots.map((s) => s.moveId), ...pending, ...deferred]);
     for (const entry of redLearnedBetween(catalog, pmdId, fromLevel, toLevel, input.iq??RED_PILOT_IQ)) {
@@ -3455,6 +3455,17 @@ var rules = (() => {
     const defaults=JSON.parse(nativeRedIQDefault());
     return {points:member.iq,flags:member.iqFlags??defaults.flags};
   }
+  function reserveLearning(member){
+    return {slots:member.moves,pending:member.pendingMoves??[],deferred:member.deferredMoves??[],disabledMoveIds:member.disabledMoveIds??[]};
+  }
+  function reserveLearnedMember(member,state){
+    const disabled=companionDisabledMoves(reserveLearning(member)).filter(id=>state.slots.some(s=>s.moveId===id));
+    return {...member,moves:state.slots,pendingMoves:state.pending,deferredMoves:state.deferred,disabledMoveIds:disabled};
+  }
+  function reserveLearningValid(context,state){
+    validateRedLearning(context.moves,state,!!context.weights,false,false,false,false,false,true);
+    companionDisabledMoves(state);
+  }
   function reserveCombatActor(a, context) {
     return {...a.member.progress,...a.conditions,x:a.x,y:a.y,id:a.member.id,teamMember:true,iqFlags:reserveIQ(a.member).flags,types:context.types.byPmd(a.member.pmdId),abilityPmdId:a.member.pmdId,weightQ8:context.weights.byPmd(a.member.pmdId)};
   }
@@ -3471,7 +3482,7 @@ var rules = (() => {
     if(canMove&&iqEnabled(iq,21)){const p=step();if(!samePoint(p,actor))return {...actor,x:p.x,y:p.y};}
     if(policy.attack&&!boundary.asleep&&!boundary.frozen&&!boundary.confused&&!boundary.flinched&&!paralysis.blocksAttack){
       const input={actorId:id,catalog:context.moves,slots:member.moves,floor:run.floor,actor:reserveCombatActor(actor,context),targets,allies,protectedIds:enemies.filter(e=>e.boss).map(e=>e.id),hasSpeed:false,waterSport:!!run.redWaterSportTurns};
-      const choice=chooseRedCompanionMove({...input,elementalPreference:iqEnabled(iq,11),statusChecker:iqEnabled(iq,8),roll:upper=>redPilotRoll(run,"reserve-ai",id,upper)});
+      const choice=chooseRedCompanionMove({...input,disabledMoveIds:companionDisabledMoves(reserveLearning(member)),elementalPreference:iqEnabled(iq,11),statusChecker:iqEnabled(iq,8),roll:upper=>redPilotRoll(run,"reserve-ai",id,upper)});
       if(choice){
         const execution=executeRedMove({...input,slot:choice.slot,dx:choice.dx,dy:choice.dy,roll:(kind,target,upper)=>redPilotRoll(run,kind,JSON.stringify([id,target]),upper)});
         if(!execution.accepted)throw Error("reserve-move-rejected");
@@ -4192,8 +4203,19 @@ var rules = (() => {
         reserveActors=reserveActors.map(a=>{
           if(a.member.progress.hp<=0)return a;
           const p=a.member.progress,next=advanceRedProgress(p,red.byPmd(a.member.pmdId),gained);
-          if(next.level>p.level)next.hp=next.maxHp;
-          return {...a,member:{...a.member,progress:next}};
+          let member={...a.member,progress:next};
+          if(next.level>p.level){
+            next.hp=next.maxHp;
+            const context=options.redMoveCombat;
+            if(context){
+              const state=reserveLearning(member);
+              reserveLearningValid(context,state);
+              const learned=advanceRedMoveLearning({catalog:context.moves,pmdId:member.pmdId,state,fromLevel:p.level,toLevel:next.level,iq:member.iq,hasWeights:!!context.weights,allowUnsupportedExisting:true});
+              member=reserveLearnedMember(member,learned.state);
+              events.push(...learned.changes.map(c=>learningEvent(member.id,c)));
+            }
+          }
+          return {...a,member};
         });
         const profile2 = red.byDex(hero.speciesId), previous = hero.dungeonLevel;
         const progress = advanceRedProgress({
@@ -4604,11 +4626,31 @@ var rules = (() => {
         pendingCount:state.pending.length,deferredCount:state.deferred.length,
         ...(id!==void 0&&redCanEquip(context.moves,id,true)?{offer:{moveId:id,...displayMove(context,id,context.moves.move(id).basePP,context.moves.move(id).basePP)}}:{})});
     }
+    for(const a of run.reserveActors??[]){
+      if(a.member.progress.hp<=0)continue;
+      const state=reserveLearning(a.member);
+      reserveLearningValid(context,state);
+      const id=state.pending[0],disabled=companionDisabledMoves(state);
+      const label=s=>({moveId:s.moveId,name:LABELS[s.moveId]??context.moves.move(s.moveId).symbol??("Move "+s.moveId),pp:s.pp,maxPp:s.maxPp});
+      rows.push({role:a.member.id,slots:state.slots.map(s=>({...label(s),enabled:!disabled.includes(s.moveId)})),
+        pendingCount:state.pending.length,deferredCount:state.deferred.length,
+        ...(id!==void 0&&redCanEquip(context.moves,id,!!context.weights)?{offer:label(makeSlot(context.moves,id))}:{})});
+    }
     return rows;
   }
   function decideCampaignLearning(run,action,context) {
     if(action.expectedRevision!==run.revision)return fail(run,"stale");
     if(run.status!=="active"||pendingDungeonEncounter(run)||!context)return fail(run,"blocked");
+    const reserve=(run.reserveActors??[]).find(a=>a.member.id===action.role&&a.member.progress.hp>0);
+    if(reserve){
+      const member=reserve.member,state=reserveLearning(member);
+      if(!Number.isInteger(action.moveId)||!Number.isInteger(action.replaceSlot)||state.pending[0]!==action.moveId||!redCanEquip(context.moves,action.moveId,!!context.weights))return fail(run,"invalid");
+      reserveLearningValid(context,state);
+      const decision=JSON.parse(nativeRedDecideLearning(member.pmdId,member.progress.level,JSON.stringify(state),action.moveId,action.replaceSlot,member.iq));
+      if(!decision.accepted)return fail(run,"invalid");
+      const next=reserveLearnedMember(member,decision.state);
+      return {accepted:true,run:{...run,revision:run.revision+1,reserveActors:run.reserveActors.map(a=>a===reserve?{...a,member:next}:a)},events:[learningEvent(member.id,{moveId:action.moveId,outcome:action.replaceSlot<0?"declined":"replaced"})]};
+    }
     const entry=campaignLearningState(run,action.role);
     if(!entry||!Number.isInteger(action.moveId)||!Number.isInteger(action.replaceSlot)||
       entry.state.pending[0]!==action.moveId||!redCanEquip(context.moves,action.moveId,true))return fail(run,"invalid");
@@ -4632,6 +4674,17 @@ var rules = (() => {
     if(!result.accepted)return fail(run,"invalid");
     const next={...run,revision:run.revision+1,redMovePilot:{...run.redMovePilot,companionLearning:{...learning,disabledMoveIds:result.disabled}}};
     return {accepted:true,run:next,events:[{type:"companion-move-enabled",moveId:action.moveId,enabled:action.enabled}]};
+  }
+  function setReserveMoveEnabled(run,action,context){
+    if(action.expectedRevision!==run.revision)return fail(run,"stale");
+    if(run.status!=="active"||pendingDungeonEncounter(run)||!context)return fail(run,"blocked");
+    const reserve=(run.reserveActors??[]).find(a=>a.member.id===action.role&&a.member.progress.hp>0);
+    if(!reserve||typeof action.enabled!=="boolean"||!Number.isInteger(action.moveId))return fail(run,"invalid");
+    const state=reserveLearning(reserve.member);
+    reserveLearningValid(context,state);
+    const result=JSON.parse(nativeRedSetAIEnabled(JSON.stringify(state.slots),JSON.stringify(state.disabledMoveIds),action.moveId,action.enabled));
+    if(!result.accepted)return fail(run,"invalid");
+    return {accepted:true,run:{...run,revision:run.revision+1,reserveActors:run.reserveActors.map(a=>a===reserve?{...a,member:{...a.member,disabledMoveIds:result.disabled}}:a)},events:[]};
   }
   function setCampaignTactic(run,action) {
     if(action.expectedRevision!==run.revision)return fail(run,"stale");
@@ -4730,7 +4783,7 @@ var rules = (() => {
       const next = { ...run, status: "abandoned", revision: run.revision + 1 };
       return { run: next, event: { version: 1, kind: "abandon", requestId, status: "abandoned", revision: next.revision } };
     }
-    const result = command.turn.type==="recruit-choice" ? decideOrdinaryRecruit(run,command.turn) : run.recruitOffer ? fail(run,"blocked") : command.turn.type==="iq-skill" ? setCampaignIQ(run,command.turn) : command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="reserve-tactic" ? setReserveTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
+    const result = command.turn.type==="recruit-choice" ? decideOrdinaryRecruit(run,command.turn) : run.recruitOffer ? fail(run,"blocked") : command.turn.type==="iq-skill" ? setCampaignIQ(run,command.turn) : command.turn.type==="companion-tactic" ? setCampaignTactic(run,command.turn) : command.turn.type==="reserve-tactic" ? setReserveTactic(run,command.turn) : command.turn.type==="learn-move" ? decideCampaignLearning(run,command.turn,context) : command.turn.type==="companion-move-enabled" ? setCampaignCompanionMove(run,command.turn,context) : command.turn.type==="reserve-move-enabled" ? setReserveMoveEnabled(run,command.turn,context) : shareStoryExperience(run, stepSkyDungeon(run, command.turn, { campaignTactics:true, rescueTeamRules: true, ...run.redProgression ? { redCatalog: requireRedCatalog(run.redProgression) } : {}, ...context ? {redMoveCombat:context} : {} }));
     return { run: result.run, event: {
       version: 1,
       kind: "turn",
