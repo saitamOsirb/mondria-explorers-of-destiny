@@ -52,3 +52,16 @@ test("follow-up compiler requires the native morning and Wigglytuff station",asy
  const {compileSteelFollowup}=await import("./compile-mt-steel-runtime.mjs");
  assert.throws(()=>compileSteelFollowup("","",""),/Missing s_gs9_g29/);
 });
+
+test("entry and summit dialogue retain source fanfare order across partner variants",()=>{
+ const script='WAIT(10),\nFANFARE_PLAY2(466),\nWAIT(5),\nFANFARE_PLAY2(470),\nMSG_VAR(2, PARTNER_TALK_KIND, 1),\nVARIANT(/* == */ 1, _("a")),\nVARIANT_DEFAULT(_("b")),\nWAIT(2),\nMSG_NPC(2, _("c")),';
+ for(const v of [1,2,3]){
+  const pages=extractSteelPages(script,v);
+  assert.equal(pages.length,2);
+  assert.deepEqual(pages[0].cues,[{id:466,at:10},{id:470,at:15}]);
+  assert.equal(pages[0].waitFrames,15);
+  assert.equal(pages[0].text,v===1?"a":"b");
+  assert.deepEqual(pages[1].cues,[]);
+  assert.equal(pages[1].waitFrames,2);
+ }
+});
