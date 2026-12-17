@@ -83,6 +83,20 @@ try{
   console.log(JSON.stringify(effects.map(({id,error,meta})=>({id,error,meta})),null,2));
   if(!effects.some(e=>e.meta))throw Error("No verified effect decoded");
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+ }else if(args.includes("--mt-steel-night")){
+  // The night uses the starter's PMD Sleep animation, not a GBA sprite.
+  const ids=[1,4,7,25,52,54,66,104,133,152,155,158,252,255,258,300];
+  const loaded=[];
+  for(const id of ids){
+   const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+   const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,"Sleep");
+   if(meta.sheetWidth!==meta.width*meta.durations.length||![1,8].includes(meta.sheetHeight/meta.height))throw Error("Invalid PMD Sleep atlas "+id);
+   loaded.push({id,png,meta});
+  }
+  quiz.storySleepSprites??={};
+  for(const {id,png,meta} of loaded){replaceActors.add(id);await image("story-actors/sleep/"+id+".webp",png);quiz.storySleepSprites[id]={...meta,source:"local-pmdo"};}
+  const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+  console.log("Validated PMD Sleep actors: "+ids.join(","));
  }else if(sleepOnly){
   const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);
   if(!romPath)throw Error("--sleep-scenes requires --rom <original GBA ROM>");
