@@ -68,8 +68,9 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   if(take===500)return {map:"outside",cx:276,cy:292,actors:[point(hero,34,28,0,true),point(partner,34,45,4,true)]};
   if(take>=400){return {map:"outside",cx:276,cy:340,actors:[point(hero,32,44,4,true),point(partner,36,44,4,true),...(take===400?[point(50,32,40,0,true),point(81,36,40,0,true),point(81,34,38,0,true),point(51,34,42,0,true)]:[point(81,36,40,0,true),point(81,34,38,0,true)])]};}
   if(take===90)return {map:"inside",cx:240,cy:276,actors:[{...point(hero,30,29,0,false),sleepMs:4001,pmdSleep:true}],holdMs:4000,blackFade:{inMs:1000,outAtMs:3000,outMs:1000}};
-  if(take===112)return {map:"thunderwave-dream",cx:244,cy:156,actors:[],holdMs:1500,blackFade:{outAtMs:0,outMs:1000}};
-  if(take>=100&&take<112)return {map:"thunderwave-dream",cx:244,cy:156,actors:[],...(take===100?{blackFade:{inMs:1000},holdMs:1000}:{}),...(take===107?{shake:2 as const}:take>=108?{shake:1 as const}:{})};
+  if(take===192)return {map:"thunderwave-dream",cx:244,cy:156,actors:[],holdMs:1500,blackFade:{outAtMs:0,outMs:1000}};
+  if(take>=100&&take<180)return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
+  if(take>=180&&take<192)return {map:"thunderwave-dream",cx:244,cy:156,actors:[],...(take===180?{blackFade:{inMs:1000},holdMs:1000}:{}),...(take===187?{shake:2 as const}:take>=188?{shake:1 as const}:{})};
   if(take>=200&&take<300){const page=take-200;
    return {map:"inside",cx:240,cy:276,actors:page===0?[]:[point(hero,30,29,page>=4?0:2,true),...(page>=4&&page<13?[point(51,30,35,4,true)]:[])]};
   }
