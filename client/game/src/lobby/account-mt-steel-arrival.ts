@@ -4,7 +4,7 @@ import {activeGamepad} from "../../../src/shared/browser/gamepad/gamepad-device.
 import {createAccountStoryAudio} from "./account-story-audio.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 type Page={speakerSlot:number;text:string;waitFrames:number;mode?:"dark"|"thought"|"dialogue";cues?:{id:number;at:number}[]};
-type ShotPage=Page&{take:number;musicStep:number;entry:boolean;choices?:{target:number;text:string}[];next?:number|null;nicknamePrompt?:boolean};
+type ShotPage=Page&{take:number;musicStep:number;entry:boolean;choices?:{target:number;text:string}[];next?:number|null;nicknamePrompt?:boolean;automatic?:boolean;dream?:boolean};
 export function steelArrivalPages(raw:unknown,retry:boolean,partner:number):Page[]{
  const p=raw as {version:number;scene:string;sourceCommit:string;variants:Record<string,{map:number;group:number;music:string;pages:Record<string,Page[]>}>};
  const g=p?.variants?.[retry?"retry":"entry"];
@@ -15,7 +15,7 @@ export function steelArrivalPages(raw:unknown,retry:boolean,partner:number):Page
 }
 export function steelChapterPages(raw:unknown,retry:boolean,partner:number):ShotPage[]{
  const entry=steelArrivalPages(raw,retry,partner);
- const data=raw as {prelude?:Record<string,{map:number;group:number;pages:Page[]}>};
+ const data=raw as {prelude?:Record<string,{map:number;group:number;pages:Page[];fadeInFrames?:number;sleepFrames?:number;fadeOutFrames?:number;tailFrames?:number;cue?:number;fadeCue?:number;shakeAt?:number;shakeChangeAt?:number;portraitAt?:number;portraitExpression?:number}>};
  const group=(key:string,map:number,nativeGroup:number,slots:string,offset:number):ShotPage[]=>{
   const g=data.prelude?.[key];
   if(g?.map!==map||g.group!==nativeGroup||!Array.isArray(g.pages)||g.pages.map(p=>p?.speakerSlot).join(",")!==slots)throw Error("Missing Mt. Steel prelude "+key);
@@ -24,8 +24,12 @@ export function steelChapterPages(raw:unknown,retry:boolean,partner:number):Shot
    return {...p,take:offset+i,musicStep:key==="dream"?24:key==="briefing"&&i<4?25:26,entry:false};
   });
  };
- const prelude=retry?group("defeat",12,21,"-1",300):[
-  ...group("dream",162,2,Array(12).fill(0).join(","),100),
+ const night=data.prelude?.night,dream=data.prelude?.dream;
+ if(!retry&&(night?.map!==12||night.group!==2||!Array.isArray(night.pages)||night.pages.length!==0||night.fadeInFrames!==60||night.sleepFrames!==120||night.fadeOutFrames!==60||night.cue!==3||dream?.fadeInFrames!==60||dream.fadeOutFrames!==60||dream.tailFrames!==30||dream.fadeCue!==453||dream.shakeAt!==7||dream.shakeChangeAt!==8||dream.portraitAt!==8||dream.portraitExpression!==12))throw Error("Missing original night and dream contract; run gba:mt-steel:install-local");
+ const prelude:ShotPage[]=retry?group("defeat",12,21,"-1",300):[
+  {speakerSlot:-1,text:"",waitFrames:0,take:90,musicStep:25,entry:false,automatic:true},
+  ...group("dream",162,2,Array(12).fill(0).join(","),100).map(p=>({...p,dream:true})),
+  {speakerSlot:-1,text:"",waitFrames:0,take:112,musicStep:24,entry:false,automatic:true},
   ...group("briefing",12,20,"-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0",200)
  ];
  return [...prelude,...entry.map((p,i)=>({...p,take:i,musicStep:23,entry:true}))];
@@ -98,7 +102,7 @@ export function sinisterPreludePages(raw:unknown,step:number,partner:number):Sho
 /** Source-backed dialogue projection on original maps; actor choreography is not yet certified. */
 export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,language:string,retry:boolean,volume:number,effects:number,onFinish:(nickname?:string)=>boolean,onBack:()=>void,returnStep?:number,sinisterStep?:number):{dispose():void}{
  const doc=host.ownerDocument,win=doc.defaultView!,t=(es:string,en:string,pt:string)=>language==="es"?es:language==="pt-BR"?pt:en;
- const section=doc.createElement("section");section.style.cssText="position:absolute;inset:0;background:#071d2d;display:grid;place-items:center;overflow:hidden";
+ const section=doc.createElement("section");section.style.cssText="position:absolute;inset:0;background:#000;display:grid;place-items:center;overflow:hidden";
  const surface=doc.createElement("div");surface.style.cssText="position:absolute;inset:0;overflow:hidden";const art=doc.createElement("canvas");art.style.cssText="position:absolute;image-rendering:pixelated";surface.append(art);
  const panel=doc.createElement("div");panel.className="explorers-rpg-window";panel.style.cssText="position:absolute;bottom:4%;width:min(90%,720px);padding:20px;box-sizing:border-box";
  const speaker=doc.createElement("strong"),line=doc.createElement("p"),status=doc.createElement("small");line.style.whiteSpace="pre-line";status.setAttribute("role","status");
@@ -106,28 +110,38 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
  next.textContent=t("Continuar","Continue","Continuar");back.textContent=t("Volver","Back","Voltar");reload.textContent=t("Reintentar carga","Retry loading","Tentar carregar");
  const choices=doc.createElement("div");choices.className="rpg-choices";const nickname=doc.createElement("input");nickname.type="text";nickname.maxLength=10;nickname.hidden=true;nickname.placeholder="Magnemite";nickname.setAttribute("aria-label",t("Apodo","Nickname","Apelido"));panel.append(speaker,line,status,choices,nickname,doc.createElement("br"),back,reload,next);section.append(surface,panel);host.replaceChildren(section);
  let active=true,pages:ShotPage[]=[],index=0,raf=0,timer=0,pressed=!!activeGamepad(win)?.buttons[0]?.pressed,generation=0;
- let graph:Record<string,ShotPage[]>={},choiceIndex=0;let controller:AccountGroundController|null=null,groundReady=false,waitReady=false,departing=false;
+ let graph:Record<string,ShotPage[]>={},choiceIndex=0;let autoTimer=0;let controller:AccountGroundController|null=null,groundReady=false,waitReady=false,departing=false;
  const audio=createAccountStoryAudio(volume,effects,()=>{});const cueTimers:number[]=[];
  function clearCues(){for(const id of cueTimers)win.clearTimeout(id);cueTimers.length=0;}
- function refresh(){const ready=groundReady&&waitReady&&!departing;next.disabled=!ready;const buttons=[...choices.querySelectorAll<HTMLButtonElement>("button")];for(const b of buttons)b.disabled=!ready;next.hidden=buttons.length>0;if(ready)(buttons[choiceIndex]??next).focus({preventScroll:true});}
- function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,sinisterStep===undefined?"mt-steel-arrival":"sinister-prelude",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else {waitReady=true;controller?.setShot(pages[index]!.take);refresh();}}});}
+ function refresh(){const ready=groundReady&&waitReady&&!departing;
+  const p=pages[index];
+  if(p?.automatic){panel.style.visibility=reload.hidden?"hidden":"visible";next.disabled=true;if(ready&&!autoTimer){autoTimer=win.setTimeout(()=>{autoTimer=0;if(active&&pages[index]===p&&groundReady&&waitReady){index++;paint();}},0);}return;}
+  if(p?.dream)panel.style.visibility=ready||!reload.hidden?"visible":"hidden";else panel.style.visibility="visible";next.disabled=!ready;const buttons=[...choices.querySelectorAll<HTMLButtonElement>("button")];for(const b of buttons)b.disabled=!ready;next.hidden=buttons.length>0;if(ready)(buttons[choiceIndex]??next).focus({preventScroll:true});}
+ function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,sinisterStep===undefined?"mt-steel-arrival":"sinister-prelude",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;panel.style.visibility="visible";}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else {waitReady=true;controller?.setShot(pages[index]!.take);refresh();}}});}
  function paint(){
-  nickname.hidden=true;nickname.value="";const p=pages[index]!;clearCues();choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)choose(c.target);};choices.append(b);}audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=sinisterStep!==undefined?({0:save.heroName,1:save.partnerName,2:"Gengar",3:"Ekans",4:"Medicham",5:p.take===713?"Pelipper":"Caterpie"} as Record<number,string>)[p.speakerSlot]??"":p.take>=600?({0:save.heroName,1:save.partnerName,2:"Wigglytuff",3:"Magnemite",4:"Magnemite"} as Record<number,string>)[p.speakerSlot]??"":returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
+  nickname.hidden=true;nickname.value="";const p=pages[index]!;win.clearTimeout(timer);win.clearTimeout(autoTimer);autoTimer=0;clearCues();reload.hidden=true;choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)choose(c.target);};choices.append(b);}if(p.take!==112)audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=sinisterStep!==undefined?({0:save.heroName,1:save.partnerName,2:"Gengar",3:"Ekans",4:"Medicham",5:p.take===713?"Pelipper":"Caterpie"} as Record<number,string>)[p.speakerSlot]??"":p.take>=600?({0:save.heroName,1:save.partnerName,2:"Wigglytuff",3:"Magnemite",4:"Magnemite"} as Record<number,string>)[p.speakerSlot]??"":returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
   const names=sinisterStep!==undefined?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Gengar",NAME_3:"Ekans",NAME_4:"Medicham",NAME_5:p.take===713?"Pelipper":"Caterpie"}:p.take>=600?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Wigglytuff",NAME_3:"Magnemite",NAME_4:"Magnemite"}:p.take>=400?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Diglett",NAME_3:"Magnemite",NAME_4:"Dugtrio"}:{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Dugtrio",NAME_3:"Diglett",NAME_4:"Skarmory"};
   line.textContent=p.text.replace(/\{(NAME_[0-5])\}/g,(_,key:string)=>names[key as keyof typeof names]??"").replaceAll("{VALUE_0}","9").replaceAll("{WAIT_PRESS}","\n\n").replace(/\{COLOR [A-Z_]+\}|\{RESET\}|\{CENTER_ALIGN\}/g,"").trim();
   status.textContent=(index+1)+"/"+pages.length+" · "+t("Diálogo de referencia EN","Reference dialogue EN","Diálogo de referência EN");next.disabled=true;
-  groundReady=false;waitReady=false;controller?.setShot(p.take);if(p.entry&&p.take===2&&p.cues===undefined)audio.sceneCue(470);
-  for(const c of p.cues??[])cueTimers.push(win.setTimeout(()=>{if(active)audio.cue(c.id);},c.at*1000/60));
-  timer=win.setTimeout(()=>{if(active){waitReady=true;refresh();}},p.waitFrames*1000/60);
+  groundReady=false;waitReady=false;refresh();
+  const begin=()=>{
+   if(!active||pages[index]!==p)return;
+   if(p.take===112){audio.fadeMusic(60);audio.fadeCue(453,60);}
+   if(p.entry&&p.take===2&&p.cues===undefined)audio.sceneCue(470);
+   const delay=p.take===100&&p.dream?60:0;
+   for(const c of p.cues??[])cueTimers.push(win.setTimeout(()=>{if(active&&pages[index]===p)audio.cue(c.id);},(delay+c.at)*1000/60));
+   timer=win.setTimeout(()=>{if(active&&pages[index]===p){waitReady=true;refresh();}},(delay+p.waitFrames)*1000/60);
+  };
+  controller?.setShot(p.take,begin);
  }
  async function load(){
-  const g=++generation;win.clearTimeout(timer);clearCues();controller?.dispose();controller=null;groundReady=false;waitReady=false;departing=false;next.disabled=true;reload.hidden=true;speaker.textContent="";line.textContent=t("Cargando escena…","Loading scene…","Carregando cena…");
+  const g=++generation;win.clearTimeout(timer);win.clearTimeout(autoTimer);autoTimer=0;clearCues();panel.style.visibility="visible";controller?.dispose();controller=null;groundReady=false;waitReady=false;departing=false;next.disabled=true;reload.hidden=true;speaker.textContent="";line.textContent=t("Cargando escena…","Loading scene…","Carregando cena…");
   try{
    const response=await fetch(sinisterStep===undefined?"/dungeon/story-local/mt-steel.json":"/dungeon/story-local/sinister-prelude.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});
    if(!response.ok)throw Error("Missing assets");
    const raw:unknown=await response.json();if(!active||g!==generation)return;
    if(sinisterStep!==undefined)pages=sinisterPreludePages(raw,sinisterStep,save.partner);else if(returnStep===undefined)pages=steelChapterPages(raw,retry,save.partner);else {const result=steelReturnPages(raw,returnStep,save.partner);pages=result.pages;graph=result.graph;}index=0;startGround();paint();
-  }catch(error){if(!active||g!==generation)return;line.textContent=sinisterStep!==undefined?t("Faltan recursos de la historia. Ejecuta npm run gba:sinister:install-local. Tu partida sigue guardada.","Story resources missing. Run npm run gba:sinister:install-local. Your save is preserved.","Recursos da história ausentes. Execute npm run gba:sinister:install-local. Seu progresso está salvo."):t("Faltan recursos locales de Monte Acero. Ejecuta el compilador con --install. Tu partida sigue guardada.","Mt. Steel local assets missing. Run compiler with --install. Your save is preserved.","Recursos locais ausentes. Execute o compilador com --install. Seu progresso está salvo.");status.textContent="";reload.hidden=false;}
+  }catch(error){if(!active||g!==generation)return;line.textContent=sinisterStep!==undefined?t("Faltan recursos de la historia. Ejecuta npm run gba:sinister:install-local. Tu partida sigue guardada.","Story resources missing. Run npm run gba:sinister:install-local. Your save is preserved.","Recursos da história ausentes. Execute npm run gba:sinister:install-local. Seu progresso está salvo."):t("Faltan recursos locales de Monte Acero. Ejecuta npm run gba:mt-steel:install-local y npm run gba:mt-steel:night-assets. Tu partida sigue guardada.","Mt. Steel local assets missing. Run compiler with --install. Your save is preserved.","Recursos locais ausentes. Execute o compilador com --install. Seu progresso está salvo.");status.textContent="";reload.hidden=false;}
  }
  function choose(target:number){const p=pages[index]!;if(p.nicknamePrompt){if(target===0){choices.replaceChildren();nickname.hidden=false;next.hidden=false;nickname.focus();}else if(target===1&&onFinish("")){waitReady=false;refresh();}return;}jump(target);}
  function jump(target:number){const branch=graph[String(target)];if(!branch)return;pages=branch;index=0;paint();}
@@ -138,5 +152,5 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
  let directionHeld=false;
  function poll(){if(!active)return;const pad=doc.hasFocus()?activeGamepad(win):null;const direction=pad?.buttons[12]?.pressed?-1:pad?.buttons[13]?.pressed?1:0;if(direction&&!directionHeld&&choices.children.length){choiceIndex=(choiceIndex+direction+choices.children.length)%choices.children.length;refresh();}directionHeld=!!direction;const down=!!pad?.buttons[0]?.pressed;if(down&&!pressed)advance();pressed=down;raf=win.requestAnimationFrame(poll);}
  raf=win.requestAnimationFrame(poll);void load();
- return {dispose(){active=false;++generation;win.clearTimeout(timer);clearCues();win.cancelAnimationFrame(raf);win.removeEventListener("keydown",key);controller?.dispose();audio.dispose();section.remove();}};
+ return {dispose(){active=false;++generation;win.clearTimeout(timer);win.clearTimeout(autoTimer);clearCues();win.cancelAnimationFrame(raf);win.removeEventListener("keydown",key);controller?.dispose();audio.dispose();section.remove();}};
 }
