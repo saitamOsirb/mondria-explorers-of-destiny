@@ -10,9 +10,10 @@ function block(source,name){
 }
 export function extractSteelPages(script,variant){
  if(![1,2,3].includes(variant))throw Error("Invalid partner variant");
- const pages=[];let wait=0,branch=false;
+ const pages=[];let wait=0,branch=false,cues=[];
  for(const line of script.split("\n")){
   const w=line.match(/\bWAIT\((\d+)\)/);if(w){wait+=Number(w[1]);continue;}
+  const cue=line.match(/\bFANFARE_PLAY2\((\d+)\)/);if(cue){cues.push({id:Number(cue[1]),at:wait});continue;}
   if(/\bMSG_VAR\(2, PARTNER_TALK_KIND, 1\)/.test(line)){branch=true;continue;}
   const alt=line.match(/\bVARIANT\(\/\* == \*\/\s*1,\s*_\(("(?:\\.|[^"\\])*")\)\)/);
   const def=line.match(/\bVARIANT_DEFAULT\(_\(("(?:\\.|[^"\\])*")\)\)/);
@@ -20,7 +21,7 @@ export function extractSteelPages(script,variant){
   if(alt||def){if(!branch)throw Error("Unexpected variant");if(variant===1?!alt:!def)continue;}
   else if(npc)branch=false;
   else {if(/\bMSG_/.test(line))throw Error("Unsupported dialogue opcode");if(line.trim()&&!line.includes("PORTRAIT"))branch=false;continue;}
-  pages.push({speakerSlot:npc?Number(npc[1]):1,text:JSON.parse(npc?npc[2]:(alt??def)[1]),waitFrames:wait});wait=0;
+  pages.push({speakerSlot:npc?Number(npc[1]):1,text:JSON.parse(npc?npc[2]:(alt??def)[1]),waitFrames:wait,cues});wait=0;cues=[];
  }
  return pages;
 }
