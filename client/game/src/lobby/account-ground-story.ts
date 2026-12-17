@@ -6,7 +6,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;starterWake?:boolean;effect?:number;effectDelayMs?:number;turnDelayMs?:number;turnFrameMs?:number;faceMovement?:boolean};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;pmdSleep?:boolean;starterWake?:boolean;effect?:number;effectDelayMs?:number;turnDelayMs?:number;turnFrameMs?:number;faceMovement?:boolean};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -17,7 +17,7 @@ export function accountActorPosition(actor:Actor,progress:number){
     actor.toY!==undefined?actor.y+(actor.toY-actor.y)*p:actor.y,
   walking:accountActorHasMotion(actor)&&p<1,visible:!actor.exit&&(actor.toY===undefined||p<1)||!!actor.exit&&p<1};
 }
-type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream"|"mt-steel-entry"|"wigglytuff-square";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number};
+type Shot={map:"reunion"|"outside"|"inside"|"thunderwave-entry"|"thunderwave-end"|"thunderwave-dream"|"mt-steel-entry"|"wigglytuff-square";cx:number;cy:number;actors:Actor[];centered?:boolean;flashIn?:boolean;flashOut?:boolean;holdMs?:number;blackFade?:{inMs?:number;outAtMs?:number;outMs?:number};shake?:1|2};
 const ROOT="/dungeon/awakening/";
 const WIDTH=240,HEIGHT=160;
 /** Wide camera uses the full source map, like the awakening viewer.
@@ -67,7 +67,9 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   if(take>=600)return {map:"wigglytuff-square",cx:776,cy:292,actors:[point(hero,97,37,4,false),point(partner,97,39,4,false),point(40,97,33,0,true),...(take===601?[point(81,79,37,6,true),point(81,77,39,6,true)]:[])]};
   if(take===500)return {map:"outside",cx:276,cy:292,actors:[point(hero,34,28,0,true),point(partner,34,45,4,true)]};
   if(take>=400){return {map:"outside",cx:276,cy:340,actors:[point(hero,32,44,4,true),point(partner,36,44,4,true),...(take===400?[point(50,32,40,0,true),point(81,36,40,0,true),point(81,34,38,0,true),point(51,34,42,0,true)]:[point(81,36,40,0,true),point(81,34,38,0,true)])]};}
-  if(take>=100&&take<200)return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
+  if(take===90)return {map:"inside",cx:240,cy:276,actors:[{...point(hero,30,29,0,false),sleepMs:4001,pmdSleep:true}],holdMs:4000,blackFade:{inMs:1000,outAtMs:3000,outMs:1000}};
+  if(take===112)return {map:"thunderwave-dream",cx:244,cy:156,actors:[],holdMs:1500,blackFade:{outAtMs:0,outMs:1000}};
+  if(take>=100&&take<112)return {map:"thunderwave-dream",cx:244,cy:156,actors:[],...(take===100?{blackFade:{inMs:1000},holdMs:1000}:{}),...(take===107?{shake:2 as const}:take>=108?{shake:1 as const}:{})};
   if(take>=200&&take<300){const page=take-200;
    return {map:"inside",cx:240,cy:276,actors:page===0?[]:[point(hero,30,29,page>=4?0:2,true),...(page>=4&&page<13?[point(51,30,35,4,true)]:[])]};
   }
@@ -164,12 +166,12 @@ interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:numbe
 function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
  return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
 }
-interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite;source?:string;directionOrder?:"gba"|"pmd"}>;storyActorSources?:Record<string,{source?:string}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
-interface LoadedActor {directionOrder:"gba"|"pmd";actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
+interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite;source?:string;directionOrder?:"gba"|"pmd"}>;storyActorSources?:Record<string,{source?:string}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite&{source?:string}>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
+interface LoadedActor {directionOrder:"gba"|"pmd";actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite;directionOrder?:"gba"|"pmd"};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"||shot.map==="mt-steel-entry"||shot.map==="wigglytuff-square"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
-export interface AccountGroundController {setShot(take:number):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
+export interface AccountGroundController {setShot(take:number,onStart?:()=>void):void;setReunionWindow(timeline:ReunionTimeline,window:{from:number;to:number},cue:(id:number)=>void):void;dispose():void}
 export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,beat:IntroCinematicBeat|"tiny-woods-defeat"|"post-thunderwave-base"|"magnemite-letter"|"thunderwave-arrival"|"thunderwave-retry"|"thunderwave-dream"|"thunderwave-mailbox"|"thunderwave-mail-warning"|"thunderwave-mail-reminder"|"mt-steel-arrival"|"sinister-prelude",save:AccountCampaignSave,onStatus:(state:"loading"|"ready"|"missing",detail?:string)=>void):AccountGroundController{
  const ctx=canvas.getContext("2d"),win=doc.defaultView!;
  canvas.width=WIDTH;canvas.height=HEIGHT;
@@ -187,7 +189,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
  };
  let quiz:Promise<Quiz>|null=null;
  type Playback={timeline:ReunionTimeline;window:{from:number;to:number};cue:(id:number)=>void};
- const setShot=(take:number,playback?:Playback)=>{
+ const setShot=(take:number,playback?:Playback,onStart?:()=>void)=>{
   const current=++generation;win.cancelAnimationFrame(raf);
   onStatus("loading"); // Keep the preceding frame visible while decoding the next shot.
   const shot=accountGroundShot(beat,playback?0:take,save.hero,save.partner);
@@ -216,7 +218,13 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      if(!validStorySheet(walkImage,walkMeta))throw Error("Invalid story Walk atlas for species "+actor.id);
      loaded.walk={meta:walkMeta,image:walkImage};
     }
-    if(actor.sleepMs){
+    if(actor.pmdSleep){
+     const sleepMeta=data.storySleepSprites?.[actor.id];
+     if(sleepMeta?.source!=="local-pmdo")throw Error("Missing PMD Sleep animation "+actor.id+"; run gba:mt-steel:night-assets");
+     const src=await image(ROOT+"story-actors/sleep/"+actor.id+".webp");
+     if(!validStorySheet(src,sleepMeta))throw Error("Invalid PMD Sleep animation "+actor.id);
+     loaded.sleep={image:src,meta:sleepMeta,directionOrder:"pmd"};
+    }else if(actor.sleepMs){
      const loadNative=async(command:number)=>{
       const meta=data.storyNativeSprites?.[String(command)]?.[actor.id];
       if(!meta)throw Error("Missing native story animation "+command+" for "+actor.id);
@@ -231,7 +239,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     return loaded;
    }));
    if(!active||current!==generation)return;
-   const started=win.performance.now();
+   const started=win.performance.now();onStart?.();
    let camera:ReturnType<typeof fitAccountGroundCamera>|null=null;
    let lastPaint=-Infinity,lastRatio=0,ready=false,lastFilter:string|undefined,lastScale=0,lastMapRevision=-1;
    const moving=!!playback||actors.some(entry=>accountActorHasMotion(entry.actor));
@@ -253,8 +261,15 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
     }
     if(!camera||(!changed&&((reduced&&ready)||now-lastPaint<1000/30))){raf=win.requestAnimationFrame(paint);return;}
     lastPaint=now;
-    const {left,top,width,height}=camera;
+    let {left,top}=camera;const {width,height}=camera;
     const elapsed=reduced?Math.max(4096,hold):Math.max(0,now-started);
+    if(!reduced&&shot.shake){
+     // Source mode 2: 3-tick interval, amplitude 2px; mode 1: 4 ticks, amplitude 8px.
+     // Deterministic visual RNG is isolated from gameplay RNG.
+     const tick=Math.floor(elapsed*60/1000/(shot.shake===2?3:4)),amp=shot.shake===2?1:4;
+     const jitter=(salt:number)=>((Math.imul(tick+salt,1664525)>>>16)%5-2)*amp;
+     left=Math.max(0,Math.min(bg.naturalWidth-width,left+jitter(11)));top=Math.max(0,Math.min(bg.naturalHeight-height,top+jitter(37)));
+    }
     const scale=prepareRemasteredCanvas(ctx!,width,height,filter);lastScale=scale;lastMapRevision=remasteredMapRevision();
     ctx!.clearRect(0,0,width,height);
     drawRemasteredMap(ctx!,bg,left,top,width,height,0,0,width,height);
@@ -275,7 +290,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const waking=entry.wake&&elapsed>=sleepEnd&&elapsed<sleepEnd+1000/6;
      const pose=sleeping?entry.sleep:waking?entry.wake:walking||undefined;
      const meta=pose?.meta??entry.meta,src=pose?.image??entry.idle;
-     const row=storyAtlasRow(entry.row,sleeping||waking?"gba":entry.directionOrder,meta.sheetHeight/meta.height);
+     const row=storyAtlasRow(entry.row,sleeping?(entry.sleep?.directionOrder??"gba"):waking?"gba":entry.directionOrder,meta.sheetHeight/meta.height);
      const durations=meta.directionDurations?.[row]??meta.durations;
      const animationElapsed=waking?elapsed-sleepEnd:entry.walking?Math.max(0,elapsed-(entry.actor.delayMs??0)):Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
      const frame=waking?0:dungeonAnimationFrameIndex(durations,animationElapsed);
@@ -284,11 +299,15 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;const effectElapsed=elapsed-(entry.actor.effectDelayMs??0);if(effectElapsed>=0&&(meta.loop||effectElapsed<total)){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:effectElapsed);drawRemasteredActor(ctx!,scale,image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
     }
     if(!reduced&&(shot.flashIn||shot.flashOut)){const alpha=shot.flashIn?Math.max(0,1-elapsed/1000):Math.max(0,Math.min(1,(elapsed-667)/1000));if(alpha>0){ctx!.fillStyle="rgba(255,255,255,"+alpha+")";ctx!.fillRect(0,0,width,height);}}
+    if(shot.blackFade){
+     const f=shot.blackFade,alpha=f.outAtMs!==undefined&&elapsed>=f.outAtMs?Math.min(1,(elapsed-f.outAtMs)/(f.outMs??1)):f.inMs?Math.max(0,1-elapsed/f.inMs):0;
+     if(alpha>0){ctx!.fillStyle="rgba(0,0,0,"+alpha+")";ctx!.fillRect(0,0,width,height);}
+    }
     if(!ready&&(playback?phase>=playback.window.to:elapsed>=hold)){ready=true;onStatus("ready");}
     if(active&&current===generation)raf=win.requestAnimationFrame(paint);
    }
    paint(started);
   })().catch(error=>{if(active&&current===generation){console.warn("Explorers story asset:",error);onStatus("missing",error instanceof Error?error.message:String(error));}});
  };
- return {setShot,setReunionWindow(timeline,window,cue){if(beat==="rescue-celebration")setShot(0,{timeline,window,cue});},dispose(){active=false;++generation;win.cancelAnimationFrame(raf);observer.disconnect();win.removeEventListener("resize",resized);}};
+ return {setShot(take,onStart){setShot(take,undefined,onStart);},setReunionWindow(timeline,window,cue){if(beat==="rescue-celebration")setShot(0,{timeline,window,cue});},dispose(){active=false;++generation;win.cancelAnimationFrame(raf);observer.disconnect();win.removeEventListener("resize",resized);}};
 }
