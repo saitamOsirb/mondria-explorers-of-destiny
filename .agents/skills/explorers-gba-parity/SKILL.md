@@ -22,13 +22,13 @@ Trabajar en bloques verticales amplios, directamente en main cuando ese sea el f
 
 ## Flujo obligatorio por bloque
 
-1. Inspeccionar el flujo que se ejecuta con npm start → iniciar sesión → Nueva partida o continuar → escena/expedición. Identificar las rutas, consumidores, mensajes WebSocket, datos persistidos, paquete servido y diferencias concretas con la referencia. Empezar por la primera divergencia cronológica pendiente.
+1. Inspeccionar el flujo que se ejecuta con npm start → iniciar sesión → Nueva partida o continuar → escena/expedición. Identificar las rutas, consumidores, mensajes WebSocket, datos persistidos, paquete servido y diferencias concretas con la referencia. Priorizar divergencias cronológicas sin bloquear otras correcciones verificables del alcance autorizado.
 2. Recuperar o extraer evidencias de la ROM: offsets, región/hash, scripts y ramas, posiciones, animaciones, tiempos, diálogos, recursos, audio y condiciones. Contrastar con la referencia versionada y observaciones reales. No inventar datos para cubrir huecos; distinguir evidencia estática, hipótesis y observación de ejecución.
 3. Preparar un contrato versionado y validado para datos de escena o reglas. Comprobar dependencias y formatos, resolver rutas y reportar recursos ausentes; no confundir exportar JSON con activar contenido. Mantener WebP para imágenes web y Ogg/Opus para audio nuevo cuando sea compatible con el consumidor; preservar contratos existentes y comprobar cualquier cambio de formato.
 4. Implementar la ruta productiva: lógica autoritativa en server/src, renderizado y audio en el cliente realmente cargado, integración con campaña y checkpoints. Conectar el compilador/exportador al paquete que usa el juego; no modificar únicamente el preview, el motor TypeScript retirado ni sus pruebas. Para recursos locales, proporcionar instalación reproducible y segura con validación previa, sin publicar la ROM ni sobrescribir sin protección.
 5. Verificar persistencia y compatibilidad: partidas nuevas, reanudación, reconexión, repetición de mensajes, desbloqueos y recompensas idempotentes. No resetear ni migrar destructivamente PostgreSQL. Mantener progreso previo o definir una migración explícita y probada; evitar que cambiar una longitud de escena desplace checkpoints de partidas guardadas.
 6. Ejecutar pruebas que importen las implementaciones reales y recorran el contrato cliente/servidor. Compilar y verificar el paquete que sirve npm start, no solo un bundle QA. Comparar el resultado visual, sonoro y jugable con la ROM local. Si no hay acceso a ella o al navegador, dejar esa comprobación pendiente.
-7. Actualizar PARITY.md, CHANGELOG.md y documentación afectada, registrar evidencia, commit y pruebas ejecutadas. Entregar el resultado integrado en un bloque amplio sin avanzar sobre otra escena como si la anterior estuviera certificada.
+7. Actualizar PARITY.md, CHANGELOG.md y documentación afectada, registrar evidencia, commit y pruebas ejecutadas. Entregar el resultado integrado en un bloque amplio sin declarar certificadas las escenas pendientes; se puede implementar otras escenas del alcance autorizado aunque falte validación local.
 
 ## Secuencia cronológica de trabajo
 
@@ -65,7 +65,7 @@ Indicar cambios productivos visibles, trazabilidad desde ROM hasta juego, prueba
 
 ## Cierre de misión
 
-Antes de declarar una misión completa, registrar evidencia por cada rama: entrada, victoria, derrota, reintento, retorno, sueño/descanso y desbloqueo de la próxima misión. Comprobar que las acciones manuales y el estado persistido no permiten saltar escenas requeridas; distinguir recuento de diálogos de paridad de ejecución. Si la ROM no está disponible, dejar el cierre explícitamente pendiente, incluso si todas las pruebas sintéticas pasan.
+Para certificar una misión completa, registrar evidencia por cada rama: entrada, victoria, derrota, reintento, retorno, sueño/descanso y desbloqueo de la próxima misión. Comprobar que las acciones manuales y el estado persistido no permiten saltar escenas requeridas; distinguir recuento de diálogos de paridad de ejecución. Si la ROM no está disponible, dejar el cierre explícitamente pendiente, incluso si todas las pruebas sintéticas pasan.
 
 ## Separación de fuentes gráficas
 
@@ -74,3 +74,7 @@ Aplicar la política PMDCollab de AGENTS.md: mantener sprites y animaciones de p
 ## Entregas amplias obligatorias
 
 Cada solicitud de continuar autoriza ejecutar todas las subtareas no destructivas del capítulo en curso y publicar en main sin confirmaciones intermedias. Priorizar bloques verticales que incluyan extracción, integración real cliente/Go, persistencia, recuperación, pruebas y documentación. No finalizar con una reiteración de pendientes si es posible entregar código. Agrupar validaciones locales en un único bloque; los pipelines del plan gratuito no son requisito para avanzar, pero registrar honestamente las pruebas no ejecutadas. Verificar el SHA remoto tras publicar. No confundir investigación con implementación ni declarar paridad sin evidencia.
+
+## Implementación sin bloqueos de validación local
+
+La falta de acceso a la ROM, navegador local, PostgreSQL, CI o entorno de compilación no impide escribir, integrar y publicar código sustentado por las referencias versionadas. Separar implementación de certificación: registrar las validaciones pendientes sin detener cambios independientes. No exigir playtests, capturas, informes locales ni confirmaciones intermedias para continuar el desarrollo autorizado. Si una operación falla, continuar con las demás tareas viables. Priorizar cambios productivos concretos sobre mensajes de estado; entregar código y commits cuando sea viable. Mantener protección de guardados, privacidad de recursos y honestidad sobre pruebas y fidelidad. No inventar datos originales faltantes.
