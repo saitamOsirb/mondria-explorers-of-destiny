@@ -706,3 +706,8 @@
 
 - La plaza y las validaciones de comandos de expedición se ejecutan en Go.
 - CI ejecuta las pruebas del servidor con PostgreSQL y verifica el arranque de la distribución de Compose con autenticación local.
+
+### Monte Acero — audio de escenas
+
+- Extraer señales FANFARE_PLAY2 y esperas de entrada/reintento y rescate; consumirlas en la entrada productiva con compatibilidad para paquetes antiguos.
+- Añadir regresión de variantes; reproducción de señales de cumbre y validación ROM pendientes.
