@@ -91,12 +91,19 @@ try{
    const assets=await resolvePmdoActorSource(repo,id,requestedAssets);
    const {png,shadowPng,...meta}=await loadAwakeningSprite(assets,id,"Sleep");
    if(meta.sheetWidth!==meta.width*meta.durations.length||![1,8].includes(meta.sheetHeight/meta.height))throw Error("Invalid PMD Sleep atlas "+id);
-   loaded.push({id,png,meta});
+   const portraits=[];
+   for(const [expression,name] of [[0,"Normal"],[12,"Surprised"]]){
+    const file=join(assets,"Portrait",String(id).padStart(4,"0"),name+".png");
+    const data=await readFile(file);
+    if(data.length<24||data.toString("hex",0,8)!=="89504e470d0a1a0a"||data.readUInt32BE(16)!==40||data.readUInt32BE(20)!==40)throw Error("Invalid dream portrait "+file);
+    portraits.push({expression,data});
+   }
+   loaded.push({id,png,meta,portraits});
   }
   quiz.storySleepSprites??={};
-  for(const {id,png,meta} of loaded){replaceActors.add(id);await image("story-actors/sleep/"+id+".webp",png);quiz.storySleepSprites[id]={...meta,source:"local-pmdo"};}
+  for(const {id,png,meta,portraits} of loaded){replaceActors.add(id);await image("story-actors/sleep/"+id+".webp",png);quiz.storySleepSprites[id]={...meta,source:"local-pmdo"};for(const {expression,data} of portraits)await image("story-portraits/"+id+"-"+expression+".webp",data);}
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
-  console.log("Validated PMD Sleep actors: "+ids.join(","));
+  console.log("Validated PMD Sleep actors and 32 dream portraits: "+ids.join(","));
  }else if(sleepOnly){
   const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);
   if(!romPath)throw Error("--sleep-scenes requires --rom <original GBA ROM>");
