@@ -4,7 +4,7 @@ import {join,resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
 import {exportAccountStoryMaps,exportAccountDestinationMaps,ACCOUNT_DESTINATION_MAPS} from "./red-account-story-maps.mjs";
-import {resolvePmdoActorSource} from "./local-story-resource-source.mjs";
+import {resolvePmdoActorSource,pmdoSourceCandidates} from "./local-story-resource-source.mjs";
 import {loadAwakeningSprite} from "./red-awakening.mjs";
 import {imageArgs,assertTextureSize,runConversion,assetMetadata} from "../assets/media-profiles.mjs";
 const here=dirname(fileURLToPath(import.meta.url)),args=process.argv.slice(2),arg=(name,fallback)=>args.includes(name)?args[args.indexOf(name)+1]:fallback;
@@ -93,15 +93,33 @@ try{
    if(meta.sheetWidth!==meta.width*meta.durations.length||![1,8].includes(meta.sheetHeight/meta.height))throw Error("Invalid PMD Sleep atlas "+id);
    const portraits=[];
    for(const [expression,name] of [[0,"Normal"],[12,"Surprised"]]){
-    const file=join(assets,"Portrait",String(id).padStart(4,"0"),name+".png");
-    const data=await readFile(file);
-    if(data.length<24||data.toString("hex",0,8)!=="89504e470d0a1a0a"||data.readUInt32BE(16)!==40||data.readUInt32BE(20)!==40)throw Error("Invalid dream portrait "+file);
-    portraits.push({expression,data});
+    const dex=String(id).padStart(4,"0");
+    // Portraits and sprites can be installed in separate catalogs.
+    const catalog=join(repo,"client/public/dungeon/portraits",dex,name+".webp");
+    const candidates=[catalog,...[assets,...pmdoSourceCandidates(repo,requestedAssets)].flatMap(base=>["Portrait","portrait"].map(dir=>join(base,dir,dex,name+".png")))];
+    let data,webp;
+    for(const file of candidates){
+     try{
+      const raw=await readFile(file);
+      if(file.endsWith(".webp")){
+       const info=JSON.parse(await readFile(join(repo,"client/public/dungeon/portraits/manifest.json"),"utf8"));
+       const entry=info.entries?.find(e=>e.path===dex+"/"+name+".webp");
+       if(!entry||entry.bytes!==raw.length||entry.sha256!==createHash("sha256").update(raw).digest("hex")||raw.toString("ascii",0,4)!=="RIFF"||raw.toString("ascii",8,12)!=="WEBP")throw Error("Invalid catalog portrait "+file);
+       webp=raw;
+      }else{
+       if(raw.length<24||raw.toString("hex",0,8)!=="89504e470d0a1a0a"||raw.readUInt32BE(16)!==40||raw.readUInt32BE(20)!==40)throw Error("Invalid dream portrait "+file);
+       data=raw;
+      }
+      break;
+     }catch(error){if(error.code!=="ENOENT"&&error.code!=="ENOTDIR")throw error;}
+    }
+    if(!data&&!webp)throw Error("Missing PMD "+name+" portrait for "+id+". Install the separate portrait catalog: npm run dungeon:portraits:install");
+    portraits.push({expression,data,webp});
    }
    loaded.push({id,png,meta,portraits});
   }
   quiz.storySleepSprites??={};
-  for(const {id,png,meta,portraits} of loaded){replaceActors.add(id);await image("story-actors/sleep/"+id+".webp",png);quiz.storySleepSprites[id]={...meta,source:"local-pmdo"};for(const {expression,data} of portraits)await image("story-portraits/"+id+"-"+expression+".webp",data);}
+  for(const {id,png,meta,portraits} of loaded){replaceActors.add(id);await image("story-actors/sleep/"+id+".webp",png);quiz.storySleepSprites[id]={...meta,source:"local-pmdo"};for(const {expression,data,webp} of portraits){const name="story-portraits/"+id+"-"+expression+".webp";if(webp){const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,webp);pending.set(name,dest);}else await image(name,data);}}
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
   console.log("Validated PMD Sleep actors and 32 dream portraits: "+ids.join(","));
  }else if(sleepOnly){
