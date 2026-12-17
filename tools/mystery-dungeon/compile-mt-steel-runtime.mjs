@@ -39,6 +39,25 @@ export function extractSteelPrelude(script){
  }
  return pages;
 }
+// GS12 g2 is a dialogue-free station. Preserve its parallel actor cue and
+// GS162 g2's fade/camera/audio boundaries rather than fabricating a page.
+export function compileSteelNightDream(inside,dream){
+ const station=(source,map,group)=>block(source,"s_gs"+map+"_g"+group+"_s0_station_sref_script");
+ const actor=(source,map,group)=>block(source,"s_gs"+map+"_g"+group+"_s0_lives0_dlg0");
+ const ordered=(code,markers)=>{let pos=-1;for(const marker of markers){const next=code.indexOf(marker,pos+1);if(next<0)throw Error("Missing night/dream command "+marker);pos=next;}};
+ const nightStation=station(inside,12,2),nightActor=actor(inside,12,2);
+ ordered(nightStation,["SELECT_MAP(MAP_TEAM_BASE_INSIDE)","BGM_STOP","FLASH_FROM(TRUE, PALUTIL_KIND_13, 60, RGB_U32(0x00, 0x00, 0x00))","AWAIT_CUE(3)","FLASH_TO(TRUE, PALUTIL_KIND_13, 60, RGB_U32(0x00, 0x00, 0x00))","RET"]);
+ ordered(nightActor,["CALL_SCRIPT(INIT_SLEEP_FUNC)","WAIT(120)","ALERT_CUE(3)","HALT"]);
+ const dreamStation=station(dream,162,2),dreamActor=actor(dream,162,2);
+ ordered(dreamStation,["SELECT_MAP(MAP_PERSONALITY_TEST_CYAN)","BGM_SWITCH(MUS_DREAM)","0x22, 0x01","AWAIT_CUE(3)","FANFARE_FADEOUT2(60, 453)","BGM_FADEOUT(60)","0x23, 0x01","0x97, 0x00","WAIT(30)","RET"]);
+ ordered(dreamActor,["SELECT_ANIMATION(6)","WAIT(60)","TEXTBOX_CLEAR","WAIT(60)","TEXTBOX_CLEAR","WAIT(30)","FANFARE_PLAY2(453)","0x97, 0x00,  0x0002","WAIT(30)","0x97, 0x00,  0x0001","PORTRAIT(PLACEMENT_LEFT_BOTTOM_2, 0x0000, 0x0000000c)","PORTRAIT_REP(0x0000, 0x00000000)","ALERT_CUE(3)","HALT"]);
+ const nightPosition=inside.match(/s_gs12_g2_s0_lives\[\][^]*?\{\s*30,\s*29,\s*0,\s*CPOS_HALFTILE\s*\}/);
+ const dreamPosition=dream.match(/s_gs162_g2_s0_lives\[\][^]*?\{\s*30,\s*19,\s*CPOS_HALFTILE,\s*CPOS_HALFTILE\s*\}/);
+ if(!nightPosition||!dreamPosition)throw Error("Unexpected sleep/dream actor position");
+ const pages=extractSteelPrelude(dreamActor);
+ if(pages.length!==12||pages.map(p=>p.waitFrames).join(",")!=="60,0,0,0,60,0,0,60,0,0,0,0"||pages[7].cues.length!==1||pages[7].cues[0].id!==453||pages[7].cues[0].at!==30)throw Error("Unexpected dream message/cue order");
+ return {night:{map:12,group:2,pages:[],fadeInFrames:60,sleepFrames:120,fadeOutFrames:60,cue:3},dream:{map:162,group:2,pages,fadeInFrames:60,fadeOutFrames:60,tailFrames:30,fadeCue:453,shakeAt:7,shakeChangeAt:8,portraitAt:8,portraitExpression:12}};
+}
 export function compileSteelPrelude(dream,inside,events){
  const event=id=>block(events,"s_script_EVENT_M01E02B_L00"+id);
  const required=[["EXECUTE_SUBSTATION(MAP_TEAM_BASE_INSIDE, 2, 0)","EXECUTE_SUBSTATION(162, 2, 0)","EXECUTE_SUBSTATION(MAP_TEAM_BASE_INSIDE, 20, 0)"],["EXECUTE_SUBSTATION(182, 1, 0)","NEXT_DUNGEON(0, SCRIPT_DUNGEON_MT_STEEL)"],["EXECUTE_SUBSTATION(MAP_TEAM_BASE_INSIDE, 21, 0)"],["EXECUTE_SUBSTATION(182, 2, 0)","NEXT_DUNGEON(0, SCRIPT_DUNGEON_MT_STEEL)"],["EXECUTE_SUBSTATION(183, 1, 0)","EXECUTE_SUBSTATION(MAP_TEAM_BASE, 28, 0)","SET_RESCUE_CONQUERED(RESCUE_DUNGEON_MT_STEEL)"]];
@@ -47,7 +66,7 @@ export function compileSteelPrelude(dream,inside,events){
  const dialogue=(source,map,group)=>block(source,"s_gs"+map+"_g"+group+"_s0_lives0_dlg0");
  const dreamStation=station(dream,162,2),briefingStation=station(inside,12,20),defeatStation=station(inside,12,21);
  if(!dreamStation.includes("BGM_SWITCH(MUS_DREAM)")||!briefingStation.includes("SELECT_MAP(MAP_TEAM_BASE_INSIDE)")||!defeatStation.includes("BGM_SWITCH(MUS_RESCUE_TEAM_BASE)")||!dialogue(inside,12,20).includes("CALL_SCRIPT(WAKEUP_FUNC)"))throw Error("Unexpected Mt. Steel prelude stations");
- const groups={dream:{map:162,group:2,pages:extractSteelPrelude(dialogue(dream,162,2))},briefing:{map:12,group:20,pages:[...extractSteelPrelude(briefingStation),...extractSteelPrelude(dialogue(inside,12,20))]},defeat:{map:12,group:21,pages:extractSteelPrelude(defeatStation)}};
+ const groups={...compileSteelNightDream(inside,dream),briefing:{map:12,group:20,pages:[...extractSteelPrelude(briefingStation),...extractSteelPrelude(dialogue(inside,12,20))]},defeat:{map:12,group:21,pages:extractSteelPrelude(defeatStation)}};
  for(const [key,slots] of [["dream",Array(12).fill(0).join(",")],["briefing","-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0"],["defeat","-1"]])if(groups[key].pages.map(p=>p.speakerSlot).join(",")!==slots)throw Error("Unexpected prelude pages "+key);
  return groups;
 }
