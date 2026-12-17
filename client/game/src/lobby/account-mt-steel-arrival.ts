@@ -4,7 +4,7 @@ import {activeGamepad} from "../../../src/shared/browser/gamepad/gamepad-device.
 import {createAccountStoryAudio} from "./account-story-audio.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 type Page={speakerSlot:number;text:string;waitFrames:number;mode?:"dark"|"thought"|"dialogue";cues?:{id:number;at:number}[]};
-type ShotPage=Page&{take:number;musicStep:number;entry:boolean;choices?:{target:number;text:string}[];next?:number|null;nicknamePrompt?:boolean;automatic?:boolean;dream?:boolean;portraitExpression?:0|12};
+type ShotPage=Page&{take:number;musicStep:number;entry:boolean;choices?:{target:number;text:string}[];next?:number|null;nicknamePrompt?:boolean;automatic?:boolean;dream?:boolean;portraitExpression?:0|12;localized?:boolean};
 export function steelArrivalPages(raw:unknown,retry:boolean,partner:number):Page[]{
  const p=raw as {version:number;scene:string;sourceCommit:string;variants:Record<string,{map:number;group:number;music:string;pages:Record<string,Page[]>}>};
  const g=p?.variants?.[retry?"retry":"entry"];
@@ -33,6 +33,14 @@ export function steelChapterPages(raw:unknown,retry:boolean,partner:number):Shot
   ...group("briefing",12,20,"-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0",200)
  ];
  return [...prelude,...entry.map((p,i)=>({...p,take:i,musicStep:23,entry:true}))];
+}
+export function applySteelDreamSpanish(pages:ShotPage[],raw:unknown):ShotPage[]{
+ const data=raw as {version?:number;scene?:string;language?:string;sourceCommit?:string;romMd5?:string;referencePages?:string[];pages?:Page[]};
+ const dream=pages.filter(p=>p.dream);
+ if(data?.version!==1||data.scene!=="mt-steel-dream"||data.language!=="es"||data.sourceCommit!=="ce5a84a02e9bc5101977908da470fa85fc59e5ff"||data.romMd5!=="9837da1fdfe900c52f2109d9718d4e85"||dream.length!==12||data.referencePages?.length!==12||data.pages?.length!==12)throw Error("Invalid Spanish dream package");
+ const translated=data.pages;
+ for(let i=0;i<12;i++){const p=translated[i],original=dream[i]!;if(!p||data.referencePages[i]!==original.text||typeof p.text!=="string"||!p.text.trim()||p.text.length>4096||p.speakerSlot!==original.speakerSlot||p.mode!==original.mode||p.waitFrames!==original.waitFrames||JSON.stringify(p.cues)!==JSON.stringify(original.cues))throw Error("Spanish dream reference mismatch");}
+ let i=0;return pages.map(p=>p.dream?{...p,text:translated[i++]!.text,localized:true}:p);
 }
 type ReturnSegment={pages:Page[];choices:{target:number;text:string}[];next:number|null};
 function steelReturnPages(raw:unknown,step:number,partner:number){
@@ -129,7 +137,7 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
   }win.clearTimeout(timer);win.clearTimeout(autoTimer);autoTimer=0;clearCues();reload.hidden=true;choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)choose(c.target);};choices.append(b);}if(p.take!==192&&!p.dream)audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=sinisterStep!==undefined?({0:save.heroName,1:save.partnerName,2:"Gengar",3:"Ekans",4:"Medicham",5:p.take===713?"Pelipper":"Caterpie"} as Record<number,string>)[p.speakerSlot]??"":p.take>=600?({0:save.heroName,1:save.partnerName,2:"Wigglytuff",3:"Magnemite",4:"Magnemite"} as Record<number,string>)[p.speakerSlot]??"":returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
   const names=sinisterStep!==undefined?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Gengar",NAME_3:"Ekans",NAME_4:"Medicham",NAME_5:p.take===713?"Pelipper":"Caterpie"}:p.take>=600?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Wigglytuff",NAME_3:"Magnemite",NAME_4:"Magnemite"}:p.take>=400?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Diglett",NAME_3:"Magnemite",NAME_4:"Dugtrio"}:{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Dugtrio",NAME_3:"Diglett",NAME_4:"Skarmory"};
   line.textContent=p.text.replace(/\{(NAME_[0-5])\}/g,(_,key:string)=>names[key as keyof typeof names]??"").replaceAll("{VALUE_0}","9").replaceAll("{WAIT_PRESS}","\n\n").replace(/\{COLOR [A-Z_]+\}|\{RESET\}|\{CENTER_ALIGN\}/g,"").trim();
-  status.textContent=(index+1)+"/"+pages.length+" · "+t("Diálogo de referencia EN","Reference dialogue EN","Diálogo de referência EN");next.disabled=true;
+  status.textContent=(index+1)+"/"+pages.length+" · "+(p.localized?"Diálogo original ES":t("Diálogo de referencia EN","Reference dialogue EN","Diálogo de referência EN"));next.disabled=true;
   groundReady=false;waitReady=false;refresh();
   const begin=()=>{
    if(!active||pages[index]!==p)return;
@@ -148,8 +156,8 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
    const response=await fetch(sinisterStep===undefined?"/dungeon/story-local/mt-steel.json":"/dungeon/story-local/sinister-prelude.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});
    if(!response.ok)throw Error("Missing assets");
    const raw:unknown=await response.json();if(!active||g!==generation)return;
-   if(sinisterStep!==undefined)pages=sinisterPreludePages(raw,sinisterStep,save.partner);else if(returnStep===undefined)pages=steelChapterPages(raw,retry,save.partner);else {const result=steelReturnPages(raw,returnStep,save.partner);pages=result.pages;graph=result.graph;}index=0;startGround();paint();
-  }catch(error){if(!active||g!==generation)return;line.textContent=sinisterStep!==undefined?t("Faltan recursos de la historia. Ejecuta npm run gba:sinister:install-local. Tu partida sigue guardada.","Story resources missing. Run npm run gba:sinister:install-local. Your save is preserved.","Recursos da história ausentes. Execute npm run gba:sinister:install-local. Seu progresso está salvo."):t("Faltan recursos locales de Monte Acero. Ejecuta npm run gba:mt-steel:install-local y npm run gba:mt-steel:night-assets. Tu partida sigue guardada.","Mt. Steel local assets missing. Run compiler with --install. Your save is preserved.","Recursos locais ausentes. Execute o compilador com --install. Seu progresso está salvo.");status.textContent="";reload.hidden=false;}
+   if(sinisterStep!==undefined)pages=sinisterPreludePages(raw,sinisterStep,save.partner);else if(returnStep===undefined){pages=steelChapterPages(raw,retry,save.partner);if(!retry&&language==="es"){const localized=await fetch("/dungeon/story-local/mt-steel-dream-es.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});if(!localized.ok)throw Error("Run gba:mt-steel:localize-dream");const translated:unknown=await localized.json();if(!active||g!==generation)return;pages=applySteelDreamSpanish(pages,translated);}}else {const result=steelReturnPages(raw,returnStep,save.partner);pages=result.pages;graph=result.graph;}index=0;startGround();paint();
+  }catch(error){if(!active||g!==generation)return;line.textContent=sinisterStep!==undefined?t("Faltan recursos de la historia. Ejecuta npm run gba:sinister:install-local. Tu partida sigue guardada.","Story resources missing. Run npm run gba:sinister:install-local. Your save is preserved.","Recursos da história ausentes. Execute npm run gba:sinister:install-local. Seu progresso está salvo."):t("Faltan recursos locales de Monte Acero. Ejecuta npm run gba:mt-steel:install-local y npm run gba:mt-steel:night-assets. Para español ejecuta también gba:mt-steel:localize-dream con tu ROM. Tu partida sigue guardada.","Mt. Steel local assets missing. Run compiler with --install. Your save is preserved.","Recursos locais ausentes. Execute o compilador com --install. Seu progresso está salvo.");status.textContent="";reload.hidden=false;}
  }
  function choose(target:number){const p=pages[index]!;if(p.nicknamePrompt){if(target===0){choices.replaceChildren();nickname.hidden=false;next.hidden=false;nickname.focus();}else if(target===1&&onFinish("")){waitReady=false;refresh();}return;}jump(target);}
  function jump(target:number){const branch=graph[String(target)];if(!branch)return;pages=branch;index=0;paint();}
