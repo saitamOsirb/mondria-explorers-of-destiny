@@ -56,6 +56,7 @@
     "gba:mt-steel:install-local": "node tools/mystery-dungeon/compile-mt-steel-runtime.mjs --install",
     "gba:sinister:actors": "node tools/mystery-dungeon/install-sinister-actors-local.mjs",
     "gba:sinister:install-local": "node tools/mystery-dungeon/compile-sinister-prelude.mjs && npm run gba:sinister:actors",
-    "test:gba:sinister": "node --test tools/mystery-dungeon/compile-sinister-prelude.test.mjs"
+    "test:gba:sinister": "node --test tools/mystery-dungeon/compile-sinister-prelude.test.mjs",
+    "gba:mt-steel:night-assets": "node tools/mystery-dungeon/repair-explorers-story-assets.mjs --mt-steel-night"
   }
 }
