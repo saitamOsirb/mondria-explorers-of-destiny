@@ -25,7 +25,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
  type Lane={audio:HTMLAudioElement;id:number|null;version:number;failed:boolean;pending:boolean;channel:"music"|"effect";format:"ogg"|"webm"|"mp3"};
  const bgm:Lane={audio:music,id:null,version:0,failed:false,pending:false,channel:"music",format:"webm"};
  const sfx:Lane={audio:effect,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};
- let active=true,fadeTimer:ReturnType<typeof setInterval>|undefined;
+ let active=true,fadeTimer:ReturnType<typeof setInterval>|undefined,effectFade:ReturnType<typeof setInterval>|undefined;
  const sceneLanes=new Map<number,Lane>();
  function notify(lane:Lane,kind:AudioStatus["kind"]){if(active&&lane.id!==null)report({kind,id:lane.id,channel:lane.channel});}
  function source(lane:Lane,id:number,format:Lane["format"]){
@@ -71,6 +71,7 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
   ++lane.version;lane.pending=false;lane.failed=false;lane.id=null;
   const a=lane.audio;a.onerror=null;a.pause();a.removeAttribute("src");a.load();
  }
+ function cancelEffectFade(){if(effectFade!==undefined){clearInterval(effectFade);effectFade=undefined;}effect.volume=clamp(effectsVolume);}
  function stopSceneCues(){for(const lane of sceneLanes.values())stop(lane);sceneLanes.clear();}
  return {
   stopSceneCues,
@@ -79,6 +80,11 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
    let lane=sceneLanes.get(id);
    if(!lane){const a=makeAudio();a.preload="auto";a.volume=effect.volume;lane={audio:a,id:null,version:0,failed:false,pending:false,channel:"effect",format:"webm"};sceneLanes.set(id,lane);}
    source(lane,id,"ogg");play(lane);
+  },
+  fadeCue(id:number,ticks:number){
+   if(!active||sfx.id!==id)return;
+   cancelEffectFade();const start=Date.now(),duration=Math.max(1,ticks*1000/60),version=sfx.version;
+   effectFade=setInterval(()=>{if(!active||sfx.version!==version){cancelEffectFade();return;}const p=Math.min(1,(Date.now()-start)/duration);effect.volume=clamp(effectsVolume)*(1-p);if(p===1){stop(sfx);cancelEffectFade();}},25);
   },
   fadeMusic(ticks:number){cancelFade();const start=Date.now(),duration=Math.max(1,ticks*1000/60);fadeTimer=setInterval(()=>{const p=Math.min(1,(Date.now()-start)/duration);music.volume=clamp(musicVolume)*(1-p);if(p===1){clearInterval(fadeTimer);fadeTimer=undefined;music.pause();}},25);},
   setStep(step:number){
@@ -91,12 +97,12 @@ export function createAccountStoryAudio(musicVolume:number,effectsVolume:number,
   },
   resume,retry,
   cue(id:number){
-   if(!active||effect.volume===0)return;
+   cancelEffectFade();if(!active||effect.volume===0)return;
    if(sfx.id!==id||sfx.failed)source(sfx,id,"webm");
    else{++sfx.version;sfx.pending=false;effect.pause();const version=sfx.version;effect.onerror=()=>{if(active&&sfx.version===version)fallback(sfx);};}
    try{effect.currentTime=0;}catch{/* Not yet seekable. */}
    play(sfx);
   },
-  dispose(){active=false;cancelFade();stopSceneCues();stop(bgm);stop(sfx);}
+  dispose(){active=false;cancelFade();cancelEffectFade();stopSceneCues();stop(bgm);stop(sfx);}
  };
 }
