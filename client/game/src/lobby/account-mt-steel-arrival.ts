@@ -28,8 +28,8 @@ export function steelChapterPages(raw:unknown,retry:boolean,partner:number):Shot
  if(!retry&&(night?.map!==12||night.group!==2||!Array.isArray(night.pages)||night.pages.length!==0||night.fadeInFrames!==60||night.sleepFrames!==120||night.fadeOutFrames!==60||night.cue!==3||dream?.fadeInFrames!==60||dream.fadeOutFrames!==60||dream.tailFrames!==30||dream.fadeCue!==453||dream.shakeAt!==7||dream.shakeChangeAt!==8||dream.portraitAt!==8||dream.portraitExpression!==12))throw Error("Missing original night and dream contract; run gba:mt-steel:install-local");
  const prelude:ShotPage[]=retry?group("defeat",12,21,"-1",300):[
   {speakerSlot:-1,text:"",waitFrames:0,take:90,musicStep:25,entry:false,automatic:true},
-  ...group("dream",162,2,Array(12).fill(0).join(","),100).map(p=>({...p,dream:true})),
-  {speakerSlot:-1,text:"",waitFrames:0,take:112,musicStep:24,entry:false,automatic:true},
+  ...group("dream",162,2,Array(12).fill(0).join(","),180).map(p=>({...p,dream:true})),
+  {speakerSlot:-1,text:"",waitFrames:0,take:192,musicStep:24,entry:false,automatic:true},
   ...group("briefing",12,20,"-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0",200)
  ];
  return [...prelude,...entry.map((p,i)=>({...p,take:i,musicStep:23,entry:true}))];
@@ -119,16 +119,16 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
   if(p?.dream)panel.style.visibility=ready||!reload.hidden?"visible":"hidden";else panel.style.visibility="visible";next.disabled=!ready;const buttons=[...choices.querySelectorAll<HTMLButtonElement>("button")];for(const b of buttons)b.disabled=!ready;next.hidden=buttons.length>0;if(ready)(buttons[choiceIndex]??next).focus({preventScroll:true});}
  function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,sinisterStep===undefined?"mt-steel-arrival":"sinister-prelude",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;panel.style.visibility="visible";}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else {waitReady=true;controller?.setShot(pages[index]!.take);refresh();}}});}
  function paint(){
-  nickname.hidden=true;nickname.value="";const p=pages[index]!;win.clearTimeout(timer);win.clearTimeout(autoTimer);autoTimer=0;clearCues();reload.hidden=true;choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)choose(c.target);};choices.append(b);}if(p.take!==112)audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=sinisterStep!==undefined?({0:save.heroName,1:save.partnerName,2:"Gengar",3:"Ekans",4:"Medicham",5:p.take===713?"Pelipper":"Caterpie"} as Record<number,string>)[p.speakerSlot]??"":p.take>=600?({0:save.heroName,1:save.partnerName,2:"Wigglytuff",3:"Magnemite",4:"Magnemite"} as Record<number,string>)[p.speakerSlot]??"":returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
+  nickname.hidden=true;nickname.value="";const p=pages[index]!;win.clearTimeout(timer);win.clearTimeout(autoTimer);autoTimer=0;clearCues();reload.hidden=true;choices.replaceChildren();choiceIndex=0;for(const c of p.choices??[]){const b=doc.createElement("button");b.type="button";b.className="rpg-choice";b.textContent=c.text;b.onclick=()=>{if(!b.disabled)choose(c.target);};choices.append(b);}if(p.take!==192)audio.setStep(p.musicStep);surface.style.visibility=p.mode==="dark"?"hidden":"visible";speaker.textContent=sinisterStep!==undefined?({0:save.heroName,1:save.partnerName,2:"Gengar",3:"Ekans",4:"Medicham",5:p.take===713?"Pelipper":"Caterpie"} as Record<number,string>)[p.speakerSlot]??"":p.take>=600?({0:save.heroName,1:save.partnerName,2:"Wigglytuff",3:"Magnemite",4:"Magnemite"} as Record<number,string>)[p.speakerSlot]??"":returnStep!==undefined&&p.take>=400?({0:save.heroName,1:save.partnerName,2:"Diglett",3:"Magnemite",4:"Magnemite",5:"Dugtrio"} as Record<number,string>)[p.speakerSlot]??"":p.speakerSlot===0?save.heroName:p.speakerSlot===1?save.partnerName:p.speakerSlot===2?"Dugtrio":"";
   const names=sinisterStep!==undefined?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Gengar",NAME_3:"Ekans",NAME_4:"Medicham",NAME_5:p.take===713?"Pelipper":"Caterpie"}:p.take>=600?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Wigglytuff",NAME_3:"Magnemite",NAME_4:"Magnemite"}:p.take>=400?{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Diglett",NAME_3:"Magnemite",NAME_4:"Dugtrio"}:{NAME_0:save.heroName,NAME_1:save.partnerName,NAME_2:"Dugtrio",NAME_3:"Diglett",NAME_4:"Skarmory"};
   line.textContent=p.text.replace(/\{(NAME_[0-5])\}/g,(_,key:string)=>names[key as keyof typeof names]??"").replaceAll("{VALUE_0}","9").replaceAll("{WAIT_PRESS}","\n\n").replace(/\{COLOR [A-Z_]+\}|\{RESET\}|\{CENTER_ALIGN\}/g,"").trim();
   status.textContent=(index+1)+"/"+pages.length+" · "+t("Diálogo de referencia EN","Reference dialogue EN","Diálogo de referência EN");next.disabled=true;
   groundReady=false;waitReady=false;refresh();
   const begin=()=>{
    if(!active||pages[index]!==p)return;
-   if(p.take===112){audio.fadeMusic(60);audio.fadeCue(453,60);}
+   if(p.take===192){audio.fadeMusic(60);audio.fadeCue(453,60);}
    if(p.entry&&p.take===2&&p.cues===undefined)audio.sceneCue(470);
-   const delay=p.take===100&&p.dream?60:0;
+   const delay=p.take===180&&p.dream?60:0;
    for(const c of p.cues??[])cueTimers.push(win.setTimeout(()=>{if(active&&pages[index]===p)audio.cue(c.id);},(delay+c.at)*1000/60));
    timer=win.setTimeout(()=>{if(active&&pages[index]===p){waitReady=true;refresh();}},(delay+p.waitFrames)*1000/60);
   };
