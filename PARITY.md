@@ -581,3 +581,8 @@ Adaptaciones y pendientes: se sustituyen temporalmente los días de encargos del
 ## Monte Acero — señales sonoras de entrada y cumbre
 
 El extractor de GS182 g1/g2 y GS183 g1 conserva FANFARE_PLAY2 y su posición relativa a WAIT para las variantes del compañero. El cliente productivo de entrada valida el contrato y reproduce las señales extraídas; el efecto fijo anterior solo se conserva para paquetes locales antiguos sin campo cues. El paquete de cumbre conserva ahora los datos, pero su renderer aún no reproduce esas señales. No se certifica el reloj concurrente, los cues de scripts secundarios ni los tiempos de audio. Regresión Node añadida; no ejecutada en este entorno. Regenerar con npm run gba:mt-steel:install-local. No se altera servidor, SQL ni guardados.
+
+
+## Gran Encanto y Sincronía
+
+Gran Encanto: 12% físico en reacción existente, Despiste, contador 4–6 +1 con Curer y bloqueo de ataques mediante política de acción existente. Sincronía: cuatro estados, ocho vecinos enemigos, cola anticíclos sobre actores disponibles en ejecución. Integración parcial: faltan vecinos no incluidos en targets, ataques básicos, Safeguard no representado, eventos de fin de enamoramiento y verificación de movimiento/acciones exactas, persistencia y pruebas de integración. Fuentes pret/pmd-red@69fd3c11 move_orb_effects_1.c, dungeon_damage.c, dungeon_config.c. Sintaxis JS comprobada; Go y ROM pendientes.

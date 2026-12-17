@@ -91,6 +91,9 @@ func New() *Engine {
 	vm.Set("nativeHasLiquidOoze", mechanics.HasLiquidOoze)
 	vm.Set("nativeRoughSkinDamage", mechanics.RoughSkinDamage)
 	vm.Set("nativeContactFlags", mechanics.ContactFlags)
+	vm.Set("nativeCuteCharmTriggers", mechanics.CuteCharmTriggers)
+	vm.Set("nativeBlocksInfatuation", mechanics.BlocksInfatuation)
+	vm.Set("nativeSynchronizeEligible", mechanics.SynchronizeEligible)
 	vm.Set("nativeAbsorbsElement", mechanics.AbsorbsElement)
 	vm.Set("nativeBlocksSoundMove", mechanics.BlocksSoundMove)
 	vm.Set("nativeStatusDuration", func(status string, roll int) int {

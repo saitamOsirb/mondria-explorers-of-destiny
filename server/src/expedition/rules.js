@@ -1036,14 +1036,16 @@ var rules = (() => {
     const confused = (_c = state.confusionTurns) != null ? _c : 0;
     if (!Number.isInteger(confused) || confused < 0 || confused > 12)
       throw Error("invalid-red-confusion-turns");
+    const infatuated = state.infatuatedTurns ?? 0;
+    if (!Number.isInteger(infatuated) || infatuated < 0 || infatuated > 7) throw Error("invalid-red-infatuation-turns");
     const flinch = (_d = state.flinchTurns) != null ? _d : 0, constriction = (_e = state.constrictionTurns) != null ? _e : 0;
     if (!Number.isInteger(flinch) || flinch < 0 || flinch > 2 || !Number.isInteger(constriction) || constriction < 0 || constriction > 6)
       throw Error("invalid-red-action-status");
     const immobilized = (_f = state.immobilizedTurns) != null ? _f : 0;
     if (!Number.isInteger(immobilized) || immobilized < 0 || immobilized > 5)
       throw Error("invalid-red-immobilized-turns");
-    const next = sleep || frozen || confused || flinch || constriction || immobilized ? { ...state, ...immobilized ? { immobilizedTurns: nativeStatusRemaining(immobilized) } : {}, ...sleep ? { sleepTurns: nativeStatusRemaining(sleep) } : {}, ...frozen ? { frozenTurns: nativeStatusRemaining(frozen) } : {}, ...confused ? { confusionTurns: nativeStatusRemaining(confused) } : {}, ...flinch ? { flinchTurns: nativeStatusRemaining(flinch) } : {}, ...constriction ? { constrictionTurns: nativeStatusRemaining(constriction), ...constriction === 1 ? { constrictionCountdown: 0 } : {} } : {} } : state;
-    return { state: next, asleep: sleep > 0, woke: sleep === 1, frozen: frozen > 0, thawed: frozen === 1, confused: confused > 0, clearheaded: confused === 1, flinched: flinch > 0, flinchEnded: flinch === 1, immobilized: immobilized > 0, immobilizeEnded: immobilized === 1, constricted: constriction > 0, constrictionEnded: constriction === 1 };
+    const next = sleep || frozen || confused || flinch || constriction || immobilized || infatuated ? { ...state, ...infatuated ? { infatuatedTurns: nativeStatusRemaining(infatuated) } : {}, ...immobilized ? { immobilizedTurns: nativeStatusRemaining(immobilized) } : {}, ...sleep ? { sleepTurns: nativeStatusRemaining(sleep) } : {}, ...frozen ? { frozenTurns: nativeStatusRemaining(frozen) } : {}, ...confused ? { confusionTurns: nativeStatusRemaining(confused) } : {}, ...flinch ? { flinchTurns: nativeStatusRemaining(flinch) } : {}, ...constriction ? { constrictionTurns: nativeStatusRemaining(constriction), ...constriction === 1 ? { constrictionCountdown: 0 } : {} } : {} } : state;
+    return { state: next, asleep: sleep > 0, woke: sleep === 1, frozen: frozen > 0, thawed: frozen === 1, confused: confused > 0, clearheaded: confused === 1, flinched: flinch > 0 || infatuated > 0, flinchEnded: flinch === 1, infatuationEnded: infatuated === 1, immobilized: immobilized > 0, immobilizeEnded: immobilized === 1, constricted: constriction > 0, constrictionEnded: constriction === 1 };
   }
   function redResidualTick(target2) {
     var _a;
@@ -2171,6 +2173,7 @@ var rules = (() => {
           if(recoil>0)outcomes.push({kind:"self-damage",amount:recoil,status:"rough-skin"});
           if(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)<=0)break chainLoop;
           contactFlags|=nativeContactFlags(pmd,true,redIsPhysical(move.type),roll("contact-static",rollId,100),roll("contact-poison",rollId,100),roll("contact-spore",rollId,100),roll("contact-spore-kind",rollId,3),roll("contact-flame",rollId,100));
+          if(nativeCuteCharmTriggers(pmd,redIsPhysical(move.type),roll("contact-charm",rollId,100)))contactFlags|=16;
         }
         if (chain) {
           chainLanded || (chainLanded = damage > 0);
@@ -2258,6 +2261,39 @@ var rules = (() => {
       for(const key of ["paralysisTurns","residualStatus","residualCountdown","sleepTurns"])if(updated[key]!==reacting[key])patch[key]=updated[key];
       reacting=updated;
       outcomes.push({kind:"self-condition",patch,status,turns:status==="paralysis"?updated.paralysisTurns:status==="sleep"?updated.sleepTurns:127});
+    }
+    // Process newly applied statuses only; the visited key prevents recursive cycles.
+    const syncQueue=outcomes.filter(o=>o.kind==="status-applied"||o.kind==="self-condition").map(o=>({id:o.kind==="self-condition"?null:o.targetId,status:o.status}));
+    const seenSync=new Set();
+    while(syncQueue.length){
+      const {id,status}=syncQueue.shift(),key=JSON.stringify([id,status]);
+      if(seenSync.has(key))continue;
+      seenSync.add(key);
+      const source=id===null?reacting:next.get(id)??targets.find(t=>t.id===id);
+      if(!source||source.hp<=0)continue;
+      const candidates=[{id:null,actor:reacting},...targets.map(t=>({id:t.id,actor:next.get(t.id)??t}))];
+      for(const entry of candidates){
+        const t=entry.actor;
+        if(entry.id===id||t.hp<=0||!nativeSynchronizeEligible(source.abilityPmdId??0,status,t.x-source.x,t.y-source.y,Boolean(source.teamMember)!==Boolean(t.teamMember)))continue;
+        if(status==="paralysis"?t.paralysisTurns:t.residualStatus===status)continue;
+        const updated=status==="paralysis"?redApplyParalysis(t):redInflictStatus(t,status,()=>0);
+        if(updated===t)continue;
+        const turns=status==="paralysis"?updated.paralysisTurns:127;
+        if(entry.id===null){
+          const patch={};
+          for(const k of ["paralysisTurns","residualStatus","residualCountdown"])if(updated[k]!==reacting[k])patch[k]=updated[k];
+          reacting=updated;
+          outcomes.push({kind:"self-condition",patch,status,turns});
+        }else{
+          next.set(entry.id,updated);
+          outcomes.push({kind:"status-applied",targetId:entry.id,status,turns});
+        }
+        syncQueue.push({id:entry.id,status});
+      }
+    }
+    if(reacting.hp>0 && (contactFlags&16) && !reacting.infatuatedTurns && !nativeBlocksInfatuation(reacting.abilityPmdId??0)) {
+      const turns=iqCurableTurns(reacting,4+roll("contact-charm-duration","self",3));
+      outcomes.push({kind:"self-condition",patch:{infatuatedTurns:turns,confusionTurns:0,flinchTurns:0},status:"infatuation",turns});
     }
     return { accepted: true, moveId: input.slots[input.slot].moveId, slots: plan.nextSlots, targets: targets.map((t) => {
       var _a2;
@@ -2863,7 +2899,7 @@ var rules = (() => {
         ...t.sleepTurns !== void 0 ? { sleepTurns: t.sleepTurns } : {},
         ...t.frozenTurns !== void 0 ? { frozenTurns: t.frozenTurns } : {},
         ...t.confusionTurns !== void 0 ? { confusionTurns: t.confusionTurns } : {},
-        ...t.flinchTurns !== void 0 ? { flinchTurns: t.flinchTurns } : {},
+        ...t.flinchTurns !== void 0 ? { flinchTurns: t.flinchTurns } : {}, ...t.infatuatedTurns !== void 0 ? { infatuatedTurns: t.infatuatedTurns } : {},
         ...t.constrictionTurns !== void 0 ? { constrictionTurns: t.constrictionTurns, constrictionCountdown: (_a = t.constrictionCountdown) != null ? _a : 0 } : {},
         ...t.residualStatus !== void 0 ? { residualStatus: t.residualStatus, residualCountdown: (_b = t.residualCountdown) != null ? _b : 0 } : {}
       };
@@ -3707,7 +3743,7 @@ var rules = (() => {
           };
           const conditions = (t) => {
             var _a3, _b3, _c2, _d2;
-            return { ...redDefensiveStages(t), ...redMultiplierFields(t), ...redFrozenFields(t), ...t.redSpeed ? { redSpeed: t.redSpeed } : {}, ...t.immobilizedTurns !== void 0 ? { immobilizedTurns: t.immobilizedTurns } : {}, ...t.leechSeed !== void 0 ? { leechSeed: t.leechSeed } : {}, defenseStage: (_a3 = t.defenseStage) != null ? _a3 : 10, paralysisTurns: (_b3 = t.paralysisTurns) != null ? _b3 : 0, ...t.sleepTurns !== void 0 ? { sleepTurns: t.sleepTurns } : {}, ...t.frozenTurns !== void 0 ? { frozenTurns: t.frozenTurns } : {}, ...t.confusionTurns !== void 0 ? { confusionTurns: t.confusionTurns } : {}, ...t.flinchTurns !== void 0 ? { flinchTurns: t.flinchTurns } : {}, ...t.constrictionTurns !== void 0 ? { constrictionTurns: t.constrictionTurns, constrictionCountdown: (_c2 = t.constrictionCountdown) != null ? _c2 : 0 } : {}, ...t.residualStatus !== void 0 ? { residualStatus: t.residualStatus, residualCountdown: (_d2 = t.residualCountdown) != null ? _d2 : 0 } : {} };
+            return { ...redDefensiveStages(t), ...redMultiplierFields(t), ...redFrozenFields(t), ...t.redSpeed ? { redSpeed: t.redSpeed } : {}, ...t.immobilizedTurns !== void 0 ? { immobilizedTurns: t.immobilizedTurns } : {}, ...t.leechSeed !== void 0 ? { leechSeed: t.leechSeed } : {}, defenseStage: (_a3 = t.defenseStage) != null ? _a3 : 10, paralysisTurns: (_b3 = t.paralysisTurns) != null ? _b3 : 0, ...t.sleepTurns !== void 0 ? { sleepTurns: t.sleepTurns } : {}, ...t.frozenTurns !== void 0 ? { frozenTurns: t.frozenTurns } : {}, ...t.confusionTurns !== void 0 ? { confusionTurns: t.confusionTurns } : {}, ...t.flinchTurns !== void 0 ? { flinchTurns: t.flinchTurns } : {}, ...t.infatuatedTurns !== void 0 ? { infatuatedTurns: t.infatuatedTurns } : {}, ...t.constrictionTurns !== void 0 ? { constrictionTurns: t.constrictionTurns, constrictionCountdown: (_c2 = t.constrictionCountdown) != null ? _c2 : 0 } : {}, ...t.residualStatus !== void 0 ? { residualStatus: t.residualStatus, residualCountdown: (_d2 = t.residualCountdown) != null ? _d2 : 0 } : {} };
           };
           heroOffense = offense(leader);
           heroConditions = conditions(leader);
