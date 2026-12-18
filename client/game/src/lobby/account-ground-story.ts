@@ -72,7 +72,16 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
   if(take>=100&&take<180)return {map:"thunderwave-dream",cx:244,cy:156,actors:[]};
   if(take>=180&&take<192)return {map:"thunderwave-dream",cx:244,cy:156,actors:[],...(take===180?{blackFade:{inMs:1000},holdMs:1000}:{}),...(take===187?{shake:2 as const}:take>=188?{shake:1 as const}:{})};
   if(take>=200&&take<300){const page=take-200;
-   return {map:"inside",cx:240,cy:276,actors:page===0?[]:[point(hero,30,29,page>=4?0:2,true),...(page>=4&&page<13?[point(51,30,35,4,true)]:[])]};
+   // GS12 g20: sleep until the first voice, wake, then two searches.
+   // Explicit WAIT totals are 60, 150 and 85 ticks; native helper
+   // durations are not included until their playback is certified.
+   const ms=(ticks:number)=>ticks*1000/60;
+   const h=point(hero,30,29,0,false);
+   if(page===0)return {map:"inside",cx:240,cy:276,actors:[]};
+   if(page===1)return {map:"inside",cx:240,cy:276,actors:[{...h,pmdSleep:true,sleepMs:86400000}],blackFade:{inMs:ms(60)},holdMs:ms(60)};
+   if(page===2)return {map:"inside",cx:240,cy:276,actors:[{...h,starterWake:true,sleepMs:1,turns:[0,2,6,0],turnDelayMs:ms(60),turnFrameMs:ms(15)}],holdMs:ms(150)};
+   if(page===3)return {map:"inside",cx:240,cy:276,actors:[{...h,turns:[0,4,6,2,0],turnDelayMs:ms(10),turnFrameMs:ms(15)}],holdMs:ms(85)};
+   return {map:"inside",cx:240,cy:276,actors:[{...h,jump:page===4},...(page>=4&&page<13?[point(51,30,35,4,true)]:[])],holdMs:page===4?ms(80):0};
   }
   if(take===300)return {map:"inside",cx:240,cy:276,actors:[]};
   const actor=(id:number,x:number,y:number,row:number):Actor=>({id,x,y,row});
