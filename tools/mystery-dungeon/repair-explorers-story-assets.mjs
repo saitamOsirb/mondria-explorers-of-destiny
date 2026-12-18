@@ -122,6 +122,33 @@ try{
   for(const {id,png,meta,portraits} of loaded){replaceActors.add(id);await image("story-actors/sleep/"+id+".webp",png);quiz.storySleepSprites[id]={...meta,source:"local-pmdo"};for(const {expression,data,webp} of portraits){const name="story-portraits/"+id+"-"+expression+".webp";if(webp){const dest=join(stage,"new",name);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,webp);pending.set(name,dest);}else await image(name,data);}}
   const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
   console.log("Validated PMD Sleep actors and 32 dream portraits: "+ids.join(","));
+ }else if(args.includes("--mt-steel-dugtrio")){
+  // GS12 g20 s1 SELECT_ANIMATION(22/23), presented with PMD
+  // emergence/submergence frames rather than copyrighted GBA pixel sheets.
+  const id=51,assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+  const options={emerge:["Dig","Appear","Emergence"],submerge:["DigExit","Disappear","Dig"]};
+  const loaded={};
+  for(const [kind,names] of Object.entries(options)){
+   let sheet;
+   for(const name of names){
+    try{sheet=await loadAwakeningSprite(assets,id,name);break;}
+    catch(error){if(error.code!=="ENOENT")throw error;}
+   }
+   if(!sheet)throw Error("Missing PMD Dugtrio "+kind+" animation in "+assets+". Expected one of "+names.join(", ")+". No approximate fallback.");
+   if(sheet.sheetWidth!==sheet.width*sheet.durations.length||![1,8].includes(sheet.sheetHeight/sheet.height))throw Error("Invalid PMD Dugtrio "+kind+" atlas");
+   loaded[kind]=sheet;
+  }
+  quiz.storyBurrowSprites??={};
+  for(const [kind,sheet] of Object.entries(loaded)){
+   const {png,shadowPng,...meta}=sheet;
+   const name="story-actors/burrow/"+kind+"/51.webp";
+   // Replace previously installed source and metadata as one manifest transaction.
+   replaceActors.add(id);
+   await image(name,png);
+   (quiz.storyBurrowSprites[kind]??={})[id]={...meta,source:"local-pmdo"};
+  }
+  const newQuiz=join(stage,"quiz.json");await writeFile(newQuiz,JSON.stringify(quiz));pending.set("quiz.json",newQuiz);
+  console.log("Validated dedicated PMD Dugtrio emergence and submergence atlases.");
  }else if(sleepOnly){
   const romPath=arg("--rom",process.env.MONDRIA_PMD_ROM);
   if(!romPath)throw Error("--sleep-scenes requires --rom <original GBA ROM>");
