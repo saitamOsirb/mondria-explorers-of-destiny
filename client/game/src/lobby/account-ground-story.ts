@@ -81,7 +81,12 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
    if(page===1)return {map:"inside",cx:240,cy:276,actors:[{...h,pmdSleep:true,sleepMs:86400000}],blackFade:{inMs:ms(60)},holdMs:ms(60)};
    if(page===2)return {map:"inside",cx:240,cy:276,actors:[{...h,starterWake:true,sleepMs:1,turns:[0,2,6,0],turnDelayMs:ms(60),turnFrameMs:ms(15)}],holdMs:ms(150)};
    if(page===3)return {map:"inside",cx:240,cy:276,actors:[{...h,turns:[0,4,6,2,0],turnDelayMs:ms(10),turnFrameMs:ms(15)}],holdMs:ms(85)};
-   return {map:"inside",cx:240,cy:276,actors:[{...h,jump:page===4},...(page>=4&&page<13?[point(51,30,35,4,true)]:[])],holdMs:page===4?ms(80):0};
+   const dugtrio=point(51,30,35,4,false);
+   // Native sector 1 actor is at (30,35), half Y, not half X.
+   if(page===4)return {map:"inside",cx:240,cy:276,actors:[{...h,jump:true},{...dugtrio,turns:[0,1,2,3,4],turnDelayMs:ms(45),turnFrameMs:ms(10)}],holdMs:ms(95)};
+   if(page===11)return {map:"inside",cx:240,cy:276,actors:[h,{...dugtrio,effect:88}],holdMs:ms(30)};
+   if(page===13)return {map:"inside",cx:240,cy:276,actors:[{...h,effect:89,effectDelayMs:ms(60)}],holdMs:ms(70)};
+   return {map:"inside",cx:240,cy:276,actors:[h,...(page>=5&&page<13?[dugtrio]:[])]};
   }
   if(take===300)return {map:"inside",cx:240,cy:276,actors:[]};
   const actor=(id:number,x:number,y:number,row:number):Actor=>({id,x,y,row});
