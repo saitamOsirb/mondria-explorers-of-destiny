@@ -2269,7 +2269,7 @@ var rules = (() => {
       if(seenSync.has(key))continue;
       seenSync.add(key);
       const source=id===null?reacting:next.get(id)??targets.find(t=>t.id===id);
-      if(!source||source.hp<=0)continue;
+      if(!source||!nativeSynchronizeSourceActive(source.hp,status,source.residualStatus??"",source.paralysisTurns??0))continue;
       const candidates=[{id:null,actor:reacting},...targets.map(t=>({id:t.id,actor:next.get(t.id)??t}))];
       for(const entry of candidates){
         const t=entry.actor;

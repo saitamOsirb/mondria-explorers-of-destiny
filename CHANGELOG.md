@@ -1,3 +1,7 @@
+## 2026-12-18 — Validación de emisor de Sincronía
+
+- Sincronía: validar en Go que el estado encolado continúa activo en el emisor vivo antes de propagarlo; evita transmitir estados sustituidos durante la resolución diferida. Regresión unitaria añadida. Sigue pendiente la propagación inmediata original y vecinos fuera de targets. Sintaxis JS comprobada; Go/ROM pendientes.
+
 ## 2026-12-18 — Reacciones de ataques básicos
 
 - Unificar la elegibilidad de contacto y las banderas de reacción en Go; aplicar Piel Tosca, Estática, Punto Tóxico, Efecto Espora, Cuerpo Llama y Gran Encanto en ataques básicos del líder, compañero, reservas y enemigos con el perfil de combate activo. Emitir fin de enamoramiento, conservar campos de guardado y ampliar pruebas de política y de Piel Tosca en campaña. Pendiente validación integral y Sincronía en el conjunto completo de actores.

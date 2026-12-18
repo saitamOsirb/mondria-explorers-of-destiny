@@ -25,3 +25,13 @@ func SynchronizeEligible(id int, status string, dx, dy int, opposing bool) bool 
 	}
 	return false
 }
+
+// Synchronize cannot propagate a condition that has already been replaced or cured.
+func SynchronizeSourceActive(hp int, status, residual string, paralysisTurns int) bool {
+	if hp <= 0 { return false }
+	switch status {
+	case "paralysis": return paralysisTurns > 0
+	case "burn", "poison", "bad-poison": return residual == status
+	default: return false
+	}
+}

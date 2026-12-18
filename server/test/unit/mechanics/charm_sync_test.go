@@ -39,3 +39,10 @@ func TestSharedContactPolicy(t *testing.T) {
   if mechanics.ContactReactionFlags(id,true,false,99,99,99,0,99,0)&mechanics.ContactCharm!=0{t.Fatal("nonphysical charm",id)}
  }
 }
+
+func TestSynchronizeSourceActive(t *testing.T) {
+ for _, status := range []string{"burn", "poison", "bad-poison"} {
+  if !mechanics.SynchronizeSourceActive(1,status,status,0) || mechanics.SynchronizeSourceActive(0,status,status,0) || mechanics.SynchronizeSourceActive(1,status,"",0) { t.Fatal(status) }
+ }
+ if !mechanics.SynchronizeSourceActive(1,"paralysis","",1) || mechanics.SynchronizeSourceActive(1,"paralysis","",0) || mechanics.SynchronizeSourceActive(1,"sleep","sleep",0) { t.Fatal("invalid source") }
+}
