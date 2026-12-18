@@ -1,3 +1,7 @@
+## 2026-12-18 — Trampa Arena e Imán
+
+- Trampa Arena e Imán: reacción de contacto al 12%, exclusión de Volador/Levitación para Trampa Arena y requisito Acero para Imán. Integradas en técnicas y ataques básicos mediante inmovilización existente. Fuente pret/pmd-red@69fd3c11 dungeon_damage.c, dungeon_config.c, dungeon_move_util.c. Pendiente cotejo de duración y elegibilidad exacta, supresión y pruebas Go/ROM; sintaxis JS comprobada.
+
 ## 2026-12-18 — Condiciones de Absorbe Fuego
 
 - Absorbe Fuego: conservar el contador de activación en la proyección de condiciones del líder y compañero al recibir técnicas enemigas y en la proyección de Naturaleza. El propietario confirmó build y 15 suites del commit b267da6fe. Pendiente prueba de integración específica, reservas y ciclo de piso; sintaxis JS comprobada.
