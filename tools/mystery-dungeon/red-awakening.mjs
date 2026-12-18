@@ -96,7 +96,7 @@ export function resolvePmdAnimation(xml,motion){
  }
 }
 export async function loadAwakeningSprite(assets,id,motion="Idle"){
- if(!["Idle","Walk","Attack","Hurt","Faint","Sleep"].includes(motion))throw Error("Unsupported animation "+motion);
+ if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(motion))throw Error("Unsupported animation name "+motion);
  const folder=join(assets,"Sprite",String(id).padStart(4,"0"));
  const xml=await readFile(join(folder,"AnimData.xml"),"utf8");
  const {name:sourceMotion,entry}=resolvePmdAnimation(xml,motion);
