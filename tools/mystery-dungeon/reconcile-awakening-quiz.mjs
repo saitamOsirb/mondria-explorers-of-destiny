@@ -1,6 +1,6 @@
 // Only generated asset catalogs are eligible for three-way reconciliation.
 // Remote wins on conflicting leaves; local additions survive unrelated changes.
-export const ASSET_FIELDS=["wakeSprites","walkSprites","combatSprites","storyActorSprites","storyActorSources","storyNativeSprites","storyEffects","storySleepSprites","storyMapMissing","worldArt","worldArtMissing","audio","audioFormats","wakeMusic","troubleMusic"];
+export const ASSET_FIELDS=["wakeSprites","walkSprites","combatSprites","storyActorSprites","storyActorSources","storyNativeSprites","storyEffects","storySleepSprites","storyBurrowSprites","storyMapMissing","worldArt","worldArtMissing","audio","audioFormats","wakeMusic","troubleMusic"];
 const object=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function merge(base,local,remote){
