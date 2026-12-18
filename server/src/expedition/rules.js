@@ -1931,6 +1931,10 @@ var rules = (() => {
     if (!RED_TYPES.includes(move.type))
       return { accepted: false, reason: "unsupported" };
     const outcomes = [];
+    if(input.chargeMode!=="release" && plan.effect!=="charge-start" && move.symbol!=="MOVE_REGULAR_ATTACK" && move.symbol!=="MOVE_STRUGGLE"){
+      const pressure=targets.some(t=>plan.targetIds.includes(t.id)&&t.hp>0&&Boolean(t.teamMember)!==Boolean(actor.teamMember)&&nativeHasPressure(t.abilityPmdId??0));
+      if(pressure)plan.nextSlots=plan.nextSlots.map((slot,i)=>i===input.slot?{...slot,pp:nativePressureRemainingPP(slot.pp,true)}:slot);
+    }
     if (plan.effect === "charge-start")
       return { accepted: true, moveId: move.id, slots: plan.nextSlots, targets, outcomes };
     const charge = plan.effect === "charge-release" ? redChargeProfile(move.id) : void 0;

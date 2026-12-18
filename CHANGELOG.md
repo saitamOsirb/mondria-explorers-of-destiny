@@ -1,3 +1,7 @@
+## 2026-12-18 — Presión
+
+- Presión: coste adicional único de 1 PP para técnicas ordinarias dirigidas a un enemigo con Presión, sin PP negativo ni acumulación por objetivos. Fuente pret/pmd-red@69fd3c11 dungeon_move.c (MOVE_FLAG2_x10) y monster_data.json. Aplicación provisional sobre objetivos planificados; pendientes técnicas de carga, Naturaleza/rutas especiales, cotejo de momento exacto del consumo y pruebas Go/ROM. Sintaxis JS comprobada.
+
 ## 2026-12-18 — Madrugar
 
 - Madrugar: duración de sueño finito reducida a la mitad (truncada, mínimo 1), sueño indefinido 127 intacto. IDs originales y conexión a redInflictStatus, incluyendo sueño de técnicas y Efecto Espora. Fuente pret/pmd-red@69fd3c11 move_orb_effects_1.c sub_8075BF4 y monster_data.json. Pendientes otras fuentes de sueño, supresión de habilidades y pruebas Go/ROM; sintaxis JS comprobada.
