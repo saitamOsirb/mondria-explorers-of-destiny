@@ -79,14 +79,14 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
    const h=point(hero,30,29,0,false);
    if(page===0)return {map:"inside",cx:240,cy:276,actors:[]};
    if(page===1)return {map:"inside",cx:240,cy:276,actors:[{...h,pmdSleep:true,sleepMs:86400000}],blackFade:{inMs:ms(60)},holdMs:ms(60)};
-   if(page===2)return {map:"inside",cx:240,cy:276,actors:[{...h,starterWake:true,sleepMs:1,turns:[0,2,6,0],turnDelayMs:ms(60),turnFrameMs:ms(15)}],holdMs:ms(150)};
+   if(page===2)return {map:"inside",cx:240,cy:276,actors:[{...h,pmdSleep:true,sleepMs:1,turns:[0,2,6,0],turnDelayMs:ms(60),turnFrameMs:ms(15)}],holdMs:ms(150)};
    if(page===3)return {map:"inside",cx:240,cy:276,actors:[{...h,turns:[0,4,6,2,0],turnDelayMs:ms(10),turnFrameMs:ms(15)}],holdMs:ms(85)};
    const dugtrio=point(51,30,35,4,false);
    // Native sector 1 actor is at (30,35), half Y, not half X.
-   if(page===4)return {map:"inside",cx:240,cy:276,actors:[{...h,jump:true},{...dugtrio,row:0,burrow:{motion:"emerge",durationMs:ms(45)},turns:[4,3,2,1,0],turnDelayMs:ms(45),turnFrameMs:ms(10)}],holdMs:ms(95)};
+   if(page===4)return {map:"inside",cx:240,cy:276,actors:[{...h,jump:true},{...dugtrio,row:0,burrow:{motion:"emerge",durationMs:ms(45)},turns:[0,1,2,3,4],turnDelayMs:ms(75),turnFrameMs:ms(10)}],holdMs:ms(145)};
    if(page===11)return {map:"inside",cx:240,cy:276,actors:[h,{...dugtrio,effect:88}],holdMs:ms(30)};
-   if(page===12)return {map:"inside",cx:240,cy:276,actors:[h,{...dugtrio,burrow:{motion:"submerge",durationMs:ms(30)}}],holdMs:ms(30)};
-   if(page===13)return {map:"inside",cx:240,cy:276,actors:[{...h,effect:89,effectDelayMs:ms(60)}],holdMs:ms(70)};
+   // Keep Dugtrio visible for the entire rescue request. Departure follows its final line.
+   if(page===13)return {map:"inside",cx:240,cy:276,actors:[{...h,effect:89,effectDelayMs:ms(68)},{...dugtrio,burrow:{motion:"submerge",durationMs:ms(30)}}],holdMs:ms(78)};
    return {map:"inside",cx:240,cy:276,actors:[h,...(page>=5&&page<13?[dugtrio]:[])]};
   }
   if(take===300)return {map:"inside",cx:240,cy:276,actors:[]};
@@ -312,12 +312,16 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const sleepEnd=entry.actor.sleepMs??0;
      const sleeping=entry.sleep&&elapsed<sleepEnd;
      const waking=entry.wake&&elapsed>=sleepEnd&&elapsed<sleepEnd+1000/6;
-     const burrow=entry.actor.burrow&&entry.burrow;
+     const motion=entry.actor.burrow;
+     const burrowStart=motion?.motion==="submerge"?18*1000/60:30*1000/60;
+     if(motion?.motion==="emerge"&&elapsed<burrowStart)continue;
+     if(motion?.motion==="submerge"&&elapsed>=burrowStart+motion.durationMs)continue;
+     const burrow=motion&&entry.burrow&&elapsed>=burrowStart&&elapsed<burrowStart+motion.durationMs;
      const pose=burrow?entry.burrow:sleeping?entry.sleep:waking?entry.wake:walking||undefined;
      const meta=pose?.meta??entry.meta,src=pose?.image??entry.idle;
      const row=storyAtlasRow(entry.row,burrow?"pmd":sleeping?(entry.sleep?.directionOrder??"gba"):waking?"gba":entry.directionOrder,meta.sheetHeight/meta.height);
      const durations=meta.directionDurations?.[row]??meta.durations;
-     const animationElapsed=burrow?Math.min(elapsed,entry.actor.burrow!.durationMs):waking?elapsed-sleepEnd:entry.walking?Math.max(0,elapsed-(entry.actor.delayMs??0)):Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
+     const animationElapsed=burrow?Math.min(elapsed-burrowStart,entry.actor.burrow!.durationMs):waking?elapsed-sleepEnd:entry.walking?Math.max(0,elapsed-(entry.actor.delayMs??0)):Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
      const frame=burrow?Math.min(durations.length-1,Math.floor(Math.min(1,animationElapsed/entry.actor.burrow!.durationMs)*(durations.length-1)+0.000001)):waking?0:dungeonAnimationFrameIndex(durations,animationElapsed);
      // Same center anchor and native pixel scale as the original awakening.
      drawRemasteredActor(ctx!,scale,src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
