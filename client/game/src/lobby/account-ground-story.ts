@@ -6,7 +6,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;pmdSleep?:boolean;starterWake?:boolean;effect?:number;effectDelayMs?:number;burrow?:{motion:"emerge"|"submerge";durationMs:number};turnDelayMs?:number;turnFrameMs?:number;faceMovement?:boolean};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;pmdSleep?:boolean;starterWake?:boolean;effect?:number;effectDelayMs?:number;burrow?:{motion:"emerge"|"submerge";durationMs:number;delayMs?:number};turnDelayMs?:number;turnFrameMs?:number;faceMovement?:boolean};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -90,12 +90,17 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
    return {map:"inside",cx:240,cy:276,actors:[h,...(page>=5&&page<13?[dugtrio]:[])]};
   }
   if(take===300)return {map:"inside",cx:240,cy:276,actors:[]};
-  const actor=(id:number,x:number,y:number,row:number):Actor=>({id,x,y,row});
-  const h=actor(hero,-12,18,4),p=actor(partner,12,18,4);
-  const approach=take===0,shock=take===2,leave=take===4,enter=take===5;
-  const team=enter?[{...h,x:-4,y:-44,fromX:-12,fromY:18,durationMs:1250,exit:true},{...p,x:4,y:-44,fromX:12,fromY:18,durationMs:1250,exit:true}]:
-   [{...h,...(approach?{fromY:42,durationMs:900}:{}),...(shock?{row:5,jump:true}:{}),...(leave?{row:2}: {})},{...p,...(approach?{fromY:42,durationMs:900}:{}),...(shock?{row:3,jump:true}:{}),...(leave?{row:6}: {})}];
-  return {map:"mt-steel-entry",cx:120,cy:80,centered:true,actors:[...team,...(take===2||take===3?[actor(51,0,-10,0)]:[])],holdMs:enter?1300:approach?950:shock?650:0};
+  // GS182 groups 1/2: native half-tile placements and exit link 0/1.
+  // WALK_RELATIVE and WALK_GRID durations are web projections.
+  const ms=(ticks:number)=>ticks*1000/60;
+  const h=point(hero,20,18,4,true),p=point(partner,24,18,4,true);
+  const dug=point(51,22,21,0,true);
+  const scene=(actors:Actor[],holdMs=0):Shot=>({map:"mt-steel-entry",cx:180,cy:164,actors,holdMs});
+  if(take===0)return scene([{...h,fromY:196,durationMs:ms(60)},{...p,fromY:196,durationMs:ms(60)}],ms(75));
+  if(take===1||take===2)return scene([h,p],take===2?ms(30):0);
+  if(take===3)return scene([{...h,row:5},{...p,row:3,jump:true},{...dug,burrow:{motion:"emerge",durationMs:ms(30),delayMs:0}}],ms(75));
+  if(take===4)return scene([{...h,row:6,effect:89,effectDelayMs:ms(90)},{...p,row:2,effect:89,effectDelayMs:ms(90)},{...dug,burrow:{motion:"submerge",durationMs:ms(30),delayMs:0}}],ms(150));
+  return scene([{...point(hero,22,16,4,false),fromX:h.x,fromY:h.y,delayMs:ms(45),durationMs:ms(75),faceMovement:true,exit:true},{...point(partner,22,16,4,false),fromX:p.x,fromY:p.y,delayMs:ms(60),durationMs:ms(75),faceMovement:true,exit:true}],ms(135));
  }
  if(beat==="tiny-woods-defeat")return {map:"reunion",cx:216,cy:188,actors:[
   ...(take===2?[{...point(hero,6,24,6,true),fromX:200},{...point(partner,9,24,6,true),fromX:232}]:[point(hero,25,24,take===0?2:4,false),point(partner,29,24,take===0?6:4,false)]),point(12,27,21,0,false)]};
@@ -313,7 +318,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const sleeping=entry.sleep&&elapsed<sleepEnd;
      const waking=entry.wake&&elapsed>=sleepEnd&&elapsed<sleepEnd+1000/6;
      const motion=entry.actor.burrow;
-     const burrowStart=motion?.motion==="submerge"?18*1000/60:30*1000/60;
+     const burrowStart=motion?.delayMs??(motion?.motion==="submerge"?18*1000/60:30*1000/60);
      if(motion?.motion==="emerge"&&elapsed<burrowStart)continue;
      if(motion?.motion==="submerge"&&elapsed>=burrowStart+motion.durationMs)continue;
      const burrow=motion&&entry.burrow&&elapsed>=burrowStart&&elapsed<burrowStart+motion.durationMs;
