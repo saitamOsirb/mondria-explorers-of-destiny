@@ -315,7 +315,7 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const burrow=entry.actor.burrow&&entry.burrow;
      const pose=burrow?entry.burrow:sleeping?entry.sleep:waking?entry.wake:walking||undefined;
      const meta=pose?.meta??entry.meta,src=pose?.image??entry.idle;
-     const row=storyAtlasRow(entry.row,sleeping?(entry.sleep?.directionOrder??"gba"):waking?"gba":entry.directionOrder,meta.sheetHeight/meta.height);
+     const row=storyAtlasRow(entry.row,burrow?"pmd":sleeping?(entry.sleep?.directionOrder??"gba"):waking?"gba":entry.directionOrder,meta.sheetHeight/meta.height);
      const durations=meta.directionDurations?.[row]??meta.durations;
      const animationElapsed=burrow?Math.min(elapsed,entry.actor.burrow!.durationMs):waking?elapsed-sleepEnd:entry.walking?Math.max(0,elapsed-(entry.actor.delayMs??0)):Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
      const frame=burrow?Math.min(durations.length-1,Math.floor(Math.min(1,animationElapsed/entry.actor.burrow!.durationMs)*durations.length)):waking?0:dungeonAnimationFrameIndex(durations,animationElapsed);
