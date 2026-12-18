@@ -126,8 +126,6 @@ try{
   // GS12 g20 s1 SELECT_ANIMATION(22/23), presented with PMD
   // emergence/submergence frames rather than copyrighted GBA pixel sheets.
   const id=51,assets=await resolvePmdoActorSource(repo,id,requestedAssets);
-  // SpriteCollab motion names differ by species; accept only separately
-  // encoded emergence and retreat animations, never share the same sheet.
   // Pinned SpriteCollab species 0051 defines Walk, Attack, Sleep, Hurt,
   // Idle, Swing, Double, Hop, Charge, Rotate and Pose, but no Dig assets.
   // Use two distinct animation sheets: Hop for emergence and Hurt for retreat.
