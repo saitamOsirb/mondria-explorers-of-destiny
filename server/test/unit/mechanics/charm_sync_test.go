@@ -19,3 +19,23 @@ func TestCharmAndSynchronize(t *testing.T) {
  if mechanics.SynchronizeEligible(sync,"sleep",1,0,true)||mechanics.SynchronizeEligible(sync,"burn",0,0,true){t.Fatal("invalid propagation")}
  for _,id:=range []int{79, 80, 108, 124, 199, 245, 246, 263, 339, 345, 346, 347, 364, 365}{if !mechanics.BlocksInfatuation(id){t.Fatal(id)}}
 }
+
+func TestSharedContactPolicy(t *testing.T) {
+ if !mechanics.ContactEligible(4,2,1,-1,false,false,false) {
+  t.Fatal("adjacent surviving defender must react")
+ }
+ for _, c := range []struct{ damage,hp,dx,dy int; asleep,frozen,charging bool }{
+  {0,2,1,0,false,false,false}, {4,0,1,0,false,false,false},
+  {4,2,2,0,false,false,false}, {4,2,0,0,false,false,false},
+  {4,2,1,0,true,false,false}, {4,2,1,0,false,true,false}, {4,2,1,0,false,false,true},
+ } {
+  if mechanics.ContactEligible(c.damage,c.hp,c.dx,c.dy,c.asleep,c.frozen,c.charging){t.Fatal(c)}
+ }
+ for id:=1;id<=419;id++ {
+  if !mechanics.HasCuteCharm(id){continue}
+  flags:=mechanics.ContactReactionFlags(id,true,true,99,99,99,0,99,0)
+  if flags&mechanics.ContactCharm==0{t.Fatal("missing charm flag",id)}
+  if mechanics.ContactReactionFlags(id,false,true,0,0,0,0,0,0)!=0{t.Fatal("ineligible defender",id)}
+  if mechanics.ContactReactionFlags(id,true,false,99,99,99,0,99,0)&mechanics.ContactCharm!=0{t.Fatal("nonphysical charm",id)}
+ }
+}

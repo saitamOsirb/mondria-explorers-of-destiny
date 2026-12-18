@@ -1,3 +1,7 @@
+## 2026-12-18 — Reacciones de ataques básicos
+
+- Unificar la elegibilidad de contacto y las banderas de reacción en Go; aplicar Piel Tosca, Estática, Punto Tóxico, Efecto Espora, Cuerpo Llama y Gran Encanto en ataques básicos del líder, compañero, reservas y enemigos con el perfil de combate activo. Emitir fin de enamoramiento, conservar campos de guardado y ampliar pruebas de política y de Piel Tosca en campaña. Pendiente validación integral y Sincronía en el conjunto completo de actores.
+
 ## 2026-12-17 — Gran Encanto y Sincronía
 
 - Gran Encanto: 12% físico en reacción existente, Despiste, contador 4–6 +1 con Curer y bloqueo de ataques mediante política de acción existente. Sincronía: cuatro estados, ocho vecinos enemigos, cola anticíclos sobre actores disponibles en ejecución. Integración parcial: faltan vecinos no incluidos en targets, ataques básicos, Safeguard no representado, eventos de fin de enamoramiento y verificación de movimiento/acciones exactas, persistencia y pruebas de integración. Fuentes pret/pmd-red@69fd3c11 move_orb_effects_1.c, dungeon_damage.c, dungeon_config.c. Sintaxis JS comprobada; Go y ROM pendientes.

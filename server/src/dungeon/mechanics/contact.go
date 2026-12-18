@@ -26,3 +26,21 @@ func ContactFlags(id int,eligible,physical bool,staticRoll,poisonRoll,sporeRoll,
  if HasFlameBody(id)&&succeeds(flameRoll){flags|=ContactBurn}
  return flags
 }
+
+ // ContactEligible is shared by basic strikes and techniques. A defeated,
+ // sleeping, frozen or charging defender cannot retaliate.
+ func ContactEligible(damage, defenderHP, dx, dy int, sleeping, frozen, charging bool) bool {
+  return damage > 0 && defenderHP > 0 && !sleeping && !frozen && !charging &&
+   dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1 && (dx != 0 || dy != 0)
+ }
+
+ const ContactCharm = 1 << 4
+
+ // ContactReactionFlags computes all supported contact reactions in one place.
+ func ContactReactionFlags(id int, eligible, physical bool, staticRoll, poisonRoll, sporeRoll, sporeKind, flameRoll, charmRoll int) int {
+  flags := ContactFlags(id, eligible, physical, staticRoll, poisonRoll, sporeRoll, sporeKind, flameRoll)
+  if eligible && CuteCharmTriggers(id, physical, charmRoll) {
+   flags |= ContactCharm
+  }
+  return flags
+ }

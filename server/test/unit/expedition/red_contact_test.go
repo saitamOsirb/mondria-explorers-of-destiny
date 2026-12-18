@@ -24,6 +24,7 @@ func TestRoughSkinInCampaign(t *testing.T){
  }
  t.Setenv("MONDRIA_PMD_MOVEMENT_JSON","")
  profile,err:=species.Species(343,false);if err!=nil{t.Fatal(err)}
+ for _,action:=range []string{"move","attack"}{
  for _,sleeping:=range []bool{false,true}{
   engine:=expedition.New()
   save:=map[string]any{"id":uuid.NewString(),"hero":float64(1),"partner":float64(4),"story":float64(11),"teamName":"Contact"}
@@ -45,7 +46,9 @@ func TestRoughSkinInCampaign(t *testing.T){
   enemy:=map[string]any{"id":"rough-skin","x":2,"y":2,"speciesId":profile.DexID,"redPmdId":343,"redLevel":3,"hp":100,"maxHp":100,"attack":1,"defense":0,"redMoves":[]map[string]any{}}
   if sleeping{enemy["sleepTurns"]=3}
   run["enemies"]=[]map[string]any{enemy};run["groundItems"]=[]any{};run["traps"]=[]any{}
-  event:=request("turn",map[string]any{"type":"move","slot":0,"dx":1,"dy":0,"expectedRevision":run["revision"]})
+  turn:=map[string]any{"type":action,"dx":1,"dy":0,"expectedRevision":run["revision"]}
+  if action=="move"{turn["slot"]=0}
+  event:=request("turn",turn)
   if event["accepted"]!=true{t.Fatal(event)}
   hit,recoil:=0,0
   for _,raw:=range event["events"].([]any){
@@ -55,6 +58,7 @@ func TestRoughSkinInCampaign(t *testing.T){
   }
   if hit<2{t.Fatal("fixture did not land a damaging move",event)}
   want:=min(hit/2,int(hero["hp"].(float64)));if sleeping{want=0}
-  if recoil!=want{t.Fatal("rough skin contact damage",sleeping,hit,recoil,want,event)}
+  if recoil!=want{t.Fatal("rough skin contact damage",action,sleeping,hit,recoil,want,event)}
+ }
  }
 }

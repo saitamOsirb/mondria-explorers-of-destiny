@@ -2166,14 +2166,13 @@ var rules = (() => {
         outcomes.push({ kind: "damage", targetId: id, damage, critical: result.critical, effectiveness: result.effectiveness });
         // Native damage handler: only a surviving, responsive adjacent target
         // retaliates; range and the damage type are separate predicates.
-        const contact=damage>0&&damaged.hp>0&&!target2.sleepTurns&&!redIsFrozen(target2)&&!target2.activeChargeMoveId&&Math.max(Math.abs(actor.x-target2.x),Math.abs(actor.y-target2.y))===1;
+        const contact=nativeContactEligible(damage,damaged.hp,actor.x-target2.x,actor.y-target2.y,!!target2.sleepTurns,!!redIsFrozen(target2),!!target2.activeChargeMoveId);
         if(contact){
           const pmd=target2.abilityPmdId??0;
           const recoil=Math.min(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp),nativeRoughSkinDamage(pmd,result.damage,true));
           if(recoil>0)outcomes.push({kind:"self-damage",amount:recoil,status:"rough-skin"});
           if(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)<=0)break chainLoop;
-          contactFlags|=nativeContactFlags(pmd,true,redIsPhysical(move.type),roll("contact-static",rollId,100),roll("contact-poison",rollId,100),roll("contact-spore",rollId,100),roll("contact-spore-kind",rollId,3),roll("contact-flame",rollId,100));
-          if(nativeCuteCharmTriggers(pmd,redIsPhysical(move.type),roll("contact-charm",rollId,100)))contactFlags|=16;
+          contactFlags|=nativeContactReactionFlags(pmd,true,redIsPhysical(move.type),roll("contact-static",rollId,100),roll("contact-poison",rollId,100),roll("contact-spore",rollId,100),roll("contact-spore-kind",rollId,3),roll("contact-flame",rollId,100),roll("contact-charm",rollId,100));
         }
         if (chain) {
           chainLanded || (chainLanded = damage > 0);
@@ -2799,6 +2798,39 @@ var rules = (() => {
   }
   function redPilotRoll(run, kind, id, upper) {
     return createHash("sha256").update(JSON.stringify([run.runId, run.seed, run.floorNumber, run.turn, run.revision, kind, id, ...run.redSpeedPhase !== void 0 ? [run.redSpeedPhase] : []])).digest().readUInt32LE(0) % upper;
+  }
+  // Basic strikes use the same Go contact policy as techniques. Return only
+  // HP and condition fields to avoid leaking combat metadata into save data.
+  function redBasicContact(run, actor, defender, damage, events) {
+    const patch = {};
+    if (!nativeContactEligible(damage, defender.hp, actor.x-defender.x, actor.y-defender.y, !!defender.sleepTurns, !!redIsFrozen(defender), !!defender.activeChargeMoveId))
+      return { hp:actor.hp, patch };
+    const id=JSON.stringify([actor.id,defender.id]);
+    const roll=(kind,upper)=>redPilotRoll(run,"basic-contact-"+kind,id,upper);
+    const pmd=defender.abilityPmdId??0;
+    const recoil=Math.min(actor.hp,nativeRoughSkinDamage(pmd,damage,true));
+    let reacting={...actor,hp:actor.hp-recoil};
+    if(recoil>0)events.push({type:"residual-damage",entityId:actor.id,status:"rough-skin",amount:recoil});
+    if(reacting.hp===0)return {hp:0,patch};
+    const flags=nativeContactReactionFlags(pmd,true,true,roll("static",100),roll("poison",100),roll("spore",100),roll("spore-kind",3),roll("flame",100),roll("charm",100));
+    for(const [bit,status] of [[1,"paralysis"],[2,"poison"],[4,"sleep"],[8,"burn"]]){
+      if(!(flags&bit))continue;
+      const updated=status==="paralysis"?redApplyParalysis(reacting):redInflictStatus(reacting,status,()=>roll("duration-"+status,redStatusRollUpper(status)));
+      if(updated===reacting)continue;
+      for(const key of ["paralysisTurns","residualStatus","residualCountdown","sleepTurns"])
+        if(updated[key]!==reacting[key])patch[key]=updated[key];
+      reacting=updated;
+      events.push({type:"status-applied",entityId:actor.id,status,turns:status==="paralysis"?updated.paralysisTurns:status==="sleep"?updated.sleepTurns:127});
+    }
+    if((flags&16)&&!reacting.infatuatedTurns&&!nativeBlocksInfatuation(reacting.abilityPmdId??0)){
+      const turns=iqCurableTurns(reacting,4+roll("charm-duration",3));
+      Object.assign(patch,{infatuatedTurns:turns,confusionTurns:0,flinchTurns:0});
+      events.push({type:"status-applied",entityId:actor.id,status:"infatuation",turns});
+    }
+    return {hp:reacting.hp,patch};
+  }
+  function redContactDefender(enemy) {
+    return {...enemy,abilityPmdId:enemy.redPmdId??0,activeChargeMoveId:enemy.redCharge?.moveId};
   }
   function resolveRedPilotHeroMove(run, hero, enemies, slot, dx, dy, allies, red, context, allowEmptyTarget = false, roomProtectedIds, linked=false) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
@@ -3603,6 +3635,7 @@ var rules = (() => {
     if(actor.member.progress.hp<=0)return actor;
     const id=actor.member.id, member={...actor.member,progress:{...actor.member.progress}}, initial={...actor.conditions,hp:member.progress.hp};
     const boundary=redStatusBoundary(initial), paralysis=redParalysisTurn(boundary.state);
+    if(boundary.infatuationEnded)events.push({type:"status-ended",entityId:id,status:"infatuation"});
     const {hp,...conditions}=paralysis.enemy; actor={...actor,member,conditions};
     const allies=[hero,...companion?[companion]:[],...otherReserves], obstacles=[...allies,...enemies.filter(e=>e.hp>0)];
     const targets=enemies.map(e=>targetFrom(e,red,context));
@@ -3627,7 +3660,11 @@ var rules = (() => {
       if(index>=0){
         const target=enemies[index],damage=redIsFrozen(target)||!redIncomingChargePolicy(target.redCharge?.moveId,0).allowed?0:nativeWonderGuardRegularDamage(target.redPmdId??0,dungeonBasicDamage(stagedEnemyStat(member.progress.attack,conditions.attackStage,"attack",conditions.attackMultiplierQ8),stagedEnemyStat(target.defense,target.defenseStage,"defense",target.defenseMultiplierQ8)));
         enemies[index]={...target,hp:Math.max(0,target.hp-damage)};
-        events.push({type:"reserve-hit",actorId:id,entityId:target.id,amount:damage});return actor;
+        events.push({type:"reserve-hit",actorId:id,entityId:target.id,amount:damage});
+        const contact=redBasicContact(run,reserveCombatActor(actor,context),redContactDefender(enemies[index]),damage,events);
+        actor.member.progress.hp=contact.hp;
+        actor.conditions={...conditions,...contact.patch};
+        return actor;
       }
     }
     if(canMove){
@@ -3667,6 +3704,7 @@ var rules = (() => {
       const sleep = redStatusBoundary(enemy);
       const paralysis = redParalysisTurn(sleep.state);
       enemy = paralysis.enemy;
+      if (sleep.infatuationEnded) events.push({type:"status-ended",entityId:enemy.id,status:"infatuation"});
       if (sleep.flinchEnded)
         events.push({ type: "status-ended", entityId: enemy.id, status: "flinch" });
       if (sleep.immobilizeEnded)
@@ -3805,8 +3843,10 @@ var rules = (() => {
         const damage = blocked ? 0 : Math.max(1, stagedEnemyStat(enemy.attack, enemy.attackStage, "attack", enemy.attackMultiplierQ8) - Math.floor(stagedEnemyStat(target2.defense, partnerTarget ? companionConditions == null ? void 0 : companionConditions.defenseStage : heroConditions == null ? void 0 : heroConditions.defenseStage, "defense", partnerTarget ? companionConditions == null ? void 0 : companionConditions.defenseMultiplierQ8 : heroConditions == null ? void 0 : heroConditions.defenseMultiplierQ8) / 2));
         if (blocked)
           events.push({ type: "status-blocked", entityId: partnerTarget ? "story-companion" : nextHero.individualId, status: chargeBlocked ? "charge" : "freeze" });
+        let contactDamage=damage;
         if(reserveTarget){
           const damage2=blocked?0:Math.max(1,stagedEnemyStat(enemy.attack,enemy.attackStage,"attack",enemy.attackMultiplierQ8)-Math.floor(stagedEnemyStat(target2.defense,reserveTarget.conditions.defenseStage,"defense",reserveTarget.conditions.defenseMultiplierQ8)/2));
+          contactDamage=damage2;
           reserveTarget.member={...reserveTarget.member,progress:{...reserveTarget.member.progress,hp:Math.max(0,target2.hp-damage2)}};
           if(!blocked)events.push({type:"enemy-hit-reserve",entityId:enemy.id,targetId:reserveTarget.member.id,attackerSpeciesId:enemy.speciesId,amount:damage2});
         }else if (partnerTarget) {
@@ -3819,6 +3859,15 @@ var rules = (() => {
           nextHero = { ...nextHero, hp: Math.max(0, nextHero.hp - damage) };
           if (!blocked)
             events.push({ type: "enemy-hit", entityId: enemy.id, attackerSpeciesId: enemy.speciesId, amount: damage });
+        }
+        if(pilot&&contactDamage>0){
+          const {run,red,context}=pilot;
+          const pmd=reserveTarget?reserveTarget.member.pmdId:red.byDex(partnerTarget?run.companionProgress.speciesId:nextHero.speciesId).pmdId;
+          const defender={...target2,...(reserveTarget?reserveTarget.conditions:partnerTarget?companionConditions:heroConditions),
+            id:reserveTarget?reserveTarget.member.id:partnerTarget?"story-companion":nextHero.individualId,
+            abilityPmdId:pmd,hp:reserveTarget?reserveTarget.member.progress.hp:partnerTarget?companionHp:nextHero.hp,activeChargeMoveId:!reserveTarget&&!partnerTarget?run.redHeroCharge?.moveId:undefined};
+          const reaction=redBasicContact(run,targetFrom(enemy,red,context),defender,contactDamage,events);
+          enemy={...enemy,...reaction.patch,hp:reaction.hp};
         }
         enemies[index] = { ...enemy, lastSeen: { x: target2.x, y: target2.y, turn } };
         occupied.add(positionKey2(enemy));
@@ -4040,6 +4089,8 @@ var rules = (() => {
         heroConditions = heroParalysis.enemy;
       if (partnerActs && companionConditions)
         companionConditions = partnerParalysis.enemy;
+      if(heroActs&&heroSleep.infatuationEnded)events.push({type:"status-ended",entityId:hero.individualId,status:"infatuation"});
+      if(partnerActs&&partnerSleep.infatuationEnded)events.push({type:"status-ended",entityId:"story-companion",status:"infatuation"});
       if (heroActs && heroSleep.flinchEnded)
         events.push({ type: "status-ended", entityId: hero.individualId, status: "flinch" });
       if (partnerActs && partnerSleep.flinchEnded)
@@ -4268,6 +4319,12 @@ var rules = (() => {
         events.push({ type: "status-blocked", entityId: target2.id, status: chargeBlocked ? "charge" : "freeze" });
       else
         events.push({ type: "hit", entityId: target2.id, amount: damage });
+      if(action.type==="attack"&&movePilot&&red&&options.redMoveCombat){
+        const pmd=red.byDex(hero.speciesId).pmdId;
+        const contact=redBasicContact(run,{...hero,...heroConditions,id:hero.individualId,abilityPmdId:pmd,types:options.redMoveCombat.types.byPmd(pmd),iqFlags:iqState?.hero?.flags},redContactDefender(enemies[targetIndex]),damage,events);
+        hero={...hero,hp:contact.hp};
+        heroConditions={...heroConditions,...contact.patch};
+      }
       if (action.type === "move") {
         const usedSlot = action.slot;
         hero = {
@@ -4337,6 +4394,13 @@ var rules = (() => {
         const damage = redIsFrozen(target2) || chargeBlocked ? 0 : nativeWonderGuardRegularDamage(target2.redPmdId ?? 0, dungeonBasicDamage(stagedEnemyStat(stats.attack, companionOffense == null ? void 0 : companionOffense.attackStage, "attack", companionConditions == null ? void 0 : companionConditions.attackMultiplierQ8), stagedEnemyStat(target2.defense, target2.defenseStage, "defense", target2.defenseMultiplierQ8)));
         enemies[index] = { ...target2, hp: Math.max(0, target2.hp - damage) };
         events.push({ type: "companion-hit", entityId: target2.id, amount: damage });
+        if(movePilot&&options.redMoveCombat){
+          const pmd=red.byDex(companionProgress.speciesId).pmdId;
+          const contact=redBasicContact(run,{...companion,...companionVitals,...companionConditions,id:"story-companion",abilityPmdId:pmd,types:options.redMoveCombat.types.byPmd(pmd),iqFlags:iqState?.companion?.flags},redContactDefender(enemies[index]),damage,events);
+          companionVitals={...companionVitals,hp:contact.hp};
+          companionConditions={...companionConditions,...contact.patch};
+          if(contact.hp===0)events.push({type:"companion-fainted",entityId:"story-companion"});
+        }
         if (redIsFrozen(target2) || chargeBlocked)
           events.push({ type: "status-blocked", entityId: target2.id, status: chargeBlocked ? "charge" : "freeze" });
       }
