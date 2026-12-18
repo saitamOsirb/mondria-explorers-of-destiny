@@ -6,7 +6,7 @@ import {reunionPose,reunionSoundEvents,type ReunionTimeline,type ReunionRole} fr
 import {dungeonAnimationFrameIndex} from "../expedition/dungeon-actor-sprites.js";
 import type {AccountCampaignSave} from "./account-save-selector.js";
 import type {IntroCinematicBeat} from "./intro-cutscene-script.js";
-type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;pmdSleep?:boolean;starterWake?:boolean;effect?:number;effectDelayMs?:number;turnDelayMs?:number;turnFrameMs?:number;faceMovement?:boolean};
+type Actor={id:number;x:number;y:number;row:number;fromY?:number;toY?:number;fromX?:number;hover?:boolean;turns?:number[];delayMs?:number;durationMs?:number;jump?:boolean;exit?:boolean;sleepMs?:number;pmdSleep?:boolean;starterWake?:boolean;effect?:number;effectDelayMs?:number;burrow?:{motion:"emerge"|"submerge";durationMs:number};turnDelayMs?:number;turnFrameMs?:number;faceMovement?:boolean};
 export function accountActorHasMotion(actor:Actor):boolean{
  return actor.fromX!==undefined||actor.fromY!==undefined||actor.toY!==undefined;
 }
@@ -83,8 +83,9 @@ export function accountGroundShot(beat:IntroCinematicBeat|"tiny-woods-defeat"|"p
    if(page===3)return {map:"inside",cx:240,cy:276,actors:[{...h,turns:[0,4,6,2,0],turnDelayMs:ms(10),turnFrameMs:ms(15)}],holdMs:ms(85)};
    const dugtrio=point(51,30,35,4,false);
    // Native sector 1 actor is at (30,35), half Y, not half X.
-   if(page===4)return {map:"inside",cx:240,cy:276,actors:[{...h,jump:true},{...dugtrio,turns:[0,1,2,3,4],turnDelayMs:ms(45),turnFrameMs:ms(10)}],holdMs:ms(95)};
+   if(page===4)return {map:"inside",cx:240,cy:276,actors:[{...h,jump:true},{...dugtrio,row:0,burrow:{motion:"emerge",durationMs:ms(45)},turns:[4,3,2,1,0],turnDelayMs:ms(45),turnFrameMs:ms(10)}],holdMs:ms(95)};
    if(page===11)return {map:"inside",cx:240,cy:276,actors:[h,{...dugtrio,effect:88}],holdMs:ms(30)};
+   if(page===12)return {map:"inside",cx:240,cy:276,actors:[h,{...dugtrio,burrow:{motion:"submerge",durationMs:ms(30)}}],holdMs:ms(30)};
    if(page===13)return {map:"inside",cx:240,cy:276,actors:[{...h,effect:89,effectDelayMs:ms(60)}],holdMs:ms(70)};
    return {map:"inside",cx:240,cy:276,actors:[h,...(page>=5&&page<13?[dugtrio]:[])]};
   }
@@ -181,8 +182,8 @@ interface Sprite {width:number;height:number;sheetWidth:number;sheetHeight:numbe
 function validStorySheet(image:HTMLImageElement,meta:Sprite):boolean{
  return Number.isInteger(meta.width)&&meta.width>0&&Number.isInteger(meta.height)&&meta.height>0&&image.naturalWidth===meta.sheetWidth&&image.naturalHeight===meta.sheetHeight&&meta.sheetWidth===meta.width*meta.durations.length&&[1,8].includes(meta.sheetHeight/meta.height)&&meta.durations.every(n=>Number.isFinite(n)&&n>0);
 }
-interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite;source?:string;directionOrder?:"gba"|"pmd"}>;storyActorSources?:Record<string,{source?:string}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite&{source?:string}>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
-interface LoadedActor {directionOrder:"gba"|"pmd";actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite;directionOrder?:"gba"|"pmd"};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
+interface Quiz {storyActorSprites?:Record<string,{idle:Sprite;walk:Sprite;source?:string;directionOrder?:"gba"|"pmd"}>;storyActorSources?:Record<string,{source?:string}>;wakeSprites:Record<string,Sprite>;walkSprites?:Record<string,Sprite>;storySleepSprites?:Record<string,Sprite&{source?:string}>;storyBurrowSprites?:Record<string,Record<string,Sprite&{source?:string}>>;storyNativeSprites?:Record<string,Record<string,Sprite>>;storyEffects?:Record<string,Sprite&{loop:boolean;paletteVerified:boolean}>}
+interface LoadedActor {burrow?:{image:HTMLImageElement;meta:Sprite};directionOrder:"gba"|"pmd";actor:Actor;idle:HTMLImageElement;meta:Sprite;walk?:{image:HTMLImageElement;meta:Sprite};sleep?:{image:HTMLImageElement;meta:Sprite;directionOrder?:"gba"|"pmd"};wake?:{image:HTMLImageElement;meta:Sprite};effect?:{image:HTMLImageElement;meta:Sprite&{loop:boolean;paletteVerified:boolean}}}
 export function accountGroundMapUrl(shot:Shot,hero:number):string{
  return ROOT+(shot.map==="thunderwave-entry"||shot.map==="thunderwave-end"||shot.map==="thunderwave-dream"||shot.map==="mt-steel-entry"||shot.map==="wigglytuff-square"?"story-maps/"+shot.map+".webp":shot.map==="reunion"?"awakening-wide.webp":"story-base/"+hero+"-"+shot.map+".webp");
 }
@@ -232,6 +233,14 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const walkImage=await image(ROOT+(native?"story-actors/walk/":"tiny-woods-walk/")+actor.id+".webp");
      if(!validStorySheet(walkImage,walkMeta))throw Error("Invalid story Walk atlas for species "+actor.id);
      loaded.walk={meta:walkMeta,image:walkImage};
+    }
+    if(actor.burrow){
+     const motion=actor.burrow.motion;
+     const burrowMeta=data.storyBurrowSprites?.[motion]?.[actor.id];
+     if(!burrowMeta||burrowMeta.source!=="local-pmdo")throw Error("Missing PMD Dugtrio "+motion+" animation; run gba:mt-steel:dugtrio-assets");
+     const burrowImage=await image(ROOT+"story-actors/burrow/"+motion+"/"+actor.id+".webp");
+     if(!validStorySheet(burrowImage,burrowMeta))throw Error("Invalid PMD Dugtrio "+motion+" animation");
+     loaded.burrow={image:burrowImage,meta:burrowMeta};
     }
     if(actor.pmdSleep){
      const sleepMeta=data.storySleepSprites?.[actor.id];
@@ -303,12 +312,13 @@ export function startAccountGroundScene(doc:Document,canvas:HTMLCanvasElement,be
      const sleepEnd=entry.actor.sleepMs??0;
      const sleeping=entry.sleep&&elapsed<sleepEnd;
      const waking=entry.wake&&elapsed>=sleepEnd&&elapsed<sleepEnd+1000/6;
-     const pose=sleeping?entry.sleep:waking?entry.wake:walking||undefined;
+     const burrow=entry.actor.burrow&&entry.burrow;
+     const pose=burrow?entry.burrow:sleeping?entry.sleep:waking?entry.wake:walking||undefined;
      const meta=pose?.meta??entry.meta,src=pose?.image??entry.idle;
      const row=storyAtlasRow(entry.row,sleeping?(entry.sleep?.directionOrder??"gba"):waking?"gba":entry.directionOrder,meta.sheetHeight/meta.height);
      const durations=meta.directionDurations?.[row]??meta.durations;
-     const animationElapsed=waking?elapsed-sleepEnd:entry.walking?Math.max(0,elapsed-(entry.actor.delayMs??0)):Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
-     const frame=waking?0:dungeonAnimationFrameIndex(durations,animationElapsed);
+     const animationElapsed=burrow?Math.min(elapsed,entry.actor.burrow!.durationMs):waking?elapsed-sleepEnd:entry.walking?Math.max(0,elapsed-(entry.actor.delayMs??0)):Math.max(0,elapsed-(entry.actor.sleepMs? sleepEnd:accountActorHasMotion(entry.actor)?1300:0));
+     const frame=burrow?Math.min(durations.length-1,Math.floor(Math.min(1,animationElapsed/entry.actor.burrow!.durationMs)*durations.length)):waking?0:dungeonAnimationFrameIndex(durations,animationElapsed);
      // Same center anchor and native pixel scale as the original awakening.
      drawRemasteredActor(ctx!,scale,src,frame*meta.width,row*meta.height,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??meta.width/2)),Math.round(entry.y-top-(meta.anchorY??meta.height/2)-(entry.actor.hover&&!reduced?Math.sin(elapsed/180+entry.actor.x)*2:0)-(entry.actor.jump&&!reduced&&elapsed<600?Math.abs(Math.sin(elapsed/95))*5:0)),meta.width,meta.height);
      if(entry.effect){const {image,meta}=entry.effect;const total=meta.durations.reduce((a,b)=>a+b,0)*1000/60;const effectElapsed=elapsed-(entry.actor.effectDelayMs??0);if(effectElapsed>=0&&(meta.loop||effectElapsed<total)){const f=dungeonAnimationFrameIndex(meta.durations,reduced?0:effectElapsed);drawRemasteredActor(ctx!,scale,image,f*meta.width,0,meta.width,meta.height,Math.round(entry.x-left-(meta.anchorX??0)),Math.round(entry.y-top-(meta.anchorY??0)),meta.width,meta.height);}}
