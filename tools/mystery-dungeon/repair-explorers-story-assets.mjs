@@ -126,6 +126,8 @@ try{
   // GS12 g20 s1 SELECT_ANIMATION(22/23), presented with PMD
   // emergence/submergence frames rather than copyrighted GBA pixel sheets.
   const id=51,assets=await resolvePmdoActorSource(repo,id,requestedAssets);
+  // SpriteCollab motion names differ by species; accept only separately
+  // encoded emergence and retreat animations, never share the same sheet.
   const options={emerge:["Dig","DigIn","Appear"],submerge:["DigOut","DigExit","Disappear"]};
   const loaded={};
   for(const [kind,names] of Object.entries(options)){
@@ -138,6 +140,7 @@ try{
    if(sheet.sheetWidth!==sheet.width*sheet.durations.length||![1,8].includes(sheet.sheetHeight/sheet.height))throw Error("Invalid PMD Dugtrio "+kind+" atlas");
    loaded[kind]=sheet;
   }
+  if(loaded.emerge.sourceMotion===loaded.submerge.sourceMotion)throw Error("PMD Dugtrio burrow motions resolve to the same source; distinct motion required");
   quiz.storyBurrowSprites??={};
   for(const [kind,sheet] of Object.entries(loaded)){
    const {png,shadowPng,...meta}=sheet;
