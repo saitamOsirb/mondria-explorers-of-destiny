@@ -599,3 +599,6 @@ Sincronía: validar en Go que el estado encolado continúa activo en el emisor v
 ## Flash Fire — Absorbe Fuego
 
 Absorbe Fuego (Flash Fire): IDs PMD originales, inmunidad de Fuego, activación acumulable hasta dos veces y +1/+2 etapas ofensivas para técnicas de Fuego. Enlazado a cálculo de daño, ejecución de movimientos, proyección de estados de objetivos y eventos; Go mantiene límites del contador. Pendientes: persistencia del contador en todos los tipos de actor y transiciones de piso, efectos especiales fuera de movimientos, rutas de jefe/compañero, supresión de habilidades y comparación B24P. Fuente pret/pmd-red@69fd3c11, dungeon_damage.c y move_orb_effects_1.c. Sintaxis JS validada; Go/ROM por ejecutar.
+
+
+Absorbe Fuego: conservar el contador de activación en la proyección de condiciones del líder y compañero al recibir técnicas enemigas y en la proyección de Naturaleza. El propietario confirmó build y 15 suites del commit b267da6fe. Pendiente prueba de integración específica, reservas y ciclo de piso; sintaxis JS comprobada.
