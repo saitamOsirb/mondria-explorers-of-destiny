@@ -608,3 +608,6 @@ Trampa Arena e Imán: reacción de contacto al 12%, exclusión de Volador/Levita
 
 
 Sombra Trampa: reacción de contacto del 12% para los IDs PMD 227 y 388, sin restricción de tipo ni Levitación, integrada en técnicas y ataques básicos por la ruta de inmovilización existente. Fuente pret/pmd-red@69fd3c11 dungeon_damage.c, dungeon_config.c, dungeon_move_util.c y monster_data.json. Pendiente cotejo de duración, elegibilidad exacta y pruebas Go/ROM. Sintaxis JS comprobada.
+
+
+Madrugar: duración de sueño finito reducida a la mitad (truncada, mínimo 1), sueño indefinido 127 intacto. IDs originales y conexión a redInflictStatus, incluyendo sueño de técnicas y Efecto Espora. Fuente pret/pmd-red@69fd3c11 move_orb_effects_1.c sub_8075BF4 y monster_data.json. Pendientes otras fuentes de sueño, supresión de habilidades y pruebas Go/ROM; sintaxis JS comprobada.

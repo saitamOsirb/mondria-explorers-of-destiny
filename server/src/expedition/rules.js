@@ -1021,7 +1021,7 @@ var rules = (() => {
       const n = roll();
       if (!Number.isInteger(n) || n < 0 || n >= 4)
         throw Error("invalid-red-sleep-roll");
-      return { ...target2, sleepTurns: nativeStatusDuration("sleep",n) };
+      return { ...target2, sleepTurns: nativeEarlyBirdSleepTurns(target2.abilityPmdId ?? 0, nativeStatusDuration("sleep",n)) };
     }
     return { ...target2, residualStatus: status, residualCountdown: 0, paralysisTurns: 0 };
   }
