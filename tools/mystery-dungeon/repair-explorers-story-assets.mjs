@@ -126,7 +126,7 @@ try{
   // GS12 g20 s1 SELECT_ANIMATION(22/23), presented with PMD
   // emergence/submergence frames rather than copyrighted GBA pixel sheets.
   const id=51,assets=await resolvePmdoActorSource(repo,id,requestedAssets);
-  const options={emerge:["Dig","Appear","Emergence"],submerge:["DigExit","Disappear","Dig"]};
+  const options={emerge:["Dig","DigIn","Appear"],submerge:["DigOut","DigExit","Disappear"]};
   const loaded={};
   for(const [kind,names] of Object.entries(options)){
    let sheet;
