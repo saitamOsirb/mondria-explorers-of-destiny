@@ -30,7 +30,14 @@ export function steelChapterPages(raw:unknown,retry:boolean,partner:number):Shot
   {speakerSlot:-1,text:"",waitFrames:0,take:90,musicStep:25,entry:false,automatic:true},
   ...group("dream",162,2,Array(12).fill(0).join(","),180).map((p,i)=>({...p,dream:true,...(i>=8?{portraitExpression:(i===8?12:0) as 0|12}:{})})),
   {speakerSlot:-1,text:"",waitFrames:0,take:192,musicStep:24,entry:false,automatic:true},
-  ...group("briefing",12,20,"-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0",200)
+  ...group("briefing",12,20,"-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0",200).map((p,i)=>{
+   // Sector 1 runs concurrently with the hero. Preserve its two
+   // fanfares at the entity-selection and second departure cue.
+   if(i===4)return {...p,waitFrames:Math.max(p.waitFrames,95),cues:[...(p.cues??[]),{id:454,at:30}].sort((a,b)=>a.at-b.at)};
+   if(i===11)return {...p,waitFrames:Math.max(p.waitFrames,30)};
+   if(i===13)return {...p,waitFrames:p.waitFrames+8,cues:[{id:486,at:18},...(p.cues??[]).map(c=>({...c,at:c.at+8}))].sort((a,b)=>a.at-b.at)};
+   return p;
+  })
  ];
  return [...prelude,...entry.map((p,i)=>({...p,take:i,musicStep:23,entry:true}))];
 }
