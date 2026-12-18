@@ -128,7 +128,10 @@ try{
   const id=51,assets=await resolvePmdoActorSource(repo,id,requestedAssets);
   // SpriteCollab motion names differ by species; accept only separately
   // encoded emergence and retreat animations, never share the same sheet.
-  const options={emerge:["Dig","DigIn","Appear"],submerge:["DigOut","DigExit","Disappear"]};
+  // Pinned SpriteCollab species 0051 defines Walk, Attack, Sleep, Hurt,
+  // Idle, Swing, Double, Hop, Charge, Rotate and Pose, but no Dig assets.
+  // Use two distinct animation sheets: Hop for emergence and Hurt for retreat.
+  const options={emerge:["Hop"],submerge:["Hurt"]};
   const loaded={};
   for(const [kind,names] of Object.entries(options)){
    let sheet;
