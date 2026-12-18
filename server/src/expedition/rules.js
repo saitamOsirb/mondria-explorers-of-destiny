@@ -1047,6 +1047,15 @@ var rules = (() => {
     const next = sleep || frozen || confused || flinch || constriction || immobilized || infatuated ? { ...state, ...infatuated ? { infatuatedTurns: nativeStatusRemaining(infatuated) } : {}, ...immobilized ? { immobilizedTurns: nativeStatusRemaining(immobilized) } : {}, ...sleep ? { sleepTurns: nativeStatusRemaining(sleep) } : {}, ...frozen ? { frozenTurns: nativeStatusRemaining(frozen) } : {}, ...confused ? { confusionTurns: nativeStatusRemaining(confused) } : {}, ...flinch ? { flinchTurns: nativeStatusRemaining(flinch) } : {}, ...constriction ? { constrictionTurns: nativeStatusRemaining(constriction), ...constriction === 1 ? { constrictionCountdown: 0 } : {} } : {} } : state;
     return { state: next, asleep: sleep > 0, woke: sleep === 1, frozen: frozen > 0, thawed: frozen === 1, confused: confused > 0, clearheaded: confused === 1, flinched: flinch > 0 || infatuated > 0, flinchEnded: flinch === 1, infatuationEnded: infatuated === 1, immobilized: immobilized > 0, immobilizeEnded: immobilized === 1, constricted: constriction > 0, constrictionEnded: constriction === 1 };
   }
+  function redShedSkin(run,state,pmd,id,events) {
+    if(state.hp<=0||!nativeShedSkinTriggers(pmd,redPilotRoll(run,"shed-skin",id,100)))return state;
+    const next={...state};
+    for(const [key,status] of [["sleepTurns","sleep"],["confusionTurns","confusion"],["flinchTurns","flinch"],["infatuatedTurns","infatuation"],["paralysisTurns","paralysis"]]){
+      if(next[key]>0){next[key]=0;events.push({type:"status-ended",entityId:id,status});}
+    }
+    if(next.residualStatus){events.push({type:"status-ended",entityId:id,status:next.residualStatus});next.residualStatus=null;next.residualCountdown=0;}
+    return next;
+  }
   function redResidualTick(target2) {
     var _a;
     const status = target2.residualStatus;
@@ -4440,7 +4449,7 @@ var rules = (() => {
     let gained = 0;
     for (const original of enemies) {
       const active = redActorCanAct(original, phase);
-      const tick = active ? redResidualTick(original) : { target: original, damage: 0, status: void 0 }, bound = active ? redConstrictionTick(tick.target) : { target: tick.target, damage: 0 }, enemy = bound.target;
+      const tick = active ? redResidualTick(movePilot?redShedSkin(run,original,original.redPmdId??0,original.id,events):original) : { target: original, damage: 0, status: void 0 }, bound = active ? redConstrictionTick(tick.target) : { target: tick.target, damage: 0 }, enemy = bound.target;
       if (bound.damage)
         events.push({ type: "residual-damage", entityId: enemy.id, status: "constriction", amount: bound.damage });
       if (tick.status && tick.damage)
@@ -4573,7 +4582,7 @@ var rules = (() => {
     }
     if (movePilot == null ? void 0 : movePilot.enemyMovesEnabled) {
       if (heroActs) {
-        const tick = redResidualTick({ ...heroConditions, hp: hero.hp }), bound = redConstrictionTick(tick.target);
+        const tick = redResidualTick(redShedSkin(run,{...heroConditions,hp:hero.hp},red.byDex(hero.speciesId).pmdId,hero.individualId,events)), bound = redConstrictionTick(tick.target);
         if (bound.damage)
           events.push({ type: "residual-damage", entityId: hero.individualId, status: "constriction", amount: bound.damage });
         if (heroConditions) {
@@ -4585,7 +4594,7 @@ var rules = (() => {
           events.push({ type: "residual-damage", entityId: hero.individualId, status: tick.status, amount: tick.damage });
       }
       if (partnerActs && companionVitals && companionVitals.hp > 0 && companionConditions) {
-        const tick = redResidualTick({ ...companionConditions, hp: companionVitals.hp }), bound = redConstrictionTick(tick.target);
+        const tick = redResidualTick(redShedSkin(run,{...companionConditions,hp:companionVitals.hp},red.byDex(companionProgress.speciesId).pmdId,"story-companion",events)), bound = redConstrictionTick(tick.target);
         if (bound.damage)
           events.push({ type: "residual-damage", entityId: "story-companion", status: "constriction", amount: bound.damage });
         const { hp, ...condition } = bound.target;
@@ -4688,7 +4697,7 @@ var rules = (() => {
       const p=a.member.progress;
       let hp=p.hp,conditions=a.conditions,member=a.member;
       if(hp>0){
-        const tick=redResidualTick({...conditions,hp}),bound=redConstrictionTick(tick.target);
+        const tick=redResidualTick(movePilot&&redActorCanAct(conditions,phase)?redShedSkin(run,{...conditions,hp},member.pmdId,member.id,events):{...conditions,hp}),bound=redConstrictionTick(tick.target);
         ({hp,...conditions}=bound.target);
       }
       if(hp===0&&rescueRules&&run.reserveActors?.some(old=>old.member.id===member.id&&old.member.progress.hp>0)){

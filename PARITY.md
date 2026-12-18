@@ -614,3 +614,6 @@ Madrugar: duración de sueño finito reducida a la mitad (truncada, mínimo 1), 
 
 
 Presión: coste adicional único de 1 PP para técnicas ordinarias dirigidas a un enemigo con Presión, sin PP negativo ni acumulación por objetivos. Fuente pret/pmd-red@69fd3c11 dungeon_move.c (MOVE_FLAG2_x10) y monster_data.json. Aplicación provisional sobre objetivos planificados; pendientes técnicas de carga, Naturaleza/rutas especiales, cotejo de momento exacto del consumo y pruebas Go/ROM. Sintaxis JS comprobada.
+
+
+Mudar: probabilidad original del 50% en efectos de turno, cura sueño, confusión, retroceso, enamoramiento, parálisis y estados residuales antes del daño periódico en líder, compañero, reservas y enemigos. Fuente pret/pmd-red@69fd3c11 dungeon_turn_effects.c, dungeon_config.c y monster_data.json. Cobertura parcial: faltan estados enlazados/congelación y cotejo de orden de turno, supresión y pruebas Go/ROM. Sintaxis JS comprobada.
