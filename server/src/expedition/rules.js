@@ -2180,7 +2180,7 @@ var rules = (() => {
           const recoil=Math.min(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp),nativeRoughSkinDamage(pmd,result.damage,true));
           if(recoil>0)outcomes.push({kind:"self-damage",amount:recoil,status:"rough-skin"});
           if(actor.hp+redMoveHealing({outcomes},actor.hp,actor.maxHp)<=0)break chainLoop;
-          if(nativeTrappingContact(pmd,actor.abilityPmdId??0,actor.types??[],roll("contact-trap",rollId,100),roll("contact-magnet",rollId,100)))contactFlags|=32;
+          if(nativeTrappingContact(pmd,actor.abilityPmdId??0,actor.types??[],roll("contact-trap",rollId,100),roll("contact-magnet",rollId,100),roll("contact-shadow",rollId,100)))contactFlags|=32;
           contactFlags|=nativeContactReactionFlags(pmd,true,redIsPhysical(move.type),roll("contact-static",rollId,100),roll("contact-poison",rollId,100),roll("contact-spore",rollId,100),roll("contact-spore-kind",rollId,3),roll("contact-flame",rollId,100),roll("contact-charm",rollId,100));
         }
         if (chain) {
@@ -2837,7 +2837,7 @@ var rules = (() => {
       reacting=updated;
       events.push({type:"status-applied",entityId:actor.id,status,turns:status==="paralysis"?updated.paralysisTurns:status==="sleep"?updated.sleepTurns:127});
     }
-    if(nativeTrappingContact(pmd,actor.abilityPmdId??0,actor.types??[],roll("trap",100),roll("magnet",100))){
+    if(nativeTrappingContact(pmd,actor.abilityPmdId??0,actor.types??[],roll("trap",100),roll("magnet",100),roll("shadow",100))){
       const updated=redApplyImmobilize(reacting,()=>roll("trap-duration",3));
       if(updated!==reacting){for(const k of Object.keys(updated))if(updated[k]!==reacting[k])patch[k]=updated[k];reacting=updated;events.push({type:"status-applied",entityId:actor.id,status:"immobilize",turns:updated.immobilizedTurns});}
     }

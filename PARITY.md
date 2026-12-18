@@ -605,3 +605,6 @@ Absorbe Fuego: conservar el contador de activación en la proyección de condici
 
 
 Trampa Arena e Imán: reacción de contacto al 12%, exclusión de Volador/Levitación para Trampa Arena y requisito Acero para Imán. Integradas en técnicas y ataques básicos mediante inmovilización existente. Fuente pret/pmd-red@69fd3c11 dungeon_damage.c, dungeon_config.c, dungeon_move_util.c. Pendiente cotejo de duración y elegibilidad exacta, supresión y pruebas Go/ROM; sintaxis JS comprobada.
+
+
+Sombra Trampa: reacción de contacto del 12% para los IDs PMD 227 y 388, sin restricción de tipo ni Levitación, integrada en técnicas y ataques básicos por la ruta de inmovilización existente. Fuente pret/pmd-red@69fd3c11 dungeon_damage.c, dungeon_config.c, dungeon_move_util.c y monster_data.json. Pendiente cotejo de duración, elegibilidad exacta y pruebas Go/ROM. Sintaxis JS comprobada.
