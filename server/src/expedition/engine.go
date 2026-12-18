@@ -98,6 +98,9 @@ func New() *Engine {
 	vm.Set("nativeSynchronizeEligible", mechanics.SynchronizeEligible)
 	vm.Set("nativeSynchronizeSourceActive", mechanics.SynchronizeSourceActive)
 	vm.Set("nativeAbsorbsElement", mechanics.AbsorbsElement)
+	vm.Set("nativeFlashFireImmune", mechanics.FlashFireImmune)
+	vm.Set("nativeFlashFireNextBoost", mechanics.FlashFireNextBoost)
+	vm.Set("nativeFlashFireAttackStage", mechanics.FlashFireAttackStage)
 	vm.Set("nativeBlocksSoundMove", mechanics.BlocksSoundMove)
 	vm.Set("nativeStatusDuration", func(status string, roll int) int {
 		duration, ok := mechanics.StatusDuration(status, roll)

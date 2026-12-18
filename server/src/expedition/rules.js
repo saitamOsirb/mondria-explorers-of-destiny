@@ -1278,7 +1278,7 @@ var rules = (() => {
     const physical = redIsPhysical(moveType);
     const rawAtk = physical ? attacker.attack : attacker.specialAttack;
     const rawDef = physical ? target2.defense : target2.specialDefense;
-    const atkStage = (_a = physical ? attacker.attackStage : attacker.specialAttackStage) != null ? _a : 10;
+    const atkStage = nativeFlashFireAttackStage(attacker.abilityPmdId ?? 0, moveType, (_a = physical ? attacker.attackStage : attacker.specialAttackStage) != null ? _a : 10, attacker.flashFireBoost ?? 0);
     const defStage = (_b = physical ? target2.defenseStage : target2.specialDefenseStage) != null ? _b : 10;
     const scaledAtk = Math.min(999, redScaledStat(rawAtk + power, "attack", atkStage, (_c = physical ? attacker.attackMultiplierQ8 : attacker.specialAttackMultiplierQ8) != null ? _c : 256));
     const negative = Boolean(attacker.residualStatus || attacker.paralysisTurns || attacker.sleepTurns || attacker.frozenTurns || attacker.confusionTurns || attacker.flinchTurns || attacker.constrictionTurns || attacker.immobilizedTurns || attacker.leechSeed || attacker.exposed || attacker.redSpeed?.down?.some?.(n=>n>0));
@@ -1293,7 +1293,7 @@ var rules = (() => {
       nativeLowHPTypeBoost(attacker.abilityPmdId ?? 0, moveType, attacker.hp ?? 0, attacker.maxHp ?? 0));
     if (result.overflow)
       throw new RangeError("red-fixed-overflow");
-    const immune = nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, moveType);
+    const immune = nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, moveType) || nativeFlashFireImmune(target2.abilityPmdId ?? 0, moveType);
     const guarded = nativeWonderGuardBlocks(target2.abilityPmdId ?? 0, moveType, type.effectiveness);
     const damage = immune || guarded ? 0 : result.damage, baseQ16 = result.baseQ16;
     return { damage, critical: critical && damage !== 0, stab, physical, effectiveness: immune ? 0 : type.effectiveness, baseQ16, attack: atk, defense: def };
@@ -2153,6 +2153,14 @@ var rules = (() => {
             break chainLoop;
           continue;
         }
+        if (nativeFlashFireImmune(target2.abilityPmdId ?? 0, move.type)) {
+          const boosted = nativeFlashFireNextBoost(target2.abilityPmdId ?? 0, target2.flashFireBoost ?? 0);
+          next.set(id, { ...target2, flashFireBoost: boosted });
+          if (boosted !== (target2.flashFireBoost ?? 0)) outcomes.push({ kind: "flash-fire-boost", targetId: id, next: boosted });
+          else outcomes.push({ kind: "status-blocked", targetId: id, status: "flash-fire" });
+          if (chain === "rolling") break chainLoop;
+          continue;
+        }
         if (nativeAbsorbsElement(target2.abilityPmdId ?? 0, move.type)) {
           const healing = nativeBoundedHealing(target2.hp, target2.maxHp ?? target2.hp, result.damage);
           next.set(id, { ...target2, hp: target2.hp + healing });
@@ -2659,6 +2667,8 @@ var rules = (() => {
     for (const o of result.outcomes) {
       if (o.kind === "self-damage") {
         events.push({type:"residual-damage",entityId:enemy.id,status:o.status??"liquid-ooze",amount:o.amount});
+      } else if (o.kind === "flash-fire-boost") {
+        events.push({ type: "stat-changed", entityId: o.targetId, moveId: result.moveId, stat: "flash-fire", next: o.next });
       } else if (o.kind === "target-heal") {
         if (o.amount > 0) events.push({ type: "move-heal", entityId: o.targetId, moveId: result.moveId, amount: o.amount });
       } else if (o.kind === "heal") {
@@ -2922,6 +2932,7 @@ var rules = (() => {
         hp: t.hp,
         ...t.redMoveHit ? { redMoveHit: true } : {},
         ...redStageFields(t),
+        ...t.flashFireBoost !== void 0 ? { flashFireBoost: t.flashFireBoost } : {},
         ...redMultiplierFields(t),
         ...redFrozenFields(t),
         ...t.immobilizedTurns !== void 0 ? { immobilizedTurns: t.immobilizedTurns } : {},
@@ -2940,6 +2951,7 @@ var rules = (() => {
   function redExecutionEvents(execution, role, actorId, healing) {
     return execution.outcomes.flatMap((o) => {
       if (o.kind === "self-damage") return [{type:"residual-damage",entityId:actorId,status:o.status??"liquid-ooze",amount:o.amount}];
+      if (o.kind === "flash-fire-boost") return [{ type: "stat-changed", entityId: o.targetId, moveId: execution.moveId, stat: "flash-fire", next: o.next }];
       if (o.kind === "target-heal")
         return o.amount > 0 ? [{ type: "move-heal", entityId: o.targetId, moveId: execution.moveId, amount: o.amount }] : [];
       if (o.kind === "heal")

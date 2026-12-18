@@ -594,3 +594,8 @@ El propietario confirmó la compilación Go y las 15 suites de pruebas de 752458
 
 
 Sincronía: validar en Go que el estado encolado continúa activo en el emisor vivo antes de propagarlo; evita transmitir estados sustituidos durante la resolución diferida. Regresión unitaria añadida. Sigue pendiente la propagación inmediata original y vecinos fuera de targets. Sintaxis JS comprobada; Go/ROM pendientes.
+
+
+## Flash Fire — Absorbe Fuego
+
+Absorbe Fuego (Flash Fire): IDs PMD originales, inmunidad de Fuego, activación acumulable hasta dos veces y +1/+2 etapas ofensivas para técnicas de Fuego. Enlazado a cálculo de daño, ejecución de movimientos, proyección de estados de objetivos y eventos; Go mantiene límites del contador. Pendientes: persistencia del contador en todos los tipos de actor y transiciones de piso, efectos especiales fuera de movimientos, rutas de jefe/compañero, supresión de habilidades y comparación B24P. Fuente pret/pmd-red@69fd3c11, dungeon_damage.c y move_orb_effects_1.c. Sintaxis JS validada; Go/ROM por ejecutar.
