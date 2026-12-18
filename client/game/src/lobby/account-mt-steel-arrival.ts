@@ -33,7 +33,7 @@ export function steelChapterPages(raw:unknown,retry:boolean,partner:number):Shot
   ...group("briefing",12,20,"-1,-1,-1,-1,-1,2,2,2,2,2,2,2,2,0,0,0",200).map((p,i)=>{
    // Sector 1 runs concurrently with the hero. Preserve its two
    // fanfares at the entity-selection and second departure cue.
-   if(i===4)return {...p,waitFrames:Math.max(p.waitFrames,95),cues:[...(p.cues??[]),{id:454,at:30}].sort((a,b)=>a.at-b.at)};
+   if(i===4)return {...p,waitFrames:Math.max(p.waitFrames,145),cues:[...(p.cues??[]),{id:454,at:30}].sort((a,b)=>a.at-b.at)};
    if(i===11)return {...p,waitFrames:Math.max(p.waitFrames,30)};
    if(i===13)return {...p,waitFrames:p.waitFrames+8,cues:[{id:486,at:18},...(p.cues??[]).map(c=>({...c,at:c.at+8}))].sort((a,b)=>a.at-b.at)};
    return p;
@@ -131,7 +131,7 @@ export function mountMtSteelArrival(host:HTMLElement,save:AccountCampaignSave,la
  function refresh(){const ready=groundReady&&waitReady&&!departing;
   const p=pages[index];
   if(p?.automatic){panel.style.visibility=reload.hidden?"hidden":"visible";next.disabled=true;if(ready&&!autoTimer){autoTimer=win.setTimeout(()=>{autoTimer=0;if(active&&pages[index]===p&&groundReady&&waitReady){index++;paint();}},0);}return;}
-  if(p?.dream)panel.style.visibility=ready||!reload.hidden?"visible":"hidden";else panel.style.visibility="visible";next.disabled=!ready;const buttons=[...choices.querySelectorAll<HTMLButtonElement>("button")];for(const b of buttons)b.disabled=!ready;next.hidden=buttons.length>0;if(ready)(buttons[choiceIndex]??next).focus({preventScroll:true});}
+  if(p?.dream||(p&&p.take>=201&&p.take<=215))panel.style.visibility=ready||!reload.hidden?"visible":"hidden";else panel.style.visibility="visible";next.disabled=!ready;const buttons=[...choices.querySelectorAll<HTMLButtonElement>("button")];for(const b of buttons)b.disabled=!ready;next.hidden=buttons.length>0;if(ready)(buttons[choiceIndex]??next).focus({preventScroll:true});}
  function startGround(){controller?.dispose();controller=startAccountGroundScene(doc,art,sinisterStep===undefined?"mt-steel-arrival":"sinister-prelude",save,(state,reason)=>{if(!active)return;groundReady=state==="ready";if(state==="missing"){status.textContent=reason??"Missing scene assets";reload.hidden=false;panel.style.visibility="visible";}refresh();if(groundReady&&departing){departing=false;if(onFinish()){waitReady=false;refresh();}else {waitReady=true;controller?.setShot(pages[index]!.take);refresh();}}});}
  function paint(){
   nickname.hidden=true;nickname.value="";const p=pages[index]!;
