@@ -65,6 +65,7 @@ func Eat(s State,types [2]string,itemID int)(Meal,error){
 // Return zero for non-gummi outcomes, which remain outside this partial port.
 // The cartridge samples 0..10000 inclusive and uses >= cumulative thresholds.
 func FloorGummi(dungeon string,floor,categoryRoll,itemRoll int)int{
-	if dungeon!="mt-steel"||floor<1||floor>9||categoryRoll<=4745||categoryRoll>5620||itemRoll<0||itemRoll>10000{return 0}
-	if itemRoll<=5000{return 86};return 92
+ if dungeon!="mt-steel"||floor<1||floor>9||categoryRoll<0||categoryRoll>10000||itemRoll<0||itemRoll>10000{return 0}
+ if categoryRoll<=4745||categoryRoll>5620{return 0}
+ if itemRoll<=5000{return 86};return 92
 }
