@@ -45,7 +45,7 @@ func TestMtSteelGummiCategory(t *testing.T){
 			if (d=="mt-steel"&&got!=86)||(d!="mt-steel"&&got!=0){t.Fatal(d,f,got)}
 		}
 	}
-	for _,tc:=range []struct{cat,item,want int}{{4745,0,0},{4746,0,86},{5620,5000,86},{5620,5001,92},{5621,10000,0},{5000,10001,0}}{
+	for _,tc:=range []struct{cat,item,want int}{{-1,5000,0},{10001,5000,0},{4745,0,0},{4746,0,86},{5620,5000,86},{5620,5001,92},{5621,10000,0},{5000,-1,0},{5000,10001,0}}{
 		if got:=iq.FloorGummi("mt-steel",1,tc.cat,tc.item);got!=tc.want{t.Fatal(tc,got)}
 	}
 }
