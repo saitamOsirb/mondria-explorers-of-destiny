@@ -1,3 +1,7 @@
+## 2026-12-19 — Pararrayos
+
+- Pararrayos: redirección de técnicas eléctricas hacia un portador enemigo vivo presente en los objetivos disponibles del ejecutor; seis IDs originales. Selección provisional del último portador disponible y aproximación de invulnerabilidad por carga. Fuente pret/pmd-red@69fd3c11 dungeon_move.c, dungeon_engine.c y monster_data.json. Pendientes registro global de piso, prioridad exacta, invulnerabilidad específica, rutas especiales, pruebas Go/ROM. Sintaxis JS comprobada.
+
 ## 2026-12-18 — Mudar
 
 - Mudar: probabilidad original del 50% en efectos de turno, cura sueño, confusión, retroceso, enamoramiento, parálisis y estados residuales antes del daño periódico en líder, compañero, reservas y enemigos. Fuente pret/pmd-red@69fd3c11 dungeon_turn_effects.c, dungeon_config.c y monster_data.json. Cobertura parcial: faltan estados enlazados/congelación y cotejo de orden de turno, supresión y pruebas Go/ROM. Sintaxis JS comprobada.

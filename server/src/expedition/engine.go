@@ -101,6 +101,7 @@ func New() *Engine {
 	vm.Set("nativeFlashFireImmune", mechanics.FlashFireImmune)
 	vm.Set("nativeEarlyBirdSleepTurns", mechanics.EarlyBirdSleepTurns)
 	vm.Set("nativeHasPressure", mechanics.HasPressure)
+	vm.Set("nativeHasLightningRod", mechanics.HasLightningRod)
 	vm.Set("nativeShedSkinTriggers", mechanics.ShedSkinTriggers)
 	vm.Set("nativePressureRemainingPP", mechanics.PressureRemainingPP)
 	vm.Set("nativeTrappingContact", mechanics.TrappingContact)

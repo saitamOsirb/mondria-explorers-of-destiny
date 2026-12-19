@@ -1940,6 +1940,10 @@ var rules = (() => {
     if (!RED_TYPES.includes(move.type))
       return { accepted: false, reason: "unsupported" };
     const outcomes = [];
+    if(move.type==="TYPE_ELECTRIC" && plan.effect!=="charge-start" && plan.targetIds.length){
+      const rod=targets.filter(t=>t.hp>0&&Boolean(t.teamMember)!==Boolean(actor.teamMember)&&nativeHasLightningRod(t.abilityPmdId??0)).slice(-1)[0];
+      if(rod)plan.targetIds=plan.targetIds.map(id=>id===rod.id||(!targets.find(t=>t.id===id)?.activeChargeMoveId&&!rod.activeChargeMoveId)?rod.id:id);
+    }
     if(input.chargeMode!=="release" && plan.effect!=="charge-start" && move.symbol!=="MOVE_REGULAR_ATTACK" && move.symbol!=="MOVE_STRUGGLE"){
       const pressure=targets.some(t=>plan.targetIds.includes(t.id)&&t.hp>0&&Boolean(t.teamMember)!==Boolean(actor.teamMember)&&nativeHasPressure(t.abilityPmdId??0));
       if(pressure)plan.nextSlots=plan.nextSlots.map((slot,i)=>i===input.slot?{...slot,pp:nativePressureRemainingPP(slot.pp,true)}:slot);
