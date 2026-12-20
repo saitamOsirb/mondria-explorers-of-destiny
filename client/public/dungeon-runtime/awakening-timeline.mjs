@@ -86,6 +86,10 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
  for(const role of ["hero","partner"])result.actors[role]={...start[role],row:direction(role,step,tick,start[role].row),walking:false};
  if(step>=27){
   result.actors.butterfree=step===27?samplePath(quiz.butterfreePath,elapsed*arrivalSpeed,0):{...start.butterfree,...butterflyEnd,row:0,walking:false};
+  // The arrival fanfare must end at the destination; repeating the audio
+  // during the subsequent Butterfree dialogue would contradict GS178 g1 s1.
+  // A one-shot stop command is keyed separately from the initial start cue.
+  if(step===27&&!result.actors.butterfree.walking)result.cues.push({key:"27:arrival-stop:450",id:450,stop:true});
   // GS178 g1 s1: after the second cue 7, SET_DIR_WAIT loops W,S,E,S.
   // The dialogue adapter starts this loop at the final message; the exact
   // concurrent cue delivery remains unverified against native execution.
