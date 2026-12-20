@@ -436,8 +436,10 @@ const troubleMusic=quiz.troubleMusic?makeAudio(quiz.troubleMusic,true):null;
 let music=introMusic;
 const effects=Object.fromEntries(["navigate","confirm","back","text"].filter(k=>tracks[k]).map(k=>[k,makeAudio(tracks[k])]));
 const sceneEffects=Object.fromEntries(AWAKENING_CUES.filter(id=>quiz.audioFormats?.[id]?.length).map(id=>[id,makeAudio(id)]));
-function sceneCue(id){
- const a=sceneEffects[id];if(!a||!activated||muted)return;
+function sceneCue(id,stop=false){
+ const a=sceneEffects[id];if(!a)return;
+ if(stop){a.pause();try{a.currentTime=0;}catch{}return;}
+ if(!activated||muted)return;
  a.volume=Number(effectsVolume.value)/100;try{a.currentTime=0;}catch{}
  a.play().catch(()=>{localizedStatus("audio-status","audioBlocked");});
 }
@@ -608,7 +610,7 @@ function updateAwakening(now){
  const supported=supportsAwakeningTimeline(quiz);
  const state=awakeningFrame(quiz,nav.state.sceneIndex,Math.max(0,now-sceneStart),view.finished);
  let blocked=state.blocked;
- for(const e of state.cues)if(!playedSceneCues.has(e.key)){playedSceneCues.add(e.key);sceneCue(e.id);}
+ for(const e of state.cues)if(!playedSceneCues.has(e.key)){playedSceneCues.add(e.key);sceneCue(e.id,e.stop===true);}
  for(const entry of actors){
   const {actor,role,at,row}=entry;
   let pos=state.actors[role]??{...at,row,walking:false};
