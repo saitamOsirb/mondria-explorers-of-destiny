@@ -35,7 +35,11 @@ export function pathDistance(path){
  let n=0;for(let i=1;i<path.length;i++)n+=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);return n;
 }
 export function samplePath(path,distance,finalRow){
- let remaining=Math.max(0,distance);
+ // A path with no travel must preserve its starting point and facing.
+ // In particular, the first animation frame must not jump to the destination
+ // when duplicate or zero-length segments precede the first real movement.
+ let remaining=Number.isFinite(distance)?Math.max(0,distance):0;
+ if(remaining===0)return {...path[0],row:path[0].row??finalRow,walking:path.length>1&&pathDistance(path)>0};
  for(let i=1;i<path.length;i++){
   const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
   if(length>0&&remaining<length)return {x:a.x+dx*remaining/length,y:a.y+dy*remaining/length,
