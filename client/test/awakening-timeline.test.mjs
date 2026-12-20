@@ -75,3 +75,14 @@ test("invalid coordinates and malformed message layouts do not enter the adapter
  assert.deepEqual(awakeningFrame(quiz,NaN,100),{blocked:false,done:false,cues:[],actors:{}});
  assert.deepEqual(awakeningFrame(quiz,27,NaN),awakeningFrame(quiz,27,0));
 });
+
+test("path sampling preserves the initial facing at zero elapsed time",()=>{
+ const path=[{x:10,y:20,row:5},{x:10,y:20},{x:40,y:20}];
+ assert.deepEqual(samplePath(path,0,6),{x:10,y:20,row:5,walking:true});
+ assert.deepEqual(samplePath(path,Number.NaN,6),{x:10,y:20,row:5,walking:true});
+ assert.deepEqual(samplePath(path,100,6),{x:40,y:20,row:6,walking:false});
+});
+
+test("stationary path sampling does not create a walking actor",()=>{
+ assert.deepEqual(samplePath([{x:4,y:5,row:2},{x:4,y:5}],0,6),{x:4,y:5,row:2,walking:false});
+});
