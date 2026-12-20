@@ -86,3 +86,13 @@ test("path sampling preserves the initial facing at zero elapsed time",()=>{
 test("stationary path sampling does not create a walking actor",()=>{
  assert.deepEqual(samplePath([{x:4,y:5,row:2},{x:4,y:5}],0,6),{x:4,y:5,row:2,walking:false});
 });
+
+test("Butterfree arrival fanfare stops once movement reaches the native link endpoint",()=>{
+ const start=awakeningFrame(quiz,27,0);
+ assert.deepEqual(start.cues.filter(e=>e.id===450),[{key:"27:0:450",id:450}]);
+ const moving=awakeningFrame(quiz,27,100);
+ assert.equal(moving.cues.some(e=>e.stop===true),false);
+ const settled=awakeningFrame(quiz,27,10000);
+ assert.deepEqual(settled.cues.filter(e=>e.stop===true),[{key:"27:arrival-stop:450",id:450,stop:true}]);
+ assert.equal(awakeningFrame(quiz,28,0).cues.some(e=>e.id===450),false);
+});
