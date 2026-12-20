@@ -1494,8 +1494,8 @@
       "sha256": "abf36e43932a066ac1935b6035d565383ae9ea0e554b4ebabd843e093237bfd0"
     },
     "index.html": {
-      "bytes": 50462,
-      "sha256": "a7e0d3503a63808018d18c2859cd0d7ebd868f39956091acd3a0fc693936001f"
+      "bytes": 50555,
+      "sha256": "3b8d8d4846546db4af90857f60277e2a19ad5ea26e5516b69a0dda6e15663603"
     },
     "model.mjs": {
       "bytes": 9937,
