@@ -104,10 +104,16 @@ test("hero and partner departures use independent clocks and final link gates bo
  const heroFirst=awakeningFrame(quiz,37,EXIT_LEAD_MS+FRAME_MS,true);
  assert.equal(heroFirst.actors.hero.walking,true);
  assert.equal(heroFirst.actors.partner.walking,false);
- assert.deepEqual({x:heroFirst.actors.partner.x,y:heroFirst.actors.partner.y},quiz.wakeActors.partner);
+ assert.deepEqual({x:heroFirst.actors.partner.x,y:heroFirst.actors.partner.y},{x:quiz.wakeActors.partner.x,y:quiz.wakeActors.partner.y});
  const partnerStarts=awakeningFrame(quiz,37,EXIT_PARTNER_DELAY_MS+FRAME_MS,true);
  assert.equal(partnerStarts.actors.partner.walking,true);
  assert.ok(partnerStarts.actors.hero.x<quiz.wakeActors.hero.x);
  assert.equal(partnerStarts.blocked,true);
  assert.equal(awakeningFrame(quiz,37,10000,true).done,true);
+});
+
+test("departure preserves final dialogue facing and waits for the partner clock",()=>{
+ const other={...quiz,wakeActors:{...quiz.wakeActors,hero:{...EXIT_LINKS.hero[0],row:2},partner:{...EXIT_LINKS.partner[0],row:6}}};
+ assert.equal(awakeningFrame(other,37,EXIT_PARTNER_DELAY_MS-FRAME_MS,true).done,false);
+ assert.equal(awakeningFrame(quiz,37,EXIT_LEAD_MS,true).actors.hero.row,2);
 });
