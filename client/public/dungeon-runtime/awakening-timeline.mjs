@@ -81,10 +81,10 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
   const departure={hero:EXIT_LEAD_MS,partner:EXIT_PARTNER_DELAY_MS};
   for(const role of ["hero","partner"]){
    const depart=departure[role],walkingTime=Math.max(0,elapsed-depart);
-   result.actors[role]=elapsed<depart?{...start[role],row:direction(role,37,Infinity,start[role].row),walking:false}:samplePath([start[role],...EXIT_LINKS[role]],walkingTime*exitSpeed,6);
+   result.actors[role]=elapsed<depart?{...start[role],row:direction(role,37,Infinity,start[role].row),walking:false}:samplePath([{...start[role],row:direction(role,37,Infinity,start[role].row)},...EXIT_LINKS[role]],walkingTime*exitSpeed,6);
   }
   result.actors.butterfree={...start.butterfree,...butterflyEnd,row:butterfreeDistressRow(elapsed),walking:false};
-  result.done=elapsed>=11*FRAME_MS&&!result.actors.hero.walking&&!result.actors.partner.walking;
+  result.done=elapsed>=Math.max(...Object.values(departure))&&!result.actors.hero.walking&&!result.actors.partner.walking;
   result.blocked=!result.done;return result;
  }
  const rotationFrames=step===12?12:step===25?12:step===26?4:step===27?10:step===37?4:0;
