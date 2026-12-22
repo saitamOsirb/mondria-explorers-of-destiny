@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-import {awakeningFrame,supportsAwakeningTimeline,FRAME_MS,EXIT_LINKS,samplePath,butterfreeDistressRow} from "../public/dungeon-runtime/awakening-timeline.mjs";
+import {awakeningFrame,supportsAwakeningTimeline,FRAME_MS,EXIT_LINKS,EXIT_LEAD_MS,EXIT_PARTNER_DELAY_MS,samplePath,butterfreeDistressRow} from "../public/dungeon-runtime/awakening-timeline.mjs";
 
 const root=new URL("../public/dungeon/awakening/",import.meta.url);
 const quiz=JSON.parse(await readFile(new URL("quiz.json",root),"utf8"));
@@ -95,4 +95,19 @@ test("Butterfree arrival fanfare stops once movement reaches the native link end
  const settled=awakeningFrame(quiz,27,10000);
  assert.deepEqual(settled.cues.filter(e=>e.stop===true),[{key:"27:arrival-stop:450",id:450,stop:true}]);
  assert.equal(awakeningFrame(quiz,28,0).cues.some(e=>e.id===450),false);
+});
+
+test("hero and partner departures use independent clocks and final link gates both actors",()=>{
+ const beforeHero=awakeningFrame(quiz,37,EXIT_LEAD_MS/2,true);
+ assert.equal(beforeHero.actors.hero.walking,false);
+ assert.equal(beforeHero.actors.partner.walking,false);
+ const heroFirst=awakeningFrame(quiz,37,EXIT_LEAD_MS+FRAME_MS,true);
+ assert.equal(heroFirst.actors.hero.walking,true);
+ assert.equal(heroFirst.actors.partner.walking,false);
+ assert.deepEqual({x:heroFirst.actors.partner.x,y:heroFirst.actors.partner.y},quiz.wakeActors.partner);
+ const partnerStarts=awakeningFrame(quiz,37,EXIT_PARTNER_DELAY_MS+FRAME_MS,true);
+ assert.equal(partnerStarts.actors.partner.walking,true);
+ assert.ok(partnerStarts.actors.hero.x<quiz.wakeActors.hero.x);
+ assert.equal(partnerStarts.blocked,true);
+ assert.equal(awakeningFrame(quiz,37,10000,true).done,true);
 });
