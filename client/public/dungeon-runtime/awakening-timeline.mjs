@@ -50,6 +50,12 @@ export function samplePath(path,distance,finalRow){
 }
 const arrivalSpeed=.065; // retained presentation speed; native fixed-point conversion unverified
 const exitSpeed=arrivalSpeed*384/256;
+// GS178 s0: hero walks first after WAIT(1), while the partner walks after
+// AWAIT_CUE(6). Its exact synchronization is not yet recovered from B24P.
+// Keep their elapsed movement independent so the partner does not appear
+// to move simultaneously with the hero.
+export const EXIT_LEAD_MS=FRAME_MS;
+export const EXIT_PARTNER_DELAY_MS=15*FRAME_MS;
 export function butterfreeDistressRow(elapsed){
  const tick=Math.floor((Number.isFinite(elapsed)?Math.max(0,elapsed):0)/FRAME_MS+1e-9);
  return [6,0,2,0][Math.floor(tick/30)%4];
@@ -72,8 +78,11 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
  const start=quiz.wakeActors;
  const butterflyEnd=quiz.butterfreePath.at(-1);
  if(finished){
-  const walkingTime=Math.max(0,elapsed-11*FRAME_MS);
-  for(const role of ["hero","partner"])result.actors[role]=elapsed<11*FRAME_MS?{...start[role],row:direction(role,37,Infinity,start[role].row),walking:false}:samplePath([start[role],...EXIT_LINKS[role]],walkingTime*exitSpeed,6);
+  const departure={hero:EXIT_LEAD_MS,partner:EXIT_PARTNER_DELAY_MS};
+  for(const role of ["hero","partner"]){
+   const depart=departure[role],walkingTime=Math.max(0,elapsed-depart);
+   result.actors[role]=elapsed<depart?{...start[role],row:direction(role,37,Infinity,start[role].row),walking:false}:samplePath([start[role],...EXIT_LINKS[role]],walkingTime*exitSpeed,6);
+  }
   result.actors.butterfree={...start.butterfree,...butterflyEnd,row:butterfreeDistressRow(elapsed),walking:false};
   result.done=elapsed>=11*FRAME_MS&&!result.actors.hero.walking&&!result.actors.partner.walking;
   result.blocked=!result.done;return result;
