@@ -1709,6 +1709,11 @@ var rules = (() => {
     if (stages)
       return stages.mode === "self" ? "self-stage" : stages.mode === "target" ? "target-stage" : "damage-stage";
     switch (move.symbol) {
+      case "MOVE_FISSURE":
+      case "MOVE_HORN_DRILL":
+      case "MOVE_GUILLOTINE":
+      case "MOVE_SHEER_COLD":
+        return move.rangeID === "MOVE_RANGE_FRONT_FOE" ? "direct-ko" : void 0;
       case "MOVE_BITE":
       case "MOVE_STOMP":
       case "MOVE_NEEDLE_ARM":
@@ -2139,6 +2144,20 @@ var rules = (() => {
           const stage = redLowerStage(previous);
           next.set(id, { ...target2, ...stat === "attack" ? { attackStage: stage } : { defenseStage: stage } });
           outcomes.push({ kind: "stat-change", targetId: id, stat, previous, next: stage });
+          continue;
+        }
+        if (plan.effect === "direct-ko") {
+          // Red Rescue Team applies a 9999-point OHKO sentinel after accuracy.
+          const blocked = nativeBlocksDirectKO(target2.abilityPmdId ?? 0, 9999, false);
+          const immune = redTypeEffect(move.type, target2.types, target2.exposed).multiplierQ16 === 0
+            || (move.symbol === "MOVE_FISSURE" && nativeBlocksGroundDamage(target2.abilityPmdId ?? 0, move.type));
+          if (blocked || immune) {
+            outcomes.push({ kind: "status-blocked", targetId: id, status: blocked ? "sturdy" : "immunity" });
+          } else {
+            const damage = Math.min(target2.hp, 9999);
+            next.set(id, { ...target2, hp: target2.hp - damage, ...damage > 0 ? { redMoveHit: true } : {} });
+            outcomes.push({ kind: "damage", targetId: id, damage, critical: false, effectiveness: 2 });
+          }
           continue;
         }
         const result = magnitude ? redMagnitudeDamage(magnitude.baseDamage, actor, target2, incomingCharge.multiplierQ8, target2.exposed) : redCalculateDamage({

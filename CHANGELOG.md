@@ -1,3 +1,7 @@
+## 2026-12-22 — KO directo y Robustez
+
+- KO directo y Robustez: Fisura, Perforador, Guillotina y Frío Polar usan daño centinela 9999 tras superar las comprobaciones de precisión; Robustez bloquea el centinela, sin impedir Canto Mortal. Se comprueba inmunidad de tipo y Levitación para Fisura. Integración Goja del helper nativo `BlocksDirectKO` de Go. Pendiente certificar metadatos, alcance, probabilidades precisas por movimiento, protección de jefe y casos especiales mediante ROM B24P, y ejecutar suite Go local.
+
 ## 2026-12-19 — Pararrayos
 
 - Pararrayos: redirección de técnicas eléctricas hacia un portador enemigo vivo presente en los objetivos disponibles del ejecutor; seis IDs originales. Selección provisional del último portador disponible y aproximación de invulnerabilidad por carga. Fuente pret/pmd-red@69fd3c11 dungeon_move.c, dungeon_engine.c y monster_data.json. Pendientes registro global de piso, prioridad exacta, invulnerabilidad específica, rutas especiales, pruebas Go/ROM. Sintaxis JS comprobada.
