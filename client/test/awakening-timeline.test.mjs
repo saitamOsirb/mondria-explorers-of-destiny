@@ -134,3 +134,21 @@ test("partner turns west after the Butterfree surprise and retains facing",()=>{
  assert.equal(awakeningFrame(quiz,30,0).actors.partner.row,6);
  assert.equal(awakeningFrame(quiz,31,0).actors.partner.row,6);
 });
+
+test("partner joy and Butterfree distress lift without changing ground endpoints",()=>{
+ for(const [step,role,ground,height] of [[23,"partner",quiz.wakeActors.partner,5],[36,"butterfree",quiz.butterfreePath.at(-1),4]]){
+  const first=awakeningFrame(quiz,step,0);
+  const peak=awakeningFrame(quiz,step,9*FRAME_MS);
+  const end=awakeningFrame(quiz,step,19*FRAME_MS);
+  assert.equal(first.actors[role].y,ground.y);
+  assert.equal(peak.actors[role].y,ground.y-height);
+  assert.equal(peak.actors[role].x,ground.x);
+  assert.equal(peak.actors[role].walking,false);
+  assert.equal(peak.blocked,true);
+  assert.equal(end.actors[role].y,ground.y);
+  assert.equal(end.actors[role].x,ground.x);
+  assert.equal(end.actors[role].walking,false);
+ }
+ assert.equal(awakeningFrame(quiz,36,19*FRAME_MS).blocked,false);
+ assert.equal(awakeningFrame(quiz,23,41*FRAME_MS).blocked,false);
+});
