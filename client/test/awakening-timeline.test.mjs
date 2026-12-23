@@ -128,3 +128,9 @@ test("partner notice and question fanfares follow explicit stop waits",()=>{
  assert.equal(awakeningFrame(quiz,16,0).cues.some(e=>e.id===470),true);
  assert.equal(awakeningFrame(quiz,29,11*FRAME_MS).cues.some(e=>e.id===463),true);
 });
+
+test("partner turns west after the Butterfree surprise and retains facing",()=>{
+ assert.equal(awakeningFrame(quiz,29,11*FRAME_MS).actors.partner.row,4);
+ assert.equal(awakeningFrame(quiz,30,0).actors.partner.row,6);
+ assert.equal(awakeningFrame(quiz,31,0).actors.partner.row,6);
+});
