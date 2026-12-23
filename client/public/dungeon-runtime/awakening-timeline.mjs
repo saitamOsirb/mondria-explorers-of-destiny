@@ -16,7 +16,7 @@ const ROTATIONS={
  12:[[0,2],[24,6],[48,2]],25:[[30,0],[96,2]],26:[[0,6]],27:[[0,4]],37:[[60,2]]
 };
 // Sprite row convention: S, SE, E, NE, N, NW, W, SW.
-const PARTNER_ROTATIONS={26:[[0,6]],27:[[0,4]],37:[[60,6]]};
+const PARTNER_ROTATIONS={26:[[0,6]],27:[[0,4]],30:[[0,6]],37:[[60,6]]};
 export const EXIT_LINKS=Object.freeze({
  hero:[{x:164,y:196},{x:108,y:196},{x:52,y:196}],
  partner:[{x:188,y:196},{x:132,y:196},{x:76,y:196}]
