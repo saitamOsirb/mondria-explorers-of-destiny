@@ -117,3 +117,14 @@ test("departure preserves final dialogue facing and waits for the partner clock"
  assert.equal(awakeningFrame(other,37,EXIT_PARTNER_DELAY_MS-FRAME_MS,true).done,false);
  assert.equal(awakeningFrame(quiz,37,EXIT_LEAD_MS,true).actors.hero.row,2);
 });
+
+test("partner notice and question fanfares follow explicit stop waits",()=>{
+ for(const [step,id,wait] of [[10,465,1],[13,469,5]]){
+  assert.equal(awakeningFrame(quiz,step,0).blocked,true);
+  assert.deepEqual(awakeningFrame(quiz,step,0).cues.map(e=>e.id),[id]);
+  assert.equal(awakeningFrame(quiz,step,(wait-.5)*FRAME_MS).cues.some(e=>e.stop),false);
+  assert.equal(awakeningFrame(quiz,step,(wait+1)*FRAME_MS).cues.some(e=>e.id===id&&e.stop),true);
+ }
+ assert.equal(awakeningFrame(quiz,16,0).cues.some(e=>e.id===470),true);
+ assert.equal(awakeningFrame(quiz,29,11*FRAME_MS).cues.some(e=>e.id===463),true);
+});
