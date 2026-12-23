@@ -70,6 +70,13 @@ function direction(role,step,tick,initial){
  }
  return row;
 }
+// Presentation fallback for GS178 JUMP_HAPPY_FUNC / JUMP_ANGRY_FUNC.
+// Native jump trajectory is not yet certified. Reuse the idle sprite and
+// return to the exact ground position; no walking or collision is introduced.
+export function reactionLift(tick,duration=18,height=5){
+ if(!Number.isFinite(tick)||tick<=0||tick>=duration)return 0;
+ return Math.round(height*4*(tick/duration)*(1-tick/duration));
+}
 export function awakeningFrame(quiz,step,elapsed,finished=false){
  elapsed=Number.isFinite(elapsed)?Math.max(0,elapsed):0;
  const tick=elapsed/FRAME_MS;
@@ -96,6 +103,11 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
  if(stop&&tick>=stop[0])result.cues.push({key:step+":partner-stop:"+stop[1],id:stop[1],stop:true});
  if(step<10)return result;
  for(const role of ["hero","partner"])result.actors[role]={...start[role],row:direction(role,step,tick,start[role].row),walking:false};
+ // Happy reaction precedes the partner's comment about the hero's name.
+ if(step===23){
+  result.actors.partner.y-=reactionLift(tick);
+  result.blocked||=tick<18;
+ }
  if(step>=27){
   result.actors.butterfree=step===27?samplePath(quiz.butterfreePath,elapsed*arrivalSpeed,0):{...start.butterfree,...butterflyEnd,row:0,walking:false};
   // The arrival fanfare must end at the destination; repeating the audio
@@ -105,6 +117,10 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
   // GS178 g1 s1: after the second cue 7, SET_DIR_WAIT loops W,S,E,S.
   // The dialogue adapter starts this loop at the final message; the exact
   // concurrent cue delivery remains unverified against native execution.
+  if(step===36){
+   result.actors.butterfree.y-=reactionLift(tick,18,4);
+   result.blocked||=tick<18;
+  }
   if(step===37)result.actors.butterfree.row=butterfreeDistressRow(elapsed);
   result.blocked||=result.actors.butterfree.walking;
  }
