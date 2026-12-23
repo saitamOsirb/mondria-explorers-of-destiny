@@ -4,12 +4,13 @@
 // native script interpreter. WAIT operands are frames; spin and path timing
 // remain approximations until compared with the owner-local European ROM.
 export const FRAME_MS=1000/60;
-export const AWAKENING_CUES=[450,466,468,469,470,482];
+export const AWAKENING_CUES=[450,463,465,466,468,469,470,482];
 // Explicit WAIT operands before each message; concurrent cue waits, name UI,
 // function scripts and audio waits are not included in these lower bounds.
 const WAITS={0:100,5:1,11:30,12:90,14:30,15:105,17:70,19:20,20:30,
  22:10,23:40,25:150,26:30,27:20,28:20,29:10,30:12,33:10,34:10,37:60};
-const CUES={12:[[0,468],[24,468],[48,468]],17:[[30,469],[70,482]],
+// GS178 partner cue-6 reactions; function durations remain approximate.
+const CUES={10:[[0,465]],13:[[0,469]],16:[[0,470]],29:[[10,463]],12:[[0,468],[24,468],[48,468]],17:[[30,469],[70,482]],
  25:[[51,470]],26:[[0,466]],27:[[0,450]]};
 const ROTATIONS={
  12:[[0,2],[24,6],[48,2]],25:[[30,0],[96,2]],26:[[0,6]],27:[[0,4]],37:[[60,2]]
@@ -88,9 +89,11 @@ export function awakeningFrame(quiz,step,elapsed,finished=false){
   result.blocked=!result.done;return result;
  }
  const rotationFrames=step===12?12:step===25?12:step===26?4:step===27?10:step===37?4:0;
- const minFrames=(WAITS[step]??0)+rotationFrames;
+ const minFrames=Math.max((WAITS[step]??0)+rotationFrames,step===10?1:step===13?5:0);
  result.blocked=tick<minFrames;
  result.cues=(CUES[step]??[]).filter(([at])=>tick>=at).map(([at,id])=>({key:step+":"+at+":"+id,id}));
+ const stop=step===10?[1,465]:step===13?[5,469]:null;
+ if(stop&&tick>=stop[0])result.cues.push({key:step+":partner-stop:"+stop[1],id:stop[1],stop:true});
  if(step<10)return result;
  for(const role of ["hero","partner"])result.actors[role]={...start[role],row:direction(role,step,tick,start[role].row),walking:false};
  if(step>=27){
