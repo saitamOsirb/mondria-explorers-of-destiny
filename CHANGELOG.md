@@ -1,3 +1,7 @@
+## 2026-12-25 — Barrera genérica de reacciones
+
+- Se añade `createReactionGate` para coordinar el inicio y la finalización independiente del efecto visual y el audio. Evita confirmaciones duplicadas y acepta cancelación al abandonar una escena. Tres pruebas Node aprobadas. Infraestructura independiente: todavía no se conecta a una escena ni se cambia su contenido, recursos o guardados.
+
 ## 2026-12-22 — KO directo y Robustez
 
 - KO directo y Robustez: Fisura, Perforador, Guillotina y Frío Polar usan daño centinela 9999 tras superar las comprobaciones de precisión; Robustez bloquea el centinela, sin impedir Canto Mortal. Se comprueba inmunidad de tipo y Levitación para Fisura. Integración Goja del helper nativo `BlocksDirectKO` de Go. Pendiente certificar metadatos, alcance, probabilidades precisas por movimiento, protección de jefe y casos especiales mediante ROM B24P, y ejecutar suite Go local.

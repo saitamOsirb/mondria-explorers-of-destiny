@@ -623,3 +623,8 @@ Pararrayos: redirección de técnicas eléctricas hacia un portador enemigo vivo
 
 
 KO directo y Robustez: Fisura, Perforador, Guillotina y Frío Polar usan daño centinela 9999 tras superar las comprobaciones de precisión; Robustez bloquea el centinela, sin impedir Canto Mortal. Se comprueba inmunidad de tipo y Levitación para Fisura. Integración Goja del helper nativo `BlocksDirectKO` de Go. Pendiente certificar metadatos, alcance, probabilidades precisas por movimiento, protección de jefe y casos especiales mediante ROM B24P, y ejecutar suite Go local.
+
+
+## Infraestructura de reacciones — 2026-12-25
+
+`client/public/dungeon-runtime/reaction-gate.mjs` incorpora una barrera reutilizable con inicio único, confirmación de ambos canales y cancelación. Tres pruebas unitarias ejecutadas satisfactoriamente. No tiene consumidor de escena todavía; GS178-05 permanece pendiente y no se certifica paridad audiovisual.
